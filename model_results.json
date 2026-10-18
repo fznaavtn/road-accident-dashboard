@@ -45,7 +45,12 @@
           "support": 152
         }
       },
-      "confusion_matrix": null
+      "confusion_matrix": [
+        [1581, 2, 62, 8],
+        [3, 17, 2, 1],
+        [55, 10, 1326, 11],
+        [11, 0, 6, 135]
+      ]
     },
     {
       "id": "xlmr_3e5",
@@ -86,7 +91,12 @@
           "support": 152
         }
       },
-      "confusion_matrix": null
+      "confusion_matrix": [
+        [1536, 3, 98, 16],
+        [6, 12, 4, 1],
+        [45, 20, 1321, 16],
+        [10, 0, 7, 135]
+      ]
     },
     {
       "id": "rf_base",
