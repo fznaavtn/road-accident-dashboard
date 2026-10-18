@@ -48,7 +48,7 @@ st.markdown("""
 # =====================================================================
 @st.cache_data
 def load_predictions():
-    df = pd.read_csv("data/final_predictions.csv") 
+    df = pd.read_pickle("data/final_predictions.pkl") 
     return df
 
 @st.cache_data
