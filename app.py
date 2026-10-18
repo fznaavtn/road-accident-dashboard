@@ -9,8 +9,10 @@ Data source: static, pre-processed predictions (NOT real-time).
 import streamlit as st
 import pandas as pd
 import plotly.express as px
-from PIL import Image
+import json
 import os
+import streamlit.components.v1 as components
+from viz import class_table_html, confusion_matrix_html, metric_bars_html
 
 # =====================================================================
 # PAGE CONFIG
@@ -37,16 +39,24 @@ def load_predictions():
     return df
 
 @st.cache_data
-def load_model_metrics():
+def load_model_data():
     """
-    Loads your saved metrics CSVs (from the RF / XLM-R evaluation scripts).
+    Loads the structured model metrics and confusion matrices from JSON.
     """
-    rf_metrics = pd.read_csv("data/rf_model_comparison_metrics.csv", index_col=0)
-    xlmr_metrics = pd.read_csv("data/xlmr_model_comparison_metrics.csv", index_col=0)
-    return rf_metrics, xlmr_metrics
+    with open("data/model_results.json", "r") as f:
+        data = json.load(f)
+    return data
 
+# Load Data
 df = load_predictions()
-rf_metrics, xlmr_metrics = load_model_metrics()
+model_data = load_model_data()
+labels = model_data["labels"]
+all_models = model_data["models"]
+
+# Separate model families for Tab 2
+rf_models = [m for m in all_models if m["family"] == "Random Forest"]
+dl_models = [m for m in all_models if m["family"] == "XLM-RoBERTa"]
+best_overall = max(all_models, key=lambda x: x["metrics"]["Accuracy"])
 
 # =====================================================================
 # SIDEBAR FILTERS (Platform, Cause Category, State/Region only)
@@ -135,54 +145,91 @@ with tab_home:
 # TAB 2: MODEL PERFORMANCE (technical)
 # ---------------------------------------------------------------------
 with tab_model:
-    st.title("Model Performance")
-    st.caption("Technical evaluation metrics for the classification models")
+    st.title("Model Performance & Comparison")
+    st.caption("Technical evaluation across Baseline (Random Forest) and Deep Learning (XLM-RoBERTa) models.")
 
-    model_choice = st.selectbox(
-        "Select Model Family",
-        options=["Random Forest", "XLM-RoBERTa"],
+    # 1. OVERALL CHAMPION BANNER
+    st.subheader("🏆 Best Performing Model Overall")
+    winner_col1, winner_col2 = st.columns([1, 2])
+    
+    with winner_col1:
+        st.success(f"**Winner: {best_overall['name']}**")
+        st.caption(f"Family: {best_overall['family']} | Tag: {best_overall.get('tag', 'N/A')}")
+        
+        m1, m2 = st.columns(2)
+        m1.metric("Accuracy", f"{best_overall['metrics']['Accuracy']:.2f}%")
+        m2.metric("Weighted F1", f"{best_overall['metrics']['F1 (Weighted)']:.2f}%")
+        
+        m3, m4 = st.columns(2)
+        m3.metric("Macro F1", f"{best_overall['metrics']['F1 (Macro)']:.2f}%")
+        m4.metric("Recall", f"{best_overall['metrics']['Recall (Weighted)']:.2f}%")
+
+    with winner_col2:
+        # Per-class performance table for the overall winner
+        table_html, table_h = class_table_html(
+            best_overall["report"], labels, 
+            title=f"Per-Class Breakdown ({best_overall['name']})",
+            subtitle="Precision, recall, and support across all target categories."
+        )
+        components.html(table_html, height=table_h)
+
+    st.markdown("---")
+
+    # 2. COMPARISON SECTIONS
+    view_selection = st.radio(
+        "Select Comparison View",
+        options=["Baseline Comparison (Random Forest)", "Deep Learning Comparison (XLM-RoBERTa)", "All Models Benchmark"],
+        horizontal=True
     )
 
-    if model_choice == "Random Forest":
-        metrics_df = rf_metrics
-        cm_files = {
-            "RF (Baseline)": "images/confusion_matrix_rf_baseline.png",
-            "RF (Tuned)": "images/confusion_matrix_rf_tuned.png",
-            "RF (Exploratory Tuned)": "images/confusion_matrix_rf_exploratory_tuned.png",
-        }
+    if view_selection == "Baseline Comparison (Random Forest)":
+        st.markdown("### Baseline Family: Random Forest")
+        bars_html, bars_h = metric_bars_html(
+            rf_models,
+            title="Random Forest Configuration Metrics",
+            subtitle="Default baseline vs. hyperparameter-tuned variants"
+        )
+        components.html(bars_html, height=bars_h)
+
+        # Confusion Matrix selector for RF models that have matrices
+        rf_with_cm = [m for m in rf_models if m.get("confusion_matrix") is not None]
+        if rf_with_cm:
+            st.markdown("#### Confusion Matrix")
+            selected_rf_cm = st.selectbox("Select RF Model", options=[m["name"] for m in rf_with_cm])
+            chosen_model = next(m for m in rf_with_cm if m["name"] == selected_rf_cm)
+            cm_html, cm_h = confusion_matrix_html(
+                chosen_model["confusion_matrix"], labels,
+                title=f"Confusion Matrix: {chosen_model['name']}"
+            )
+            components.html(cm_html, height=cm_h)
+
+    elif view_selection == "Deep Learning Comparison (XLM-RoBERTa)":
+        st.markdown("### Deep Learning Family: XLM-RoBERTa")
+        bars_html, bars_h = metric_bars_html(
+            dl_models,
+            title="XLM-RoBERTa Tuning Comparison",
+            subtitle="Comparing learning rates (LR 5e-05 vs LR 3e-05)"
+        )
+        components.html(bars_html, height=bars_h)
+
+        dl_with_cm = [m for m in dl_models if m.get("confusion_matrix") is not None]
+        if dl_with_cm:
+            st.markdown("#### Confusion Matrix")
+            selected_dl_cm = st.selectbox("Select Deep Learning Model", options=[m["name"] for m in dl_with_cm])
+            chosen_model = next(m for m in dl_with_cm if m["name"] == selected_dl_cm)
+            cm_html, cm_h = confusion_matrix_html(
+                chosen_model["confusion_matrix"], labels,
+                title=f"Confusion Matrix: {chosen_model['name']}"
+            )
+            components.html(cm_html, height=cm_h)
+        else:
+            st.info("No confusion matrix array stored in JSON for XLM-RoBERTa configurations.")
+
     else:
-        metrics_df = xlmr_metrics
-        cm_files = {
-            "XLM-R (LR 3e-05)": "images/confusion_matrix_XLM-R_LR_3e-05.png",
-            "XLM-R (LR 5e-05, Cited)": "images/confusion_matrix_XLM-R_LR_5e-05.png",
-        }
-
-    # Metric cards — Accuracy, Precision, Recall only (no standalone F1 card,
-    # per project wireframe; F1 Macro/Weighted shown in the table/chart below).
-    best_row = metrics_df.iloc[metrics_df["Accuracy"].astype(float).idxmax()] if not metrics_df.empty else None
-
-    st.markdown("#### Best-Performing Configuration")
-    if best_row is not None:
-        c1, c2, c3 = st.columns(3)
-        c1.metric("Accuracy", f"{best_row['Accuracy']:.2f}%")
-        c2.metric("Precision (Weighted)", f"{best_row['Precision (Weighted)']:.2f}%")
-        c3.metric("Recall (Weighted)", f"{best_row['Recall (Weighted)']:.2f}%")
-
-    st.markdown("#### Full Metrics Comparison")
-    st.dataframe(metrics_df.style.format("{:.2f}"), use_container_width=True)
-
-    fig_metrics = px.bar(
-        metrics_df.reset_index().melt(id_vars="index", var_name="Metric", value_name="Score"),
-        x="index", y="Score", color="Metric", barmode="group",
-    )
-    fig_metrics.update_layout(xaxis_title="Model Configuration", yaxis_title="Score (%)")
-    st.plotly_chart(fig_metrics, use_container_width=True)
-
-    st.markdown("#### Confusion Matrix")
-    cm_choice = st.selectbox("Select configuration", options=list(cm_files.keys()))
-    cm_path = cm_files[cm_choice]
-    if os.path.exists(cm_path):
-        st.image(Image.open(cm_path), use_container_width=True)
-    else:
-        st.info(f"Confusion matrix image not found at `{cm_path}`. "
-                f"Copy your saved PNG files into the `images/` folder.")
+        st.markdown("### Overall Benchmark (Baseline vs. Deep Learning)")
+        bars_html, bars_h = metric_bars_html(
+            all_models,
+            title="Full Model Benchmark",
+            subtitle="Comparing all tested baseline and transformer setups"
+        )
+        components.html(bars_html, height=bars_h)
