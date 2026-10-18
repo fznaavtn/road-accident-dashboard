@@ -118,10 +118,46 @@ with tab_home:
     fig_platform = px.pie(platform_counts, names="Platform", values="Count", hole=0.4)
     st.plotly_chart(fig_platform, use_container_width=True)
 
-    st.markdown("### Sample Posts")
-    # Removed state_region from the display columns
-    display_cols = [c for c in ["platform", "cause_category", "post_title", "text_content"] if c in filtered_df.columns]
-    st.dataframe(filtered_df[display_cols].head(20), use_container_width=True)
+    st.markdown("### 📝 Sample Social Media Posts")
+    st.caption("A closer look at the actual text and how the model classified it.")
+
+    # Limit to 10 so the page doesn't get overwhelmingly long
+    sample_df = filtered_df.head(10) 
+
+    # Emojis to give visual flair based on the platform
+    platform_emojis = {
+        "X": "🐦",
+        "Twitter": "🐦",
+        "Reddit": "🤖",
+        "Facebook": "📘"
+    }
+
+    if sample_df.empty:
+        st.info("No posts match the current filters.")
+    else:
+        for _, row in sample_df.iterrows():
+            platform = str(row.get("platform", "Unknown"))
+            cause = str(row.get("cause_category", "Unknown"))
+            title = str(row.get("post_title", ""))
+            text = str(row.get("text_content", ""))
+            
+            emoji = platform_emojis.get(platform, "💬")
+            
+            # Create a visual card for each post
+            with st.container(border=True):
+                # Header row: Platform on the left, Classification tag on the right
+                head_col1, head_col2 = st.columns([3, 1])
+                with head_col1:
+                    st.markdown(f"**{emoji} {platform}**")
+                with head_col2:
+                    st.success(f"🎯 **{cause}**") 
+                
+                # Display title if it exists and isn't blank
+                if pd.notna(title) and title.strip() and title.lower() != "nan":
+                    st.markdown(f"##### {title}")
+                
+                # Display text in a blockquote format so it reads like a real post
+                st.markdown(f"> {text}")
 
 # ---------------------------------------------------------------------
 # TAB 2: MODEL PERFORMANCE (technical)
