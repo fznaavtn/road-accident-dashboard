@@ -2,7 +2,7 @@
 Road Accident Cause Dashboard — Streamlit App
 ================================================
 Two tabs: Home (public-facing) and Model Performance (technical).
-Sidebar filters: Platform, Cause Category, State/Region (no date filter).
+Sidebar filters: Platform, Cause Category (no date or region filter).
 Data source: static, pre-processed predictions (NOT real-time).
 """
 
@@ -29,13 +29,11 @@ st.set_page_config(
 @st.cache_data
 def load_predictions():
     """
-    Loads the final predicted dataset. Replace path with your actual
-    output file (e.g. from your XLM-R inference pipeline).
-    Expected columns (adjust to match your actual schema):
-        platform, cause_category, state_region, text_content,
-        post_title, engagement_count, source_url
+    Loads the final predicted dataset.
+    Expected columns: platform, cause_category, text_content
     """
-    df = pd.read_pickle("data/final_predictions.pkl")
+    # Note: Update this to read_csv or read_excel if you aren't using .pkl
+    df = pd.read_pickle("data/final_predictions.pkl") 
     return df
 
 @st.cache_data
@@ -59,33 +57,26 @@ dl_models = [m for m in all_models if m["family"] == "XLM-RoBERTa"]
 best_overall = max(all_models, key=lambda x: x["metrics"]["Accuracy"])
 
 # =====================================================================
-# SIDEBAR FILTERS (Platform, Cause Category, State/Region only)
+# SIDEBAR FILTERS (Platform and Cause Category only)
 # =====================================================================
 st.sidebar.header("Filters")
 
 platforms = st.sidebar.multiselect(
     "Platform",
-    options=sorted(df["platform"].unique()),
-    default=sorted(df["platform"].unique()),
+    options=sorted(df["platform"].dropna().unique()),
+    default=sorted(df["platform"].dropna().unique()),
 )
 
 cause_categories = st.sidebar.multiselect(
     "Cause Category",
-    options=sorted(df["cause_category"].unique()),
-    default=sorted(df["cause_category"].unique()),
-)
-
-regions = st.sidebar.multiselect(
-    "State / Region",
-    options=sorted(df["state_region"].dropna().unique()),
-    default=sorted(df["state_region"].dropna().unique()),
+    options=sorted(df["cause_category"].dropna().unique()),
+    default=sorted(df["cause_category"].dropna().unique()),
 )
 
 # Apply filters once, reuse across tabs
 filtered_df = df[
     df["platform"].isin(platforms)
     & df["cause_category"].isin(cause_categories)
-    & df["state_region"].isin(regions)
 ]
 
 st.sidebar.markdown("---")
@@ -106,10 +97,10 @@ with tab_home:
     st.title("Road Accident Cause Insights")
     st.caption("Predicted causes of road accidents from Malaysian social media (X, Reddit, Facebook)")
 
-    col1, col2, col3 = st.columns(3)
+    # Adjusted to 2 metrics instead of 3
+    col1, col2 = st.columns(2)
     col1.metric("Total Posts Analyzed", f"{len(filtered_df):,}")
     col2.metric("Platforms Covered", filtered_df["platform"].nunique())
-    col3.metric("Regions Covered", filtered_df["state_region"].nunique())
 
     st.markdown("### Cause Category Distribution")
     cause_counts = filtered_df["cause_category"].value_counts().reset_index()
@@ -121,24 +112,15 @@ with tab_home:
     fig_cause.update_layout(showlegend=False)
     st.plotly_chart(fig_cause, use_container_width=True)
 
-    col_a, col_b = st.columns(2)
-
-    with col_a:
-        st.markdown("### Distribution by Platform")
-        platform_counts = filtered_df["platform"].value_counts().reset_index()
-        platform_counts.columns = ["Platform", "Count"]
-        fig_platform = px.pie(platform_counts, names="Platform", values="Count", hole=0.4)
-        st.plotly_chart(fig_platform, use_container_width=True)
-
-    with col_b:
-        st.markdown("### Top Regions")
-        region_counts = filtered_df["state_region"].value_counts().head(10).reset_index()
-        region_counts.columns = ["Region", "Count"]
-        fig_region = px.bar(region_counts, x="Count", y="Region", orientation="h")
-        st.plotly_chart(fig_region, use_container_width=True)
+    st.markdown("### Distribution by Platform")
+    platform_counts = filtered_df["platform"].value_counts().reset_index()
+    platform_counts.columns = ["Platform", "Count"]
+    fig_platform = px.pie(platform_counts, names="Platform", values="Count", hole=0.4)
+    st.plotly_chart(fig_platform, use_container_width=True)
 
     st.markdown("### Sample Posts")
-    display_cols = [c for c in ["platform", "cause_category", "state_region", "post_title", "text_content"] if c in filtered_df.columns]
+    # Removed state_region from the display columns
+    display_cols = [c for c in ["platform", "cause_category", "post_title", "text_content"] if c in filtered_df.columns]
     st.dataframe(filtered_df[display_cols].head(20), use_container_width=True)
 
 # ---------------------------------------------------------------------
