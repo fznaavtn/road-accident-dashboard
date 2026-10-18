@@ -1,0 +1,224 @@
+{
+  "labels": [
+    "Human Factors",
+    "Road/Environmental Factors",
+    "Unknown",
+    "Vehicle Factors"
+  ],
+  "models": [
+    {
+      "id": "xlmr_5e5",
+      "name": "XLM-R (LR 5e-05)",
+      "family": "XLM-RoBERTa",
+      "tag": "Özeren et al. (2025)",
+      "slot": 1,
+      "metrics": {
+        "Accuracy": 94.71,
+        "Precision (Weighted)": 94.78,
+        "Recall (Weighted)": 94.71,
+        "F1 (Macro)": 85.96,
+        "F1 (Weighted)": 94.74
+      },
+      "report": {
+        "Human Factors": {
+          "precision": 0.96,
+          "recall": 0.96,
+          "f1": 0.96,
+          "support": 1653
+        },
+        "Road/Environmental Factors": {
+          "precision": 0.59,
+          "recall": 0.74,
+          "f1": 0.65,
+          "support": 23
+        },
+        "Unknown": {
+          "precision": 0.95,
+          "recall": 0.95,
+          "f1": 0.95,
+          "support": 1402
+        },
+        "Vehicle Factors": {
+          "precision": 0.87,
+          "recall": 0.89,
+          "f1": 0.88,
+          "support": 152
+        }
+      },
+      "confusion_matrix": null
+    },
+    {
+      "id": "xlmr_3e5",
+      "name": "XLM-R (LR 3e-05)",
+      "family": "XLM-RoBERTa",
+      "tag": "exploratory",
+      "slot": 2,
+      "metrics": {
+        "Accuracy": 93.0,
+        "Precision (Weighted)": 93.34,
+        "Recall (Weighted)": 93.0,
+        "F1 (Macro)": 78.39,
+        "F1 (Weighted)": 93.13
+      },
+      "report": {
+        "Human Factors": {
+          "precision": 0.96,
+          "recall": 0.93,
+          "f1": 0.95,
+          "support": 1653
+        },
+        "Road/Environmental Factors": {
+          "precision": 0.34,
+          "recall": 0.52,
+          "f1": 0.41,
+          "support": 23
+        },
+        "Unknown": {
+          "precision": 0.92,
+          "recall": 0.94,
+          "f1": 0.93,
+          "support": 1402
+        },
+        "Vehicle Factors": {
+          "precision": 0.8,
+          "recall": 0.89,
+          "f1": 0.84,
+          "support": 152
+        }
+      },
+      "confusion_matrix": null
+    },
+    {
+      "id": "rf_base",
+      "name": "RF (Baseline)",
+      "family": "Random Forest",
+      "tag": "baseline",
+      "slot": 3,
+      "metrics": {
+        "Accuracy": 95.42,
+        "Precision (Weighted)": 95.52,
+        "Recall (Weighted)": 95.42,
+        "F1 (Macro)": 86.22,
+        "F1 (Weighted)": 95.39
+      },
+      "report": {
+        "Human Factors": {
+          "precision": 0.98,
+          "recall": 0.94,
+          "f1": 0.96,
+          "support": 1653
+        },
+        "Road/Environmental Factors": {
+          "precision": 0.65,
+          "recall": 0.65,
+          "f1": 0.65,
+          "support": 23
+        },
+        "Unknown": {
+          "precision": 0.93,
+          "recall": 0.99,
+          "f1": 0.96,
+          "support": 1402
+        },
+        "Vehicle Factors": {
+          "precision": 0.95,
+          "recall": 0.82,
+          "f1": 0.88,
+          "support": 152
+        }
+      },
+      "confusion_matrix": [
+        [
+          1553,
+          8,
+          86,
+          6
+        ],
+        [
+          4,
+          15,
+          3,
+          1
+        ],
+        [
+          12,
+          0,
+          1390,
+          0
+        ],
+        [
+          17,
+          0,
+          11,
+          124
+        ]
+      ]
+    },
+    {
+      "id": "rf_tuned",
+      "name": "RF (Tuned)",
+      "family": "Random Forest",
+      "tag": "Alotaibi (2025)",
+      "slot": 4,
+      "metrics": {
+        "Accuracy": 47.8,
+        "Precision (Weighted)": 71.23,
+        "Recall (Weighted)": 47.8,
+        "F1 (Macro)": 26.54,
+        "F1 (Weighted)": 42.52
+      },
+      "report": {
+        "Human Factors": {
+          "precision": 0.9,
+          "recall": 0.13,
+          "f1": 0.22,
+          "support": 1653
+        },
+        "Road/Environmental Factors": {
+          "precision": 0.04,
+          "recall": 0.74,
+          "f1": 0.07,
+          "support": 23
+        },
+        "Unknown": {
+          "precision": 0.57,
+          "recall": 0.93,
+          "f1": 0.71,
+          "support": 1402
+        },
+        "Vehicle Factors": {
+          "precision": 0.05,
+          "recall": 0.08,
+          "f1": 0.06,
+          "support": 152
+        }
+      },
+      "confusion_matrix": [
+        [
+          211,
+          396,
+          870,
+          176
+        ],
+        [
+          2,
+          17,
+          4,
+          0
+        ],
+        [
+          13,
+          43,
+          1304,
+          42
+        ],
+        [
+          8,
+          29,
+          103,
+          12
+        ]
+      ]
+    }
+  ]
+}
