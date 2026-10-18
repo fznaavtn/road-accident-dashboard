@@ -35,7 +35,7 @@ def load_predictions():
         platform, cause_category, state_region, text_content,
         post_title, engagement_count, source_url
     """
-    df = pd.read_pickle("data/final_predictions.pkl")
+    df = pd.read_pickle("data/tokenized_stopped_dataset.xlsx")
     return df
 
 @st.cache_data
