@@ -129,11 +129,13 @@ with tab_home:
     fig_platform = px.pie(platform_counts, names="Platform", values="Count", hole=0.4)
     st.plotly_chart(fig_platform, use_container_width=True)
 
-    # VISUAL CARDS BLOCK FOR POSTS
-    st.markdown("### 📝 Sample Social Media Posts")
-    st.caption("A closer look at the actual text and how the model classified it.")
+    # =====================================================================
+    # VISUAL CARDS BLOCK FOR POSTS (Randomized Grid)
+    # =====================================================================
+    st.markdown("### 📝 Random Sample Feed")
+    st.caption("A randomized look at the text data and model classifications. Change filters to pull a new batch.")
 
-    sample_df = filtered_df.head(10) 
+    sample_size = min(10, len(filtered_df))
 
     platform_emojis = {
         "X": "🐦",
@@ -142,10 +144,16 @@ with tab_home:
         "Facebook": "📘"
     }
 
-    if sample_df.empty:
+    if sample_size == 0:
         st.info("No posts match the current filters.")
     else:
-        for _, row in sample_df.iterrows():
+        # .sample() grabs random rows instead of the first 10 sequential rows
+        sample_df = filtered_df.sample(n=sample_size) 
+        
+        # Create a 2-column grid for a masonry-style layout
+        col_left, col_right = st.columns(2)
+
+        for index, (_, row) in enumerate(sample_df.iterrows()):
             platform = str(row.get("platform", "Unknown"))
             cause = str(row.get("cause_category", "Unknown"))
             title = str(row.get("post_title", ""))
@@ -153,17 +161,26 @@ with tab_home:
             
             emoji = platform_emojis.get(platform, "💬")
             
-            with st.container(border=True):
-                head_col1, head_col2 = st.columns([3, 1])
-                with head_col1:
-                    st.markdown(f"**{emoji} {platform}**")
-                with head_col2:
-                    st.success(f"🎯 **{cause}**") 
-                
-                if pd.notna(title) and title.strip() and title.lower() != "nan":
-                    st.markdown(f"##### {title}")
-                
-                st.markdown(f"> {text}")
+            # Alternate placing cards into the left and right columns
+            target_col = col_left if index % 2 == 0 else col_right
+            
+            with target_col:
+                with st.container(border=True):
+                    # Header row: Platform and Classification Badge
+                    head_col1, head_col2 = st.columns([1, 1])
+                    with head_col1:
+                        st.markdown(f"**{emoji} {platform}**")
+                    with head_col2:
+                        st.success(f"🎯 **{cause}**") 
+                    
+                    # Visually distinguish the Main Post (Context) from the Comment (Predicted Text)
+                    if pd.notna(title) and title.strip() and title.lower() != "nan":
+                        # Truncate overly long main posts so they don't dominate the card
+                        short_title = title if len(title) < 150 else title[:147] + "..."
+                        st.markdown(f"<div style='font-size: 0.85em; color: #64748b; margin-bottom: 8px;'><b>Main Post:</b> {short_title}</div>", unsafe_allow_html=True)
+                    
+                    # Highlight the actual text content the NLP model classified
+                    st.markdown(f"> **{text}**")
 
 # ---------------------------------------------------------------------
 # TAB 2: MODEL PERFORMANCE (technical)
