@@ -147,8 +147,20 @@ with tab_home:
     if sample_size == 0:
         st.info("No posts match the current filters.")
     else:
-        # .sample() grabs random rows instead of the first 10 sequential rows
-        sample_df = filtered_df.sample(n=sample_size) 
+        # Separate the known categories from the unknown ones
+        known_df = filtered_df[filtered_df["cause_category"] != "Unknown"]
+        unknown_df = filtered_df[filtered_df["cause_category"] == "Unknown"]
+        
+        # Figure out how many we can take from the 'known' pile
+        known_count = min(sample_size, len(known_df))
+        unknown_count = sample_size - known_count
+        
+        # Sample them accordingly
+        sampled_known = known_df.sample(n=known_count)
+        sampled_unknown = unknown_df.sample(n=unknown_count) if unknown_count > 0 else pd.DataFrame()
+        
+        # Combine and shuffle them so it looks like a natural feed
+        sample_df = pd.concat([sampled_known, sampled_unknown]).sample(frac=1).reset_index(drop=True)
         
         # Create a 2-column grid for a masonry-style layout
         col_left, col_right = st.columns(2)
@@ -171,7 +183,11 @@ with tab_home:
                     with head_col1:
                         st.markdown(f"**{emoji} {platform}**")
                     with head_col2:
-                        st.success(f"🎯 **{cause}**") 
+                        # Make 'Unknown' tags grey instead of green so they stand out less
+                        if cause == "Unknown":
+                            st.markdown(f"<div style='background-color:#e2e8f0; color:#475569; padding:4px 8px; border-radius:6px; font-size:0.85em; text-align:center; font-weight:600;'>🤷 {cause}</div>", unsafe_allow_html=True)
+                        else:
+                            st.success(f"🎯 **{cause}**") 
                     
                     # Visually distinguish the Main Post (Context) from the Comment (Predicted Text)
                     if pd.notna(title) and title.strip() and title.lower() != "nan":
