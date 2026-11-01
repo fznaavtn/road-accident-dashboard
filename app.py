@@ -114,7 +114,7 @@ st.markdown("""
     [data-testid="stMetricValue"] {
         font-weight: 800 !important;
         color: #0f172a !important;
-        font-size: 2.2rem !important;
+        font-size: 1.6rem !important;
     }
 
     /* Beautiful Tabs */
