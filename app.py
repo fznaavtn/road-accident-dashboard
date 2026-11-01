@@ -1,15 +1,11 @@
 """
 Road Accident Cause Dashboard — Streamlit App
 ================================================
-Two tabs: Home (public-facing) and Model Performance (technical).
-Floating top filters: Platform, Cause Category.
-Data source: static, pre-processed predictions (NOT real-time).
 """
 
 import streamlit as st
 import pandas as pd
 import plotly.express as px
-import plotly.graph_objects as go
 import json
 
 # =====================================================================
@@ -19,42 +15,100 @@ st.set_page_config(
     page_title="Road Accident Cause Dashboard",
     page_icon="🚧",
     layout="wide",
+    initial_sidebar_state="collapsed"
 )
 
-# Custom CSS for Modern Font (Inter) & Clean Floating Card Filter Styling
+# 🎨 ADVANCED CUSTOM CSS FOR PREMIUM DASHBOARD LOOK
 st.markdown("""
 <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    /* Import modern Google Font */
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
 
-    html, body, [class*="css"] {
-        font-family: 'Inter', sans-serif !important;
+    /* Apply font globally */
+    html, body, [class*="css"], [class*="st-"] {
+        font-family: 'Plus Jakarta Sans', sans-serif !important;
     }
     
     /* Sleek container style for top filters */
     .filter-container {
-        background-color: #f8fafc;
-        border: 1px solid #e2e8f0;
-        padding: 16px 20px;
-        border-radius: 12px;
+        background-color: #ffffff;
+        border: 1px solid #f1f5f9;
+        padding: 24px;
+        border-radius: 16px;
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
         margin-bottom: 24px;
+    }
+
+    /* Style the Metric Cards */
+    [data-testid="stMetric"] {
+        background-color: #ffffff;
+        border: 1px solid #e2e8f0;
+        padding: 16px 24px;
+        border-radius: 12px;
+        box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+        transition: transform 0.2s ease-in-out;
+    }
+    [data-testid="stMetric"]:hover {
+        transform: translateY(-2px);
+    }
+    
+    /* Style Metric Labels and Values */
+    [data-testid="stMetricLabel"] {
+        font-weight: 600 !important;
+        color: #64748b !important;
+        font-size: 0.95rem !important;
+    }
+    [data-testid="stMetricValue"] {
+        font-weight: 800 !important;
+        color: #0f172a !important;
+        font-size: 2.2rem !important;
+    }
+
+    /* Beautiful Tabs */
+    .stTabs [data-baseweb="tab-list"] {
+        gap: 8px;
+    }
+    .stTabs [data-baseweb="tab"] {
+        height: 50px;
+        white-space: pre-wrap;
+        background-color: #f8fafc;
+        border-radius: 8px 8px 0px 0px;
+        gap: 4px;
+        padding-top: 10px;
+        padding-bottom: 10px;
+        font-weight: 600;
+        color: #475569;
+    }
+    .stTabs [aria-selected="true"] {
+        background-color: #ffffff;
+        color: #2563eb !important;
+        border-bottom: 3px solid #2563eb !important;
+    }
+    
+    /* Subtle background for the whole app */
+    .stApp {
+        background-color: #f8fafc;
+    }
+    
+    /* Make headers pop */
+    h1, h2, h3 {
+        color: #0f172a !important;
+        font-weight: 700 !important;
     }
 </style>
 """, unsafe_allow_html=True)
 
 # =====================================================================
-# DATA LOADING (cached — static, pre-processed data)
+# DATA LOADING 
 # =====================================================================
 @st.cache_data
 def load_predictions():
-    # Replace with your actual data path if needed
-    df = pd.read_pickle("data/final_predictions.pkl") 
-    return df
+    return pd.read_pickle("data/final_predictions.pkl") 
 
 @st.cache_data
 def load_model_data():
     with open("data/model_results.json", "r") as f:
-        data = json.load(f)
-    return data
+        return json.load(f)
 
 # Load Data
 df = load_predictions()
@@ -62,16 +116,14 @@ model_data = load_model_data()
 labels = model_data["labels"]
 all_models = model_data["models"]
 
-# Separate model families for Tab 2
 rf_models = [m for m in all_models if m["family"] == "Random Forest"]
 dl_models = [m for m in all_models if m["family"] == "XLM-RoBERTa"]
 best_overall = max(all_models, key=lambda x: x["metrics"]["Accuracy"])
 
 # =====================================================================
-# HELPER FUNCTIONS FOR VISUALIZATIONS
+# HELPER FUNCTIONS FOR VISUALIZATIONS (Updated with Plotly White Theme)
 # =====================================================================
 def render_metrics_comparison(model_list):
-    """Renders a formatted dataframe and grouped bar chart for model comparisons."""
     records = []
     for m in model_list:
         metrics = m.get("metrics", {})
@@ -87,33 +139,35 @@ def render_metrics_comparison(model_list):
     df_metrics = pd.DataFrame(records)
     metric_cols = ["Accuracy", "F1 (Weighted)", "F1 (Macro)", "Recall"]
     
-    # Render Data Table
     st.markdown("#### 🔢 Metrics Summary")
-    styled_df = df_metrics.style.format({col: "{:.2f}%" for col in metric_cols})
+    styled_df = df_metrics.style.format({col: "{:.2f}%" for col in metric_cols}).background_gradient(subset=metric_cols, cmap="Blues")
     st.dataframe(styled_df, use_container_width=True, hide_index=True)
 
-    # Render Plotly Bar Chart
     st.markdown("#### 📊 Visual Comparison")
     df_melted = df_metrics.melt(
         id_vars=["Model Name", "Family"], value_vars=metric_cols,
         var_name="Metric", value_name="Score (%)"
     )
     
+    # Using Plotly_white template for cleaner look
     fig = px.bar(
         df_melted, x="Model Name", y="Score (%)", color="Metric", 
-        barmode="group", text="Score (%)", hover_data=["Family"]
+        barmode="group", text="Score (%)", hover_data=["Family"],
+        template="plotly_white",
+        color_discrete_sequence=px.colors.qualitative.Prism
     )
-    fig.update_traces(texttemplate='%{text:.1f}', textposition='outside')
+    fig.update_traces(texttemplate='%{text:.1f}', textposition='outside', marker_line_width=0)
     fig.update_layout(
         xaxis_title="", yaxis_title="Score (%)",
         legend=dict(orientation="h", yanchor="bottom", y=1.05, xanchor="right", x=1),
-        margin=dict(t=60)
+        margin=dict(t=60, b=20, l=20, r=20),
+        plot_bgcolor="rgba(0,0,0,0)",
+        paper_bgcolor="rgba(0,0,0,0)"
     )
-    fig.update_yaxes(range=[0, min(100, df_melted["Score (%)"].max() + 15)])
+    fig.update_yaxes(range=[0, min(100, df_melted["Score (%)"].max() + 15)], showgrid=True, gridcolor='#f1f5f9')
     st.plotly_chart(fig, use_container_width=True)
 
 def render_confusion_matrix(cm_data, class_labels, title="Confusion Matrix"):
-    """Renders an interactive Plotly Heatmap for the Confusion Matrix."""
     fig = px.imshow(
         cm_data,
         labels=dict(x="Predicted Class", y="Actual Class", color="Count"),
@@ -121,21 +175,24 @@ def render_confusion_matrix(cm_data, class_labels, title="Confusion Matrix"):
         y=class_labels,
         text_auto=True,
         color_continuous_scale="Blues",
-        aspect="auto"
+        aspect="auto",
+        template="plotly_white"
     )
     fig.update_layout(
-        title=title,
+        title=dict(text=title, font=dict(size=18, family="Plus Jakarta Sans")),
         xaxis_title="Predicted Class",
         yaxis_title="Actual Class",
-        margin=dict(t=40, l=120)
+        margin=dict(t=50, l=120, b=50, r=50),
+        plot_bgcolor="rgba(0,0,0,0)",
+        paper_bgcolor="rgba(0,0,0,0)"
     )
     st.plotly_chart(fig, use_container_width=True)
 
 
 # =====================================================================
-# FLOATING TOP FILTERS (Instead of Sidebar)
+# FLOATING TOP FILTERS
 # =====================================================================
-st.markdown("### 🎛️ Dashboard Controls & Filters")
+st.markdown("### 🎛️ Dashboard Controls")
 with st.container():
     st.markdown('<div class="filter-container">', unsafe_allow_html=True)
     f_col1, f_col2 = st.columns(2)
@@ -155,7 +212,6 @@ with st.container():
         )
     st.markdown('</div>', unsafe_allow_html=True)
 
-# Apply filters once, reuse across tabs
 filtered_df = df[
     df["platform"].isin(platforms)
     & df["cause_category"].isin(cause_categories)
@@ -167,50 +223,55 @@ filtered_df = df[
 tab_home, tab_model = st.tabs(["🏠 Home", "📊 Model Performance"])
 
 # ---------------------------------------------------------------------
-# TAB 1: HOME (public-facing)
+# TAB 1: HOME
 # ---------------------------------------------------------------------
 with tab_home:
     st.title("Road Accident Cause Insights")
     st.caption("Predicted causes of road accidents from Malaysian social media (X, Reddit, Facebook)")
 
-    col1, col2 = st.columns(2)
+    col1, col2, col3 = st.columns(3)
     col1.metric("Total Posts Analyzed", f"{len(filtered_df):,}")
     col2.metric("Platforms Covered", filtered_df["platform"].nunique())
+    col3.metric("Top Cause", filtered_df["cause_category"].mode()[0] if not filtered_df.empty else "N/A")
 
-    st.markdown("### Cause Category Distribution")
-    cause_counts = filtered_df["cause_category"].value_counts().reset_index()
-    cause_counts.columns = ["Cause Category", "Count"]
-    fig_cause = px.bar(
-        cause_counts, x="Cause Category", y="Count",
-        color="Cause Category", text="Count",
-    )
-    fig_cause.update_layout(showlegend=False)
-    st.plotly_chart(fig_cause, use_container_width=True)
+    st.markdown("<br>", unsafe_allow_html=True)
 
-    st.markdown("### Distribution by Platform")
-    platform_counts = filtered_df["platform"].value_counts().reset_index()
-    platform_counts.columns = ["Platform", "Count"]
-    fig_platform = px.pie(platform_counts, names="Platform", values="Count", hole=0.4)
-    st.plotly_chart(fig_platform, use_container_width=True)
+    c_col1, c_col2 = st.columns([1.5, 1])
+    
+    with c_col1:
+        st.markdown("#### Cause Category Distribution")
+        cause_counts = filtered_df["cause_category"].value_counts().reset_index()
+        cause_counts.columns = ["Cause Category", "Count"]
+        fig_cause = px.bar(
+            cause_counts, x="Count", y="Cause Category",
+            color="Cause Category", text="Count", orientation='h',
+            template="plotly_white", color_discrete_sequence=px.colors.qualitative.Pastel
+        )
+        fig_cause.update_layout(showlegend=False, yaxis={'categoryorder':'total ascending'}, plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)")
+        fig_cause.update_traces(marker_line_width=0)
+        st.plotly_chart(fig_cause, use_container_width=True)
+
+    with c_col2:
+        st.markdown("#### Platform Share")
+        platform_counts = filtered_df["platform"].value_counts().reset_index()
+        platform_counts.columns = ["Platform", "Count"]
+        fig_platform = px.pie(
+            platform_counts, names="Platform", values="Count", hole=0.5,
+            template="plotly_white", color_discrete_sequence=px.colors.qualitative.Set2
+        )
+        fig_platform.update_layout(plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)", margin=dict(t=0, b=0, l=0, r=0))
+        st.plotly_chart(fig_platform, use_container_width=True)
 
     # =====================================================================
-    # VISUAL CARDS BLOCK FOR POSTS (Randomized Grid)
+    # VISUAL CARDS BLOCK FOR POSTS
     # =====================================================================
     st.markdown("### 📝 Random Sample Feed")
-    st.caption("A randomized look at the text data and model classifications. Change filters to pull a new batch.")
+    st.caption("A randomized look at the text data and model classifications.")
 
     sample_size = min(10, len(filtered_df))
+    platform_emojis = {"X": "🐦", "Twitter": "🐦", "Reddit": "🤖", "Facebook": "📘"}
 
-    platform_emojis = {
-        "X": "🐦",
-        "Twitter": "🐦",
-        "Reddit": "🤖",
-        "Facebook": "📘"
-    }
-
-    if sample_size == 0:
-        st.info("No posts match the current filters.")
-    else:
+    if sample_size > 0:
         known_df = filtered_df[filtered_df["cause_category"] != "Unknown"]
         unknown_df = filtered_df[filtered_df["cause_category"] == "Unknown"]
         
@@ -219,7 +280,6 @@ with tab_home:
         
         sampled_known = known_df.sample(n=known_count)
         sampled_unknown = unknown_df.sample(n=unknown_count) if unknown_count > 0 else pd.DataFrame()
-        
         sample_df = pd.concat([sampled_known, sampled_unknown]).sample(frac=1).reset_index(drop=True)
         
         col_left, col_right = st.columns(2)
@@ -240,104 +300,88 @@ with tab_home:
                         st.markdown(f"**{emoji} {platform}**")
                     with head_col2:
                         if cause == "Unknown":
-                            st.markdown(f"<div style='background-color:#e2e8f0; color:#475569; padding:4px 8px; border-radius:6px; font-size:0.85em; text-align:center; font-weight:600;'>🤷 {cause}</div>", unsafe_allow_html=True)
+                            st.markdown(f"<div style='background-color:#f1f5f9; color:#64748b; padding:4px 8px; border-radius:20px; font-size:0.8em; text-align:center; font-weight:600;'>🤷 {cause}</div>", unsafe_allow_html=True)
                         else:
-                            st.success(f"🎯 **{cause}**") 
+                            st.markdown(f"<div style='background-color:#dcfce7; color:#166534; padding:4px 8px; border-radius:20px; font-size:0.8em; text-align:center; font-weight:700;'>🎯 {cause}</div>", unsafe_allow_html=True)
                     
                     if pd.notna(title) and title.strip() and title.lower() != "nan":
                         short_title = title if len(title) < 150 else title[:147] + "..."
-                        st.markdown(f"<div style='font-size: 0.85em; color: #64748b; margin-bottom: 8px;'><b>Main Post:</b> {short_title}</div>", unsafe_allow_html=True)
+                        st.markdown(f"<div style='font-size: 0.85em; color: #94a3b8; margin-bottom: 8px;'><b>Main:</b> {short_title}</div>", unsafe_allow_html=True)
                     
-                    st.markdown(f"> **{text}**")
+                    st.markdown(f"<div style='color: #334155; line-height: 1.5;'>{text}</div>", unsafe_allow_html=True)
 
 # ---------------------------------------------------------------------
-# TAB 2: MODEL PERFORMANCE (technical)
+# TAB 2: MODEL PERFORMANCE
 # ---------------------------------------------------------------------
 with tab_model:
     st.title("Model Performance & Comparison")
-    st.caption("Technical evaluation across Baseline (Random Forest) and Deep Learning (XLM-RoBERTa) models.")
-
-    # 1. OVERALL CHAMPION BANNER
-    st.subheader("🏆 Best Performing Model Overall")
-    winner_col1, winner_col2 = st.columns([1, 2])
     
-    with winner_col1:
-        st.success(f"**Winner: {best_overall['name']}**")
-        st.caption(f"Family: {best_overall['family']} | Tag: {best_overall.get('tag', 'N/A')}")
+    st.subheader("🏆 Best Performing Model Overall")
+    with st.container(border=True):
+        winner_col1, winner_col2 = st.columns([1, 2])
         
-        m1, m2 = st.columns(2)
-        m1.metric("Accuracy", f"{best_overall['metrics']['Accuracy']:.2f}%")
-        m2.metric("Weighted F1", f"{best_overall['metrics']['F1 (Weighted)']:.2f}%")
-        
-        m3, m4 = st.columns(2)
-        m3.metric("Macro F1", f"{best_overall['metrics']['F1 (Macro)']:.2f}%")
-        m4.metric("Recall", f"{best_overall['metrics']['Recall (Weighted)']:.2f}%")
+        with winner_col1:
+            st.markdown(f"<h3 style='color: #2563eb;'>{best_overall['name']}</h3>", unsafe_allow_html=True)
+            st.caption(f"Family: {best_overall['family']} | Tag: {best_overall.get('tag', 'N/A')}")
+            st.markdown("<br>", unsafe_allow_html=True)
+            
+            m1, m2 = st.columns(2)
+            m1.metric("Accuracy", f"{best_overall['metrics']['Accuracy']:.2f}%")
+            m2.metric("Weighted F1", f"{best_overall['metrics']['F1 (Weighted)']:.2f}%")
+            
+            m3, m4 = st.columns(2)
+            m3.metric("Macro F1", f"{best_overall['metrics']['F1 (Macro)']:.2f}%")
+            m4.metric("Recall", f"{best_overall['metrics']['Recall (Weighted)']:.2f}%")
 
-    with winner_col2:
-        st.markdown(f"**Per-Class Breakdown ({best_overall['name']})**")
-        
-        # Parse classification report dynamically
-        report_data = []
-        for class_name in labels:
-            if "report" in best_overall and class_name in best_overall["report"]:
-                row_data = best_overall["report"][class_name]
-                report_data.append({
-                    "Category": class_name,
-                    "Precision": row_data.get("precision", 0.0),
-                    "Recall": row_data.get("recall", 0.0),
-                    "F1-Score": row_data.get("f1-score", 0.0),
-                    "Support": int(row_data.get("support", 0))
-                })
-        
-        if report_data:
-            df_report = pd.DataFrame(report_data)
-            styled_report = df_report.style.format({
-                "Precision": "{:.3f}", "Recall": "{:.3f}", "F1-Score": "{:.3f}"
-            })
-            st.dataframe(styled_report, use_container_width=True, hide_index=True)
-        else:
-            st.info("Classification report data not available.")
+        with winner_col2:
+            st.markdown(f"**Per-Class Breakdown**")
+            report_data = []
+            for class_name in labels:
+                if "report" in best_overall and class_name in best_overall["report"]:
+                    row_data = best_overall["report"][class_name]
+                    report_data.append({
+                        "Category": class_name,
+                        "Precision": row_data.get("precision", 0.0),
+                        "Recall": row_data.get("recall", 0.0),
+                        "F1-Score": row_data.get("f1-score", 0.0),
+                        "Support": int(row_data.get("support", 0))
+                    })
+            
+            if report_data:
+                df_report = pd.DataFrame(report_data)
+                styled_report = df_report.style.format({
+                    "Precision": "{:.3f}", "Recall": "{:.3f}", "F1-Score": "{:.3f}"
+                }).background_gradient(cmap="Greens")
+                st.dataframe(styled_report, use_container_width=True, hide_index=True)
 
     st.markdown("---")
 
-    # 2. COMPARISON SECTIONS
-    view_selection = st.radio(
+    view_selection = st.pills(
         "Select Comparison View",
-        options=["Baseline Comparison (Random Forest)", "Deep Learning Comparison (XLM-RoBERTa)", "All Models Benchmark"],
-        horizontal=True
+        options=["Baseline Comparison", "Deep Learning Comparison", "All Models Benchmark"],
+        default="Baseline Comparison"
     )
 
-    if view_selection == "Baseline Comparison (Random Forest)":
+    if view_selection == "Baseline Comparison":
         st.subheader("Baseline Family: Random Forest")
-        st.caption("Default baseline vs. hyperparameter-tuned variants")
-        
         render_metrics_comparison(rf_models)
-
         rf_with_cm = [m for m in rf_models if m.get("confusion_matrix") is not None]
         if rf_with_cm:
             st.markdown("---")
-            st.markdown("#### 🎯 Interactive Confusion Matrix")
-            selected_rf_cm = st.selectbox("Select RF Model to visualize:", options=[m["name"] for m in rf_with_cm])
+            selected_rf_cm = st.selectbox("Select Model to view Confusion Matrix:", options=[m["name"] for m in rf_with_cm])
             chosen_model = next(m for m in rf_with_cm if m["name"] == selected_rf_cm)
-            
             render_confusion_matrix(chosen_model["confusion_matrix"], labels, title=f"{chosen_model['name']} Predictions")
 
-    elif view_selection == "Deep Learning Comparison (XLM-RoBERTa)":
+    elif view_selection == "Deep Learning Comparison":
         st.subheader("Deep Learning Family: XLM-RoBERTa")
-        st.caption("Comparing transformer hyperparameter configurations")
-        
         render_metrics_comparison(dl_models)
-
         dl_with_cm = [m for m in dl_models if m.get("confusion_matrix") is not None]
         if dl_with_cm:
             st.markdown("---")
-            st.markdown("#### 🎯 Interactive Confusion Matrix")
-            selected_dl_cm = st.selectbox("Select Deep Learning Model to visualize:", options=[m["name"] for m in dl_with_cm])
+            selected_dl_cm = st.selectbox("Select Model to view Confusion Matrix:", options=[m["name"] for m in dl_with_cm])
             chosen_model = next(m for m in dl_with_cm if m["name"] == selected_dl_cm)
-            
             render_confusion_matrix(chosen_model["confusion_matrix"], labels, title=f"{chosen_model['name']} Predictions")
 
     else:
         st.subheader("Overall Benchmark (Baseline vs. Deep Learning)")
-        st.caption("Comparing all tested baseline and transformer setups.")
         render_metrics_comparison(all_models)
