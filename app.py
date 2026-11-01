@@ -9,10 +9,8 @@ Data source: static, pre-processed predictions (NOT real-time).
 import streamlit as st
 import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
 import json
-import os
-import streamlit.components.v1 as components
-from viz import class_table_html, confusion_matrix_html, metric_bars_html
 
 # =====================================================================
 # PAGE CONFIG & CUSTOM MODERN TYPOGRAPHY
@@ -48,6 +46,7 @@ st.markdown("""
 # =====================================================================
 @st.cache_data
 def load_predictions():
+    # Replace with your actual data path if needed
     df = pd.read_pickle("data/final_predictions.pkl") 
     return df
 
@@ -67,6 +66,71 @@ all_models = model_data["models"]
 rf_models = [m for m in all_models if m["family"] == "Random Forest"]
 dl_models = [m for m in all_models if m["family"] == "XLM-RoBERTa"]
 best_overall = max(all_models, key=lambda x: x["metrics"]["Accuracy"])
+
+# =====================================================================
+# HELPER FUNCTIONS FOR VISUALIZATIONS
+# =====================================================================
+def render_metrics_comparison(model_list):
+    """Renders a formatted dataframe and grouped bar chart for model comparisons."""
+    records = []
+    for m in model_list:
+        metrics = m.get("metrics", {})
+        records.append({
+            "Model Name": m.get("name", "Unknown"),
+            "Family": m.get("family", "Unknown"),
+            "Accuracy": metrics.get("Accuracy", 0.0),
+            "F1 (Weighted)": metrics.get("F1 (Weighted)", 0.0),
+            "F1 (Macro)": metrics.get("F1 (Macro)", 0.0),
+            "Recall": metrics.get("Recall (Weighted)", 0.0),
+        })
+    
+    df_metrics = pd.DataFrame(records)
+    metric_cols = ["Accuracy", "F1 (Weighted)", "F1 (Macro)", "Recall"]
+    
+    # Render Data Table
+    st.markdown("#### 🔢 Metrics Summary")
+    styled_df = df_metrics.style.format({col: "{:.2f}%" for col in metric_cols})
+    st.dataframe(styled_df, use_container_width=True, hide_index=True)
+
+    # Render Plotly Bar Chart
+    st.markdown("#### 📊 Visual Comparison")
+    df_melted = df_metrics.melt(
+        id_vars=["Model Name", "Family"], value_vars=metric_cols,
+        var_name="Metric", value_name="Score (%)"
+    )
+    
+    fig = px.bar(
+        df_melted, x="Model Name", y="Score (%)", color="Metric", 
+        barmode="group", text="Score (%)", hover_data=["Family"]
+    )
+    fig.update_traces(texttemplate='%{text:.1f}', textposition='outside')
+    fig.update_layout(
+        xaxis_title="", yaxis_title="Score (%)",
+        legend=dict(orientation="h", yanchor="bottom", y=1.05, xanchor="right", x=1),
+        margin=dict(t=60)
+    )
+    fig.update_yaxes(range=[0, min(100, df_melted["Score (%)"].max() + 15)])
+    st.plotly_chart(fig, use_container_width=True)
+
+def render_confusion_matrix(cm_data, class_labels, title="Confusion Matrix"):
+    """Renders an interactive Plotly Heatmap for the Confusion Matrix."""
+    fig = px.imshow(
+        cm_data,
+        labels=dict(x="Predicted Class", y="Actual Class", color="Count"),
+        x=class_labels,
+        y=class_labels,
+        text_auto=True,
+        color_continuous_scale="Blues",
+        aspect="auto"
+    )
+    fig.update_layout(
+        title=title,
+        xaxis_title="Predicted Class",
+        yaxis_title="Actual Class",
+        margin=dict(t=40, l=120)
+    )
+    st.plotly_chart(fig, use_container_width=True)
+
 
 # =====================================================================
 # FLOATING TOP FILTERS (Instead of Sidebar)
@@ -147,22 +211,17 @@ with tab_home:
     if sample_size == 0:
         st.info("No posts match the current filters.")
     else:
-        # Separate the known categories from the unknown ones
         known_df = filtered_df[filtered_df["cause_category"] != "Unknown"]
         unknown_df = filtered_df[filtered_df["cause_category"] == "Unknown"]
         
-        # Figure out how many we can take from the 'known' pile
         known_count = min(sample_size, len(known_df))
         unknown_count = sample_size - known_count
         
-        # Sample them accordingly
         sampled_known = known_df.sample(n=known_count)
         sampled_unknown = unknown_df.sample(n=unknown_count) if unknown_count > 0 else pd.DataFrame()
         
-        # Combine and shuffle them so it looks like a natural feed
         sample_df = pd.concat([sampled_known, sampled_unknown]).sample(frac=1).reset_index(drop=True)
         
-        # Create a 2-column grid for a masonry-style layout
         col_left, col_right = st.columns(2)
 
         for index, (_, row) in enumerate(sample_df.iterrows()):
@@ -172,30 +231,23 @@ with tab_home:
             text = str(row.get("text_content", ""))
             
             emoji = platform_emojis.get(platform, "💬")
-            
-            # Alternate placing cards into the left and right columns
             target_col = col_left if index % 2 == 0 else col_right
             
             with target_col:
                 with st.container(border=True):
-                    # Header row: Platform and Classification Badge
                     head_col1, head_col2 = st.columns([1, 1])
                     with head_col1:
                         st.markdown(f"**{emoji} {platform}**")
                     with head_col2:
-                        # Make 'Unknown' tags grey instead of green so they stand out less
                         if cause == "Unknown":
                             st.markdown(f"<div style='background-color:#e2e8f0; color:#475569; padding:4px 8px; border-radius:6px; font-size:0.85em; text-align:center; font-weight:600;'>🤷 {cause}</div>", unsafe_allow_html=True)
                         else:
                             st.success(f"🎯 **{cause}**") 
                     
-                    # Visually distinguish the Main Post (Context) from the Comment (Predicted Text)
                     if pd.notna(title) and title.strip() and title.lower() != "nan":
-                        # Truncate overly long main posts so they don't dominate the card
                         short_title = title if len(title) < 150 else title[:147] + "..."
                         st.markdown(f"<div style='font-size: 0.85em; color: #64748b; margin-bottom: 8px;'><b>Main Post:</b> {short_title}</div>", unsafe_allow_html=True)
                     
-                    # Highlight the actual text content the NLP model classified
                     st.markdown(f"> **{text}**")
 
 # ---------------------------------------------------------------------
@@ -222,12 +274,29 @@ with tab_model:
         m4.metric("Recall", f"{best_overall['metrics']['Recall (Weighted)']:.2f}%")
 
     with winner_col2:
-        table_html, table_h = class_table_html(
-            best_overall["report"], labels, 
-            title=f"Per-Class Breakdown ({best_overall['name']})",
-            subtitle="Precision, recall, and support across all target categories."
-        )
-        components.html(table_html, height=table_h)
+        st.markdown(f"**Per-Class Breakdown ({best_overall['name']})**")
+        
+        # Parse classification report dynamically
+        report_data = []
+        for class_name in labels:
+            if "report" in best_overall and class_name in best_overall["report"]:
+                row_data = best_overall["report"][class_name]
+                report_data.append({
+                    "Category": class_name,
+                    "Precision": row_data.get("precision", 0.0),
+                    "Recall": row_data.get("recall", 0.0),
+                    "F1-Score": row_data.get("f1-score", 0.0),
+                    "Support": int(row_data.get("support", 0))
+                })
+        
+        if report_data:
+            df_report = pd.DataFrame(report_data)
+            styled_report = df_report.style.format({
+                "Precision": "{:.3f}", "Recall": "{:.3f}", "F1-Score": "{:.3f}"
+            })
+            st.dataframe(styled_report, use_container_width=True, hide_index=True)
+        else:
+            st.info("Classification report data not available.")
 
     st.markdown("---")
 
@@ -239,113 +308,36 @@ with tab_model:
     )
 
     if view_selection == "Baseline Comparison (Random Forest)":
-        st.markdown("### Baseline Family: Random Forest")
-        bars_html, bars_h = metric_bars_html(
-            rf_models,
-            title="Random Forest Configuration Metrics",
-            subtitle="Default baseline vs. hyperparameter-tuned variants"
-        )
-        components.html(bars_html, height=bars_h)
+        st.subheader("Baseline Family: Random Forest")
+        st.caption("Default baseline vs. hyperparameter-tuned variants")
+        
+        render_metrics_comparison(rf_models)
 
         rf_with_cm = [m for m in rf_models if m.get("confusion_matrix") is not None]
         if rf_with_cm:
-            st.markdown("#### Confusion Matrix")
-            selected_rf_cm = st.selectbox("Select RF Model", options=[m["name"] for m in rf_with_cm])
+            st.markdown("---")
+            st.markdown("#### 🎯 Interactive Confusion Matrix")
+            selected_rf_cm = st.selectbox("Select RF Model to visualize:", options=[m["name"] for m in rf_with_cm])
             chosen_model = next(m for m in rf_with_cm if m["name"] == selected_rf_cm)
-            cm_html, cm_h = confusion_matrix_html(
-                chosen_model["confusion_matrix"], labels,
-                title=f"Confusion Matrix: {chosen_model['name']}"
-            )
-            components.html(cm_html, height=cm_h)
+            
+            render_confusion_matrix(chosen_model["confusion_matrix"], labels, title=f"{chosen_model['name']} Predictions")
 
     elif view_selection == "Deep Learning Comparison (XLM-RoBERTa)":
-        st.markdown("### Deep Learning Family: XLM-RoBERTa")
-        bars_html, bars_h = metric_bars_html(
-            dl_models,
-            title="XLM-RoBERTa Tuning Comparison",
-            subtitle="Comparing learning rates (LR 5e-05 vs LR 3e-05)"
-        )
-        components.html(bars_html, height=bars_h)
+        st.subheader("Deep Learning Family: XLM-RoBERTa")
+        st.caption("Comparing transformer hyperparameter configurations")
+        
+        render_metrics_comparison(dl_models)
 
         dl_with_cm = [m for m in dl_models if m.get("confusion_matrix") is not None]
         if dl_with_cm:
-            st.markdown("#### Confusion Matrix")
-            selected_dl_cm = st.selectbox("Select Deep Learning Model", options=[m["name"] for m in dl_with_cm])
+            st.markdown("---")
+            st.markdown("#### 🎯 Interactive Confusion Matrix")
+            selected_dl_cm = st.selectbox("Select Deep Learning Model to visualize:", options=[m["name"] for m in dl_with_cm])
             chosen_model = next(m for m in dl_with_cm if m["name"] == selected_dl_cm)
-            cm_html, cm_h = confusion_matrix_html(
-                chosen_model["confusion_matrix"], labels,
-                title=f"Confusion Matrix: {chosen_model['name']}"
-            )
-            components.html(cm_html, height=cm_h)
+            
+            render_confusion_matrix(chosen_model["confusion_matrix"], labels, title=f"{chosen_model['name']} Predictions")
 
     else:
-        st.markdown("### Overall Benchmark (Baseline vs. Deep Learning)")
-        st.caption("Comprehensive side-by-side comparison of all evaluated models across key metrics.")
-
-        # 1. Prepare data for native Streamlit/Plotly components
-        benchmark_records = []
-        for m in all_models:
-            metrics = m.get("metrics", {})
-            benchmark_records.append({
-                "Model Name": m.get("name", "Unknown"),
-                "Family": m.get("family", "Unknown"),
-                "Accuracy": metrics.get("Accuracy", 0.0),
-                "F1 (Weighted)": metrics.get("F1 (Weighted)", 0.0),
-                "F1 (Macro)": metrics.get("F1 (Macro)", 0.0),
-                "Recall": metrics.get("Recall (Weighted)", 0.0),
-            })
-        
-        df_benchmark = pd.DataFrame(benchmark_records)
-
-        # 2. Tabular View (with color gradients for examiners to easily spot top performers)
-        st.markdown("#### 🔢 Metrics Summary Table")
-        
-        # Apply a background gradient to the numeric columns
-        metric_cols = ["Accuracy", "F1 (Weighted)", "F1 (Macro)", "Recall"]
-        styled_df = df_benchmark.style.format({col: "{:.2f}%" for col in metric_cols}) \
-                                      .background_gradient(subset=metric_cols, cmap="Blues")
-        
-        st.dataframe(styled_df, use_container_width=True, hide_index=True)
-
-        # 3. Interactive Visual View (Grouped Bar Chart)
-        st.markdown("#### 📊 Visual Comparison")
-        
-        # Melt dataframe to long format for Plotly Express
-        df_melted = df_benchmark.melt(
-            id_vars=["Model Name", "Family"],
-            value_vars=metric_cols,
-            var_name="Metric",
-            value_name="Score (%)"
-        )
-
-        fig_bench = px.bar(
-            df_melted, 
-            x="Model Name", 
-            y="Score (%)", 
-            color="Metric", 
-            barmode="group",
-            text="Score (%)", # Display exact values on the bars
-            hover_data=["Family"]
-        )
-        
-        # Clean up the chart layout for presentations
-        fig_bench.update_traces(texttemplate='%{text:.1f}', textposition='outside')
-        fig_bench.update_layout(
-            xaxis_title="",
-            yaxis_title="Score (%)",
-            legend_title="Evaluation Metric",
-            legend=dict(
-                orientation="h", 
-                yanchor="bottom", 
-                y=1.05, 
-                xanchor="right", 
-                x=1
-            ),
-            margin=dict(t=60) # Leave room for the legend
-        )
-        
-        # Increase the y-axis range slightly so top numbers aren't cut off
-        max_score = df_melted["Score (%)"].max()
-        fig_bench.update_yaxes(range=[0, min(100, max_score + 10)])
-
-        st.plotly_chart(fig_bench, use_container_width=True)
+        st.subheader("Overall Benchmark (Baseline vs. Deep Learning)")
+        st.caption("Comparing all tested baseline and transformer setups.")
+        render_metrics_comparison(all_models)
