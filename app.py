@@ -280,9 +280,72 @@ with tab_model:
 
     else:
         st.markdown("### Overall Benchmark (Baseline vs. Deep Learning)")
-        bars_html, bars_h = metric_bars_html(
-            all_models,
-            title="Full Model Benchmark",
-            subtitle="Comparing all tested baseline and transformer setups"
+        st.caption("Comprehensive side-by-side comparison of all evaluated models across key metrics.")
+
+        # 1. Prepare data for native Streamlit/Plotly components
+        benchmark_records = []
+        for m in all_models:
+            metrics = m.get("metrics", {})
+            benchmark_records.append({
+                "Model Name": m.get("name", "Unknown"),
+                "Family": m.get("family", "Unknown"),
+                "Accuracy": metrics.get("Accuracy", 0.0),
+                "F1 (Weighted)": metrics.get("F1 (Weighted)", 0.0),
+                "F1 (Macro)": metrics.get("F1 (Macro)", 0.0),
+                "Recall": metrics.get("Recall (Weighted)", 0.0),
+            })
+        
+        df_benchmark = pd.DataFrame(benchmark_records)
+
+        # 2. Tabular View (with color gradients for examiners to easily spot top performers)
+        st.markdown("#### 🔢 Metrics Summary Table")
+        
+        # Apply a background gradient to the numeric columns
+        metric_cols = ["Accuracy", "F1 (Weighted)", "F1 (Macro)", "Recall"]
+        styled_df = df_benchmark.style.format({col: "{:.2f}%" for col in metric_cols}) \
+                                      .background_gradient(subset=metric_cols, cmap="Blues")
+        
+        st.dataframe(styled_df, use_container_width=True, hide_index=True)
+
+        # 3. Interactive Visual View (Grouped Bar Chart)
+        st.markdown("#### 📊 Visual Comparison")
+        
+        # Melt dataframe to long format for Plotly Express
+        df_melted = df_benchmark.melt(
+            id_vars=["Model Name", "Family"],
+            value_vars=metric_cols,
+            var_name="Metric",
+            value_name="Score (%)"
         )
-        components.html(bars_html, height=bars_h)
+
+        fig_bench = px.bar(
+            df_melted, 
+            x="Model Name", 
+            y="Score (%)", 
+            color="Metric", 
+            barmode="group",
+            text="Score (%)", # Display exact values on the bars
+            hover_data=["Family"]
+        )
+        
+        # Clean up the chart layout for presentations
+        fig_bench.update_traces(texttemplate='%{text:.1f}', textposition='outside')
+        fig_bench.update_layout(
+            xaxis_title="",
+            yaxis_title="Score (%)",
+            legend_title="Evaluation Metric",
+            legend=dict(
+                orientation="h", 
+                yanchor="bottom", 
+                y=1.05, 
+                xanchor="right", 
+                x=1
+            ),
+            margin=dict(t=60) # Leave room for the legend
+        )
+        
+        # Increase the y-axis range slightly so top numbers aren't cut off
+        max_score = df_melted["Score (%)"].max()
+        fig_bench.update_yaxes(range=[0, min(100, max_score + 10)])
+
+        st.plotly_chart(fig_bench, use_container_width=True)
