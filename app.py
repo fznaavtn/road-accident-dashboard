@@ -29,14 +29,67 @@ st.markdown("""
         font-family: 'Plus Jakarta Sans', sans-serif !important;
     }
     
-    /* Sleek container style for top filters */
-    .filter-container {
-        background-color: #ffffff;
-        border: 1px solid #f1f5f9;
-        padding: 24px;
+    /* 🌟 Enhanced Filter Form Container */
+    [data-testid="stForm"] {
+        background: linear-gradient(145deg, #ffffff, #f8fafc);
+        border: 1px solid #e2e8f0;
+        border-top: 4px solid #2563eb; /* Blue accent line on top */
+        padding: 24px 32px;
         border-radius: 16px;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
-        margin-bottom: 24px;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.025);
+        margin-bottom: 32px;
+    }
+
+    /* Apply Button Styling */
+    [data-testid="stFormSubmitButton"] button {
+        background-color: #2563eb !important;
+        color: white !important;
+        border-radius: 8px !important;
+        font-weight: 600 !important;
+        border: none !important;
+        padding: 2px 24px !important;
+        transition: all 0.2s;
+        float: right;
+    }
+    [data-testid="stFormSubmitButton"] button:hover {
+        background-color: #1d4ed8 !important;
+        box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.3);
+    }
+
+    /* 🏷️ Prettier Multiselect Tags (Chips) */
+    div[data-baseweb="select"] span[data-baseweb="tag"] {
+        background-color: #dbeafe !important; /* Soft blue */
+        color: #1e40af !important; /* Dark blue text */
+        border-radius: 20px !important; /* Pill shape */
+        padding: 2px 12px !important;
+        font-weight: 600 !important;
+        font-size: 0.85rem !important;
+        border: 1px solid #bfdbfe !important;
+    }
+    
+    /* Clear button inside the tag */
+    div[data-baseweb="select"] span[data-baseweb="tag"] svg {
+        fill: #1e40af !important; 
+    }
+
+    /* ⌨️ Multiselect Input Box Hover/Focus */
+    div[data-baseweb="select"] > div {
+        border-radius: 10px !important;
+        border: 1px solid #cbd5e1 !important;
+        transition: all 0.2s ease-in-out;
+        background-color: #ffffff !important;
+    }
+    div[data-baseweb="select"] > div:focus-within {
+        box-shadow: 0 0 0 2px #bfdbfe !important;
+        border-color: #3b82f6 !important;
+    }
+
+    /* 📝 Filter Labels */
+    .stMultiSelect label {
+        font-weight: 600 !important;
+        color: #334155 !important;
+        font-size: 0.95rem !important;
+        padding-bottom: 4px !important;
     }
 
     /* Style the Metric Cards */
@@ -103,6 +156,7 @@ st.markdown("""
 # =====================================================================
 @st.cache_data
 def load_predictions():
+    # Make sure your data is here
     return pd.read_pickle("data/final_predictions.pkl") 
 
 @st.cache_data
@@ -121,7 +175,7 @@ dl_models = [m for m in all_models if m["family"] == "XLM-RoBERTa"]
 best_overall = max(all_models, key=lambda x: x["metrics"]["Accuracy"])
 
 # =====================================================================
-# HELPER FUNCTIONS FOR VISUALIZATIONS (Updated with Plotly White Theme)
+# HELPER FUNCTIONS FOR VISUALIZATIONS
 # =====================================================================
 def render_metrics_comparison(model_list):
     records = []
@@ -140,6 +194,7 @@ def render_metrics_comparison(model_list):
     metric_cols = ["Accuracy", "F1 (Weighted)", "F1 (Macro)", "Recall"]
     
     st.markdown("#### 🔢 Metrics Summary")
+    # Make sure matplotlib is in requirements.txt for background_gradient to work!
     styled_df = df_metrics.style.format({col: "{:.2f}%" for col in metric_cols}).background_gradient(subset=metric_cols, cmap="Blues")
     st.dataframe(styled_df, use_container_width=True, hide_index=True)
 
@@ -149,7 +204,6 @@ def render_metrics_comparison(model_list):
         var_name="Metric", value_name="Score (%)"
     )
     
-    # Using Plotly_white template for cleaner look
     fig = px.bar(
         df_melted, x="Model Name", y="Score (%)", color="Metric", 
         barmode="group", text="Score (%)", hover_data=["Family"],
@@ -161,8 +215,7 @@ def render_metrics_comparison(model_list):
         xaxis_title="", yaxis_title="Score (%)",
         legend=dict(orientation="h", yanchor="bottom", y=1.05, xanchor="right", x=1),
         margin=dict(t=60, b=20, l=20, r=20),
-        plot_bgcolor="rgba(0,0,0,0)",
-        paper_bgcolor="rgba(0,0,0,0)"
+        plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)"
     )
     fig.update_yaxes(range=[0, min(100, df_melted["Score (%)"].max() + 15)], showgrid=True, gridcolor='#f1f5f9')
     st.plotly_chart(fig, use_container_width=True)
@@ -183,39 +236,44 @@ def render_confusion_matrix(cm_data, class_labels, title="Confusion Matrix"):
         xaxis_title="Predicted Class",
         yaxis_title="Actual Class",
         margin=dict(t=50, l=120, b=50, r=50),
-        plot_bgcolor="rgba(0,0,0,0)",
-        paper_bgcolor="rgba(0,0,0,0)"
+        plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)"
     )
     st.plotly_chart(fig, use_container_width=True)
 
 
 # =====================================================================
-# FLOATING TOP FILTERS
+# FLOATING TOP FILTERS (Using st.form for "Apply" button)
 # =====================================================================
 st.markdown("### 🎛️ Dashboard Controls")
-with st.container():
-    st.markdown('<div class="filter-container">', unsafe_allow_html=True)
+
+with st.form("filter_form"):
+    st.markdown("<h4 style='margin-top: 0px; margin-bottom: 16px; color: #0f172a; font-weight: 700;'>🎯 Dashboard Filters</h4>", unsafe_allow_html=True)
+    
     f_col1, f_col2 = st.columns(2)
     
     with f_col1:
         platforms = st.multiselect(
-            "Filter by Platform",
+            "📱 Filter by Platform",
             options=sorted(df["platform"].dropna().unique()),
             default=sorted(df["platform"].dropna().unique()),
         )
         
     with f_col2:
         cause_categories = st.multiselect(
-            "Filter by Cause Category",
+            "⚠️ Filter by Cause Category",
             options=sorted(df["cause_category"].dropna().unique()),
             default=sorted(df["cause_category"].dropna().unique()),
         )
-    st.markdown('</div>', unsafe_allow_html=True)
+        
+    # The submit button that triggers the filtering
+    submitted = st.form_submit_button("Apply Filters")
 
+# Apply filters (Executes on first load, and subsequently when button is clicked)
 filtered_df = df[
     df["platform"].isin(platforms)
     & df["cause_category"].isin(cause_categories)
 ]
+
 
 # =====================================================================
 # TABS
@@ -240,27 +298,33 @@ with tab_home:
     
     with c_col1:
         st.markdown("#### Cause Category Distribution")
-        cause_counts = filtered_df["cause_category"].value_counts().reset_index()
-        cause_counts.columns = ["Cause Category", "Count"]
-        fig_cause = px.bar(
-            cause_counts, x="Count", y="Cause Category",
-            color="Cause Category", text="Count", orientation='h',
-            template="plotly_white", color_discrete_sequence=px.colors.qualitative.Pastel
-        )
-        fig_cause.update_layout(showlegend=False, yaxis={'categoryorder':'total ascending'}, plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)")
-        fig_cause.update_traces(marker_line_width=0)
-        st.plotly_chart(fig_cause, use_container_width=True)
+        if not filtered_df.empty:
+            cause_counts = filtered_df["cause_category"].value_counts().reset_index()
+            cause_counts.columns = ["Cause Category", "Count"]
+            fig_cause = px.bar(
+                cause_counts, x="Count", y="Cause Category",
+                color="Cause Category", text="Count", orientation='h',
+                template="plotly_white", color_discrete_sequence=px.colors.qualitative.Pastel
+            )
+            fig_cause.update_layout(showlegend=False, yaxis={'categoryorder':'total ascending'}, plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)")
+            fig_cause.update_traces(marker_line_width=0)
+            st.plotly_chart(fig_cause, use_container_width=True)
+        else:
+            st.info("No data available for the selected filters.")
 
     with c_col2:
         st.markdown("#### Platform Share")
-        platform_counts = filtered_df["platform"].value_counts().reset_index()
-        platform_counts.columns = ["Platform", "Count"]
-        fig_platform = px.pie(
-            platform_counts, names="Platform", values="Count", hole=0.5,
-            template="plotly_white", color_discrete_sequence=px.colors.qualitative.Set2
-        )
-        fig_platform.update_layout(plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)", margin=dict(t=0, b=0, l=0, r=0))
-        st.plotly_chart(fig_platform, use_container_width=True)
+        if not filtered_df.empty:
+            platform_counts = filtered_df["platform"].value_counts().reset_index()
+            platform_counts.columns = ["Platform", "Count"]
+            fig_platform = px.pie(
+                platform_counts, names="Platform", values="Count", hole=0.5,
+                template="plotly_white", color_discrete_sequence=px.colors.qualitative.Set2
+            )
+            fig_platform.update_layout(plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)", margin=dict(t=0, b=0, l=0, r=0))
+            st.plotly_chart(fig_platform, use_container_width=True)
+        else:
+            st.info("No data available.")
 
     # =====================================================================
     # VISUAL CARDS BLOCK FOR POSTS
@@ -321,7 +385,7 @@ with tab_model:
         winner_col1, winner_col2 = st.columns([1, 2])
         
         with winner_col1:
-            st.markdown(f"<h3 style='color: #2563eb;'>{best_overall['name']}</h3>", unsafe_allow_html=True)
+            st.markdown(f"<h3 style='color: #2563eb; margin-top:0;'>{best_overall['name']}</h3>", unsafe_allow_html=True)
             st.caption(f"Family: {best_overall['family']} | Tag: {best_overall.get('tag', 'N/A')}")
             st.markdown("<br>", unsafe_allow_html=True)
             
