@@ -327,52 +327,133 @@ with tab_home:
             st.info("No data available.")
 
     # =====================================================================
-    # VISUAL CARDS BLOCK FOR POSTS
+    # VISUAL CARDS BLOCK FOR POSTS (Floating Carousel)
     # =====================================================================
-    st.markdown("### 📝 Random Sample Feed")
-    st.caption("A randomized look at the text data and model classifications.")
+    st.markdown("### 📝 Confirmed Accident Feed")
+    st.caption("A live-scrolling carousel of confirmed road accident posts. (Hover your mouse over the cards to pause the scrolling).")
 
-    sample_size = min(10, len(filtered_df))
     platform_emojis = {"X": "🐦", "Twitter": "🐦", "Reddit": "🤖", "Facebook": "📘"}
 
-    if sample_size > 0:
-        known_df = filtered_df[filtered_df["cause_category"] != "Unknown"]
-        unknown_df = filtered_df[filtered_df["cause_category"] == "Unknown"]
-        
-        known_count = min(sample_size, len(known_df))
-        unknown_count = sample_size - known_count
-        
-        sampled_known = known_df.sample(n=known_count)
-        sampled_unknown = unknown_df.sample(n=unknown_count) if unknown_count > 0 else pd.DataFrame()
-        sample_df = pd.concat([sampled_known, sampled_unknown]).sample(frac=1).reset_index(drop=True)
-        
-        col_left, col_right = st.columns(2)
+    # 1. FILTER: Only include posts that are NOT classified as "Unknown"
+    confirmed_df = filtered_df[filtered_df["cause_category"] != "Unknown"]
+    sample_size = min(15, len(confirmed_df))
 
-        for index, (_, row) in enumerate(sample_df.iterrows()):
+    if sample_size > 0:
+        # Sample the data
+        sample_df = confirmed_df.sample(n=sample_size).reset_index(drop=True)
+        
+        # 2. Build the HTML for the individual cards
+        cards_html = ""
+        for _, row in sample_df.iterrows():
             platform = str(row.get("platform", "Unknown"))
             cause = str(row.get("cause_category", "Unknown"))
             title = str(row.get("post_title", ""))
             text = str(row.get("text_content", ""))
             
             emoji = platform_emojis.get(platform, "💬")
-            target_col = col_left if index % 2 == 0 else col_right
+            # Truncate title if too long
+            short_title = title if len(title) < 90 else title[:87] + "..."
             
-            with target_col:
-                with st.container(border=True):
-                    head_col1, head_col2 = st.columns([1, 1])
-                    with head_col1:
-                        st.markdown(f"**{emoji} {platform}**")
-                    with head_col2:
-                        if cause == "Unknown":
-                            st.markdown(f"<div style='background-color:#f1f5f9; color:#64748b; padding:4px 8px; border-radius:20px; font-size:0.8em; text-align:center; font-weight:600;'>🤷 {cause}</div>", unsafe_allow_html=True)
-                        else:
-                            st.markdown(f"<div style='background-color:#dcfce7; color:#166534; padding:4px 8px; border-radius:20px; font-size:0.8em; text-align:center; font-weight:700;'>🎯 {cause}</div>", unsafe_allow_html=True)
-                    
-                    if pd.notna(title) and title.strip() and title.lower() != "nan":
-                        short_title = title if len(title) < 150 else title[:147] + "..."
-                        st.markdown(f"<div style='font-size: 0.85em; color: #94a3b8; margin-bottom: 8px;'><b>Main:</b> {short_title}</div>", unsafe_allow_html=True)
-                    
-                    st.markdown(f"<div style='color: #334155; line-height: 1.5;'>{text}</div>", unsafe_allow_html=True)
+            cards_html += f"""
+            <div class="carousel-card">
+                <div class="card-header">
+                    <span style="font-weight: 600; color: #0f172a;">{emoji} {platform}</span>
+                    <span class="card-badge">🎯 {cause}</span>
+                </div>
+                <div class="card-title"><b>Main:</b> {short_title}</div>
+                <div class="card-text">{text}</div>
+            </div>
+            """
+            
+        # 3. Wrap the cards inside a CSS-animated scrolling track
+        # We duplicate {cards_html} twice to create a seamless infinite loop
+        carousel_html = f"""
+        <style>
+            .carousel-container {{
+                overflow: hidden;
+                width: 100%;
+                padding: 10px 0;
+                position: relative;
+                margin-top: 10px;
+            }}
+            .carousel-track {{
+                display: flex;
+                gap: 20px;
+                width: max-content;
+                /* Change '40s' to speed up or slow down the scrolling */
+                animation: scrollCarousel 40s linear infinite;
+            }}
+            /* Pause the animation when the user hovers over the feed */
+            .carousel-track:hover {{
+                animation-play-state: paused;
+            }}
+            .carousel-card {{
+                background: #ffffff;
+                border: 1px solid #e2e8f0;
+                border-radius: 12px;
+                padding: 20px;
+                width: 380px; /* Fixed width so they stay uniform */
+                box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+                flex-shrink: 0;
+                display: flex;
+                flex-direction: column;
+                white-space: normal;
+                transition: transform 0.2s;
+            }}
+            .carousel-card:hover {{
+                transform: translateY(-4px);
+                box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+            }}
+            .card-header {{
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                margin-bottom: 12px;
+            }}
+            .card-badge {{
+                background-color: #dcfce7;
+                color: #166534;
+                padding: 4px 10px;
+                border-radius: 20px;
+                font-size: 0.8em;
+                font-weight: 700;
+            }}
+            .card-title {{
+                font-size: 0.85em;
+                color: #64748b;
+                margin-bottom: 8px;
+                line-height: 1.4;
+            }}
+            .card-text {{
+                color: #334155;
+                font-size: 0.9em;
+                line-height: 1.6;
+                /* Limits text to 4 lines and adds an ellipsis (...) */
+                display: -webkit-box;
+                -webkit-line-clamp: 4;
+                -webkit-box-orient: vertical;
+                overflow: hidden;
+            }}
+            /* The keyframes that make it move infinitely */
+            @keyframes scrollCarousel {{
+                0% {{ transform: translateX(0); }}
+                100% {{ transform: translateX(calc(-50% - 10px)); }}
+            }}
+        </style>
+        
+        <div class="carousel-container">
+            <div class="carousel-track">
+                {cards_html}
+                {cards_html}
+            </div>
+        </div>
+        """
+        
+        # Render the custom HTML via Streamlit
+        st.markdown(carousel_html, unsafe_allow_html=True)
+        
+    else:
+        st.info("No confirmed accident posts available for the selected filters. (Only 'Unknown' causes exist).")
 
 # ---------------------------------------------------------------------
 # TAB 2: MODEL PERFORMANCE
