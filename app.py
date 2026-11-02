@@ -7,6 +7,7 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 import json
+import streamlit.components.v1 as components
 
 # =====================================================================
 # PAGE CONFIG & CUSTOM MODERN TYPOGRAPHY
@@ -194,7 +195,6 @@ def render_metrics_comparison(model_list):
     metric_cols = ["Accuracy", "F1 (Weighted)", "F1 (Macro)", "Recall"]
     
     st.markdown("#### 🔢 Metrics Summary")
-    # Make sure matplotlib is in requirements.txt for background_gradient to work!
     styled_df = df_metrics.style.format({col: "{:.2f}%" for col in metric_cols}).background_gradient(subset=metric_cols, cmap="Blues")
     st.dataframe(styled_df, use_container_width=True, hide_index=True)
 
@@ -242,7 +242,7 @@ def render_confusion_matrix(cm_data, class_labels, title="Confusion Matrix"):
 
 
 # =====================================================================
-# FLOATING TOP FILTERS (Using st.form for "Apply" button)
+# FLOATING TOP FILTERS
 # =====================================================================
 st.markdown("### 🎛️ Dashboard Controls")
 
@@ -265,10 +265,8 @@ with st.form("filter_form"):
             default=sorted(df["cause_category"].dropna().unique()),
         )
         
-    # The submit button that triggers the filtering
     submitted = st.form_submit_button("Apply Filters")
 
-# Apply filters (Executes on first load, and subsequently when button is clicked)
 filtered_df = df[
     df["platform"].isin(platforms)
     & df["cause_category"].isin(cause_categories)
@@ -327,21 +325,19 @@ with tab_home:
             st.info("No data available.")
 
     # =====================================================================
-    # VISUAL CARDS BLOCK FOR POSTS (Floating Carousel)
+    # VISUAL CARDS BLOCK FOR POSTS (Using components.html to prevent text bleed)
     # =====================================================================
     st.markdown("### 📝 Confirmed Accident Feed")
     st.caption("A live-scrolling carousel of confirmed road accident posts. (Hover your mouse over the cards to pause the scrolling).")
 
     platform_emojis = {"X": "🐦", "Twitter": "🐦", "Reddit": "🤖", "Facebook": "📘"}
 
-    # 1. FILTER: Only include posts that are NOT classified as "Unknown"
     confirmed_df = filtered_df[filtered_df["cause_category"] != "Unknown"]
     sample_size = min(15, len(confirmed_df))
 
     if sample_size > 0:
         sample_df = confirmed_df.sample(n=sample_size).reset_index(drop=True)
         
-        # 2. Build the HTML without any blank lines to prevent Streamlit parsing errors
         cards_html = ""
         for _, row in sample_df.iterrows():
             platform = str(row.get("platform", "Unknown"))
@@ -352,30 +348,62 @@ with tab_home:
             emoji = platform_emojis.get(platform, "💬")
             short_title = title if len(title) < 90 else title[:87] + "..."
             
-            cards_html += f"""<div class="carousel-card">
+            # Clean up potential text issues replacing newlines
+            safe_text = text.replace('\n', ' ').replace('"', '&quot;')
+            safe_title = short_title.replace('\n', ' ').replace('"', '&quot;')
+            
+            cards_html += f"""
+            <div class="carousel-card">
                 <div class="card-header">
                     <span style="font-weight: 600; color: #0f172a;">{emoji} {platform}</span>
                     <span class="card-badge">🎯 {cause}</span>
                 </div>
-                <div class="card-title"><b>Main:</b> {short_title}</div>
-                <div class="card-text">{text}</div>
-            </div>"""
+                <div class="card-title"><b>Main:</b> {safe_title}</div>
+                <div class="card-text">{safe_text}</div>
+            </div>
+            """
             
-        # 3. Compressed CSS and HTML wrapper (No empty lines allowed here!)
-        carousel_html = f"""<style>
-            .carousel-container {{ overflow: hidden; width: 100%; padding: 10px 0; position: relative; margin-top: 10px; }}
+        carousel_html = f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+        <style>
+            @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+            body {{
+                font-family: 'Plus Jakarta Sans', sans-serif;
+                margin: 0;
+                padding: 0;
+                background-color: transparent;
+            }}
+            .carousel-container {{ overflow: hidden; width: 100%; padding: 10px 0; position: relative; }}
             .carousel-track {{ display: flex; gap: 20px; width: max-content; animation: scrollCarousel 40s linear infinite; }}
             .carousel-track:hover {{ animation-play-state: paused; }}
-            .carousel-card {{ background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; width: 380px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); flex-shrink: 0; display: flex; flex-direction: column; white-space: normal; transition: transform 0.2s; }}
+            .carousel-card {{ 
+                background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; 
+                width: 380px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); flex-shrink: 0; 
+                display: flex; flex-direction: column; white-space: normal; transition: transform 0.2s; 
+            }}
             .carousel-card:hover {{ transform: translateY(-4px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); }}
             .card-header {{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }}
             .card-badge {{ background-color: #dcfce7; color: #166534; padding: 4px 10px; border-radius: 20px; font-size: 0.8em; font-weight: 700; }}
             .card-title {{ font-size: 0.85em; color: #64748b; margin-bottom: 8px; line-height: 1.4; }}
             .card-text {{ color: #334155; font-size: 0.9em; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }}
             @keyframes scrollCarousel {{ 0% {{ transform: translateX(0); }} 100% {{ transform: translateX(calc(-50% - 10px)); }} }}
-        </style><div class="carousel-container"><div class="carousel-track">{cards_html}{cards_html}</div></div>"""
+        </style>
+        </head>
+        <body>
+            <div class="carousel-container">
+                <div class="carousel-track">
+                    {cards_html}
+                    {cards_html}
+                </div>
+            </div>
+        </body>
+        </html>
+        """
         
-        st.markdown(carousel_html, unsafe_allow_html=True)
+        # Use components.html to completely isolate the HTML from Streamlit's Markdown parser
+        components.html(carousel_html, height=270, scrolling=False)
         
     else:
         st.info("No confirmed accident posts available for the selected filters. (Only 'Unknown' causes exist).")
