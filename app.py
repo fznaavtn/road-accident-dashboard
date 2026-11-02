@@ -339,10 +339,9 @@ with tab_home:
     sample_size = min(15, len(confirmed_df))
 
     if sample_size > 0:
-        # Sample the data
         sample_df = confirmed_df.sample(n=sample_size).reset_index(drop=True)
         
-        # 2. Build the HTML for the individual cards
+        # 2. Build the HTML without any blank lines to prevent Streamlit parsing errors
         cards_html = ""
         for _, row in sample_df.iterrows():
             platform = str(row.get("platform", "Unknown"))
@@ -351,109 +350,36 @@ with tab_home:
             text = str(row.get("text_content", ""))
             
             emoji = platform_emojis.get(platform, "💬")
-            # Truncate title if too long
             short_title = title if len(title) < 90 else title[:87] + "..."
             
-            cards_html += f"""
-            <div class="carousel-card">
+            cards_html += f"""<div class="carousel-card">
                 <div class="card-header">
                     <span style="font-weight: 600; color: #0f172a;">{emoji} {platform}</span>
                     <span class="card-badge">🎯 {cause}</span>
                 </div>
                 <div class="card-title"><b>Main:</b> {short_title}</div>
                 <div class="card-text">{text}</div>
-            </div>
-            """
+            </div>"""
             
-        # 3. Wrap the cards inside a CSS-animated scrolling track
-        # We duplicate {cards_html} twice to create a seamless infinite loop
-        carousel_html = f"""
-        <style>
-            .carousel-container {{
-                overflow: hidden;
-                width: 100%;
-                padding: 10px 0;
-                position: relative;
-                margin-top: 10px;
-            }}
-            .carousel-track {{
-                display: flex;
-                gap: 20px;
-                width: max-content;
-                /* Change '40s' to speed up or slow down the scrolling */
-                animation: scrollCarousel 40s linear infinite;
-            }}
-            /* Pause the animation when the user hovers over the feed */
-            .carousel-track:hover {{
-                animation-play-state: paused;
-            }}
-            .carousel-card {{
-                background: #ffffff;
-                border: 1px solid #e2e8f0;
-                border-radius: 12px;
-                padding: 20px;
-                width: 380px; /* Fixed width so they stay uniform */
-                box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
-                flex-shrink: 0;
-                display: flex;
-                flex-direction: column;
-                white-space: normal;
-                transition: transform 0.2s;
-            }}
-            .carousel-card:hover {{
-                transform: translateY(-4px);
-                box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
-            }}
-            .card-header {{
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                margin-bottom: 12px;
-            }}
-            .card-badge {{
-                background-color: #dcfce7;
-                color: #166534;
-                padding: 4px 10px;
-                border-radius: 20px;
-                font-size: 0.8em;
-                font-weight: 700;
-            }}
-            .card-title {{
-                font-size: 0.85em;
-                color: #64748b;
-                margin-bottom: 8px;
-                line-height: 1.4;
-            }}
-            .card-text {{
-                color: #334155;
-                font-size: 0.9em;
-                line-height: 1.6;
-                /* Limits text to 4 lines and adds an ellipsis (...) */
-                display: -webkit-box;
-                -webkit-line-clamp: 4;
-                -webkit-box-orient: vertical;
-                overflow: hidden;
-            }}
-            /* The keyframes that make it move infinitely */
-            @keyframes scrollCarousel {{
-                0% {{ transform: translateX(0); }}
-                100% {{ transform: translateX(calc(-50% - 10px)); }}
-            }}
-        </style>
+        # 3. Compressed CSS and HTML wrapper (No empty lines allowed here!)
+        carousel_html = f"""<style>
+            .carousel-container {{ overflow: hidden; width: 100%; padding: 10px 0; position: relative; margin-top: 10px; }}
+            .carousel-track {{ display: flex; gap: 20px; width: max-content; animation: scrollCarousel 40s linear infinite; }}
+            .carousel-track:hover {{ animation-play-state: paused; }}
+            .carousel-card {{ background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; width: 380px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); flex-shrink: 0; display: flex; flex-direction: column; white-space: normal; transition: transform 0.2s; }}
+            .carousel-card:hover {{ transform: translateY(-4px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); }}
+            .card-header {{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }}
+            .card-badge {{ background-color: #dcfce7; color: #166534; padding: 4px 10px; border-radius: 20px; font-size: 0.8em; font-weight: 700; }}
+            .card-title {{ font-size: 0.85em; color: #64748b; margin-bottom: 8px; line-height: 1.4; }}
+            .card-text {{ color: #334155; font-size: 0.9em; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }}
+            @keyframes scrollCarousel {{ 0% {{ transform: translateX(0); }} 100% {{ transform: translateX(calc(-50% - 10px)); }} }}
+        </style><div class="carousel-container"><div class="carousel-track">{cards_html}{cards_html}</div></div>"""
         
-        <div class="carousel-container">
-            <div class="carousel-track">
-                {cards_html}
-                {cards_html}
-            </div>
-        </div>
-        """
-        
-        # Render the custom HTML via Streamlit
         st.markdown(carousel_html, unsafe_allow_html=True)
         
     else:
         st.info("No confirmed accident posts available for the selected filters. (Only 'Unknown' causes exist).")
+
 
 # ---------------------------------------------------------------------
 # TAB 2: MODEL PERFORMANCE
