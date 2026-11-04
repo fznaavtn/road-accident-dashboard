@@ -173,7 +173,7 @@ with tab_home:
 # ---------------------------------------------------------------------
 with tab_features:
     st.title("Dataset & Textual Features")
-    st.caption("Addressing Objectives 1 & 2: Feature extraction and Manglish text preprocessing.")
+    #st.caption("Addressing Objectives 1 & 2: Feature extraction and Manglish text preprocessing.")
 
     # DATASET DISTRIBUTION
     st.markdown("### 📊 Dataset Distribution")
