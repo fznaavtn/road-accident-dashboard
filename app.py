@@ -172,7 +172,7 @@ def load_feature_data():
     """
     try:
         df_tfidf = pd.read_csv("data/top_tfidf_terms_per_class.csv")
-        df_keywords = pd.read_csv("data/top_Keywords_per_class.csv")
+        df_keywords = pd.read_csv("data/top_keywords_per_class.csv")
         df_platform_counts = pd.read_csv("data/class_counts_by_platform.csv")
         df_class_counts = pd.read_csv("data/class_counts.csv")
         return df_tfidf, df_keywords, df_platform_counts, df_class_counts
@@ -293,7 +293,6 @@ filtered_df = df[
 # =====================================================================
 # TABS
 # =====================================================================
-# Added tab_features in between Home and Model Performance
 tab_home, tab_features, tab_model = st.tabs(["🏠 Home", "🔍 Textual Features & Data", "📊 Model Performance"])
 
 # ---------------------------------------------------------------------
@@ -428,22 +427,10 @@ with tab_home:
 
 
 # ---------------------------------------------------------------------
-# TAB 2: TEXTUAL FEATURES & DATA (NEW - Styled to match premium UI)
+# TAB 2: TEXTUAL FEATURES & DATA
 # ---------------------------------------------------------------------
 with tab_features:
     st.title("Dataset & Textual Features")
-    st.caption("Addressing Objectives 1 & 2: Feature extraction and Manglish text preprocessing.")
-    
-    # PROJECT OBJECTIVES BANNER (Premium Styling)
-    st.markdown("""
-    <div style="background-color: #f0fdf4; border-left: 4px solid #22c55e; padding: 20px 24px; border-radius: 8px; margin-bottom: 24px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); border: 1px solid #dcfce7;">
-        <h4 style="margin-top: 0; color: #166534; font-weight: 700;">🎯 Project Objectives Achieved</h4>
-        <ol style="color: #15803d; margin-bottom: 0; font-size: 0.95rem; line-height: 1.6;">
-            <li><b>Identify relevant road accident-related textual features</b> from social media platforms including X (Twitter), Reddit, and Facebook, focusing on Malaysian road safety content.</li>
-            <li><b>Develop a multilingual text preprocessing approach</b> to improve classification accuracy for Manglish social media content.</li>
-        </ol>
-    </div>
-    """, unsafe_allow_html=True)
 
     # DATASET DISTRIBUTION
     st.markdown("#### 📊 Dataset Distribution")
