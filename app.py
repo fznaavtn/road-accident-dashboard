@@ -174,17 +174,6 @@ with tab_home:
 with tab_features:
     st.title("Dataset & Textual Features")
     st.caption("Addressing Objectives 1 & 2: Feature extraction and Manglish text preprocessing.")
-    
-    # PROJECT OBJECTIVES BANNER
-    st.markdown("""
-    <div class="objective-box">
-        <h4 style="margin-top: 0; color: #166534;">🎯 Project Objectives Achieved</h4>
-        <ol style="color: #15803d; margin-bottom: 0;">
-            <li><b>Identify relevant road accident-related textual features</b> from social media platforms including X (Twitter), Reddit, and Facebook, focusing on Malaysian road safety content.</li>
-            <li><b>Develop a multilingual text preprocessing approach</b> to improve classification accuracy for Manglish social media content.</li>
-        </ol>
-    </div>
-    """, unsafe_allow_html=True)
 
     # DATASET DISTRIBUTION
     st.markdown("### 📊 Dataset Distribution")
