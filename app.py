@@ -431,38 +431,73 @@ with tab_home:
 # ---------------------------------------------------------------------
 with tab_features:
     st.title("Dataset & Textual Features")
+    st.caption("Addressing Objectives 1 & 2: Feature extraction and Manglish text preprocessing.")
+    
+    st.markdown("<br>", unsafe_allow_html=True)
 
-    # DATASET DISTRIBUTION
-    st.markdown("#### 📊 Dataset Distribution")
+    # ==========================================
+    # DATASET DISTRIBUTION CARDS (Blue Theme)
+    # ==========================================
+    st.markdown("#### 📊 Dataset Distribution Overview")
     dist_col1, dist_col2 = st.columns(2)
     
     with dist_col1:
-        st.markdown("**Class Counts by Platform**")
-        if not df_platform_counts.empty:
-            st.dataframe(df_platform_counts, use_container_width=True, hide_index=True)
+        with st.container(border=True):
+            st.markdown("<h5 style='color: #2563eb; margin-top: 0;'>📱 Class Counts by Platform</h5>", unsafe_allow_html=True)
+            st.caption("Breakdown of accident categories across X, Reddit, and Facebook.")
+            if not df_platform_counts.empty:
+                # Automatically apply a blue heatmap gradient to any numbers
+                numeric_cols = df_platform_counts.select_dtypes(include=['number']).columns
+                styled_platform = df_platform_counts.style.background_gradient(subset=numeric_cols, cmap="Blues") if len(numeric_cols) > 0 else df_platform_counts
+                st.dataframe(styled_platform, use_container_width=True, hide_index=True)
+            else:
+                st.info("No data available.")
             
     with dist_col2:
-        st.markdown("**Overall Class Counts**")
-        if not df_class_counts.empty:
-            st.dataframe(df_class_counts, use_container_width=True, hide_index=True)
+        with st.container(border=True):
+            st.markdown("<h5 style='color: #2563eb; margin-top: 0;'>🏷️ Overall Class Counts</h5>", unsafe_allow_html=True)
+            st.caption("Total volume of posts per accident category in the processed dataset.")
+            if not df_class_counts.empty:
+                # Automatically apply a blue heatmap gradient to any numbers
+                numeric_cols = df_class_counts.select_dtypes(include=['number']).columns
+                styled_class = df_class_counts.style.background_gradient(subset=numeric_cols, cmap="Blues") if len(numeric_cols) > 0 else df_class_counts
+                st.dataframe(styled_class, use_container_width=True, hide_index=True)
+            else:
+                st.info("No data available.")
 
     st.markdown("<br>", unsafe_allow_html=True)
 
-    # TEXTUAL FEATURES (TF-IDF & Keywords)
+    # ==========================================
+    # TEXTUAL FEATURES CARDS (Green Theme)
+    # ==========================================
     st.markdown("#### 🔠 Extracted Textual Features (Manglish Content)")
-    st.caption("These tables showcase the successful extraction of multilingual and Manglish features post-preprocessing.")
+    st.caption("Showcasing the successful extraction of multilingual and Manglish features post-preprocessing.")
     
     feat_col1, feat_col2 = st.columns(2)
     
     with feat_col1:
-        st.markdown("**Top Keywords per Class**")
-        if not df_keywords.empty:
-            st.dataframe(df_keywords, use_container_width=True, hide_index=True, height=400)
+        with st.container(border=True):
+            st.markdown("<h5 style='color: #16a34a; margin-top: 0;'>🔑 Top Keywords per Class</h5>", unsafe_allow_html=True)
+            st.caption("Most frequent relevant words extracted after cleaning Manglish text.")
+            if not df_keywords.empty:
+                # Automatically apply a green heatmap gradient to any numbers/weights
+                numeric_cols = df_keywords.select_dtypes(include=['number']).columns
+                styled_kw = df_keywords.style.background_gradient(subset=numeric_cols, cmap="Greens") if len(numeric_cols) > 0 else df_keywords
+                st.dataframe(styled_kw, use_container_width=True, hide_index=True, height=380)
+            else:
+                st.info("No data available.")
             
     with feat_col2:
-        st.markdown("**Top TF-IDF Terms per Class**")
-        if not df_tfidf.empty:
-            st.dataframe(df_tfidf, use_container_width=True, hide_index=True, height=400)
+        with st.container(border=True):
+            st.markdown("<h5 style='color: #16a34a; margin-top: 0;'>📈 Top TF-IDF Terms per Class</h5>", unsafe_allow_html=True)
+            st.caption("Terms with the highest statistical importance for each category.")
+            if not df_tfidf.empty:
+                # Automatically apply a green heatmap gradient to any numbers/scores
+                numeric_cols = df_tfidf.select_dtypes(include=['number']).columns
+                styled_tfidf = df_tfidf.style.background_gradient(subset=numeric_cols, cmap="Greens") if len(numeric_cols) > 0 else df_tfidf
+                st.dataframe(styled_tfidf, use_container_width=True, hide_index=True, height=380)
+            else:
+                st.info("No data available.")
 
 
 # ---------------------------------------------------------------------
