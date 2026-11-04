@@ -1,10 +1,3 @@
-"""
-Road Accident Cause Dashboard — Streamlit App
-================================================
-Three tabs: Home (Feed), Textual Features (Objectives 1 & 2), Model Performance (technical).
-Floating top filters: Platform, Cause Category.
-"""
-
 import streamlit as st
 import pandas as pd
 import plotly.express as px
@@ -53,7 +46,7 @@ st.markdown("""
 # =====================================================================
 @st.cache_data
 def load_predictions():
-    return pd.read_csv("data/tokenized_stopped_dataset.xlsx") 
+    return pd.read_csv("data/final_predictions.pkl") 
 
 @st.cache_data
 def load_model_data():
