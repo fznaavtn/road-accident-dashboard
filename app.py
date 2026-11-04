@@ -344,7 +344,7 @@ with tab_home:
     # =====================================================================
     # VISUAL CARDS BLOCK FOR POSTS (Using components.html to prevent text bleed)
     # =====================================================================
-    st.markdown("### 📝 Confirmed Accident Feed")
+    st.markdown("### 📝 Random Sample Post")
     st.caption("A live-scrolling carousel of confirmed road accident posts. (Hover your mouse over the cards to pause the scrolling).")
 
     platform_emojis = {"X": "🐦", "Twitter": "🐦", "Reddit": "🤖", "Facebook": "📘"}
