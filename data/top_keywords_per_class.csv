@@ -1,0 +1,31 @@
+cause_category,keyword,count
+Human Factors,masuk laluan,704
+Human Factors,drunk,576
+Human Factors,racing,256
+Human Factors,berlumba,256
+Human Factors,reckless,251
+Human Factors,mabuk,211
+Human Factors,dangerously,203
+Human Factors,laju,197
+Human Factors,on phone,163
+Human Factors,drove very fast,128
+Road/Environmental Factors,lubang,24
+Road/Environmental Factors,hujan,13
+Road/Environmental Factors,gelap,9
+Road/Environmental Factors,pothole,6
+Road/Environmental Factors,lembu,4
+Road/Environmental Factors,longkang,4
+Road/Environmental Factors,asap,4
+Road/Environmental Factors,road damage,3
+Road/Environmental Factors,"jalan licin, licin, hujan",3
+Road/Environmental Factors,banjir,3
+Vehicle Factors,accelerated by itself,104
+Vehicle Factors,glitch caused,102
+Vehicle Factors,terbalik,81
+Vehicle Factors,terbabas,74
+Vehicle Factors,hilang kawalan,54
+Vehicle Factors,brek,30
+Vehicle Factors,rosak,28
+Vehicle Factors,"terbalik, terbabas",26
+Vehicle Factors,lost control,17
+Vehicle Factors,"rosak, brek",11
