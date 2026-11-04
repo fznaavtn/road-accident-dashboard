@@ -56,17 +56,16 @@ def load_model_data():
 @st.cache_data
 def load_feature_data():
     """
-    Loads the new Excel files for Objectives 1 & 2.
-    Make sure these exact filenames are inside your 'data/' folder.
+    Loads the feature CSV files for Objectives 1 & 2.
     """
     try:
-        df_tfidf = pd.read_excel("data/top_tfidf_terms_per_class.xlsx")
-        df_keywords = pd.read_excel("data/top_Keywords_per_class.xlsx")
-        df_platform_counts = pd.read_excel("data/class_counts_by_platform.xlsx")
-        df_class_counts = pd.read_excel("data/class_counts.xlsx")
+        df_tfidf = pd.read_csv("data/top_tfidf_terms_per_class.csv")
+        df_keywords = pd.read_csv("data/top_Keywords_per_class.csv")
+        df_platform_counts = pd.read_csv("data/class_counts_by_platform.csv")
+        df_class_counts = pd.read_csv("data/class_counts.csv")
         return df_tfidf, df_keywords, df_platform_counts, df_class_counts
     except Exception as e:
-        st.error(f"Error loading feature Excel files: {e}. Please ensure they are in the 'data/' folder and 'openpyxl' is installed.")
+        st.error(f"Error loading feature CSV files: {e}. Please ensure the .csv files are exactly named and placed in the 'data/' folder.")
         return pd.DataFrame(), pd.DataFrame(), pd.DataFrame(), pd.DataFrame()
 
 # Load Data
