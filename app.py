@@ -431,9 +431,27 @@ with tab_home:
 # ---------------------------------------------------------------------
 with tab_features:
     st.title("Dataset & Textual Features")
-    st.caption("Feature extraction and Manglish text preprocessing.")
+    st.caption("Addressing Objectives 1 & 2: Feature extraction and Manglish text preprocessing.")
     
     st.markdown("<br>", unsafe_allow_html=True)
+
+    # ==========================================
+    # PREPROCESSING IMPACT HIGHLIGHT
+    # ==========================================
+    st.markdown("#### 🛠️ Preprocessing Impact")
+    
+    # Using columns to keep the metric card a nice, compact size
+    impact_col1, impact_col2, impact_col3 = st.columns(3)
+    
+    with impact_col1:
+        st.metric(
+            label="Manglish Normalisation Impact", 
+            value="75.0%", 
+            delta="Posts Changed by Handling",
+            delta_color="normal"
+        )
+        
+    st.markdown("<hr style='margin-top: 10px; margin-bottom: 30px; border-color: #e2e8f0;'>", unsafe_allow_html=True)
 
     # ==========================================
     # DATASET DISTRIBUTION CARDS (Blue Theme)
@@ -446,7 +464,6 @@ with tab_features:
             st.markdown("<h5 style='color: #2563eb; margin-top: 0;'>📱 Class Counts by Platform</h5>", unsafe_allow_html=True)
             st.caption("Breakdown of accident categories across X, Reddit, and Facebook.")
             if not df_platform_counts.empty:
-                # Automatically apply a blue heatmap gradient to any numbers
                 numeric_cols = df_platform_counts.select_dtypes(include=['number']).columns
                 styled_platform = df_platform_counts.style.background_gradient(subset=numeric_cols, cmap="Blues") if len(numeric_cols) > 0 else df_platform_counts
                 st.dataframe(styled_platform, use_container_width=True, hide_index=True)
@@ -458,7 +475,6 @@ with tab_features:
             st.markdown("<h5 style='color: #2563eb; margin-top: 0;'>🏷️ Overall Class Counts</h5>", unsafe_allow_html=True)
             st.caption("Total volume of posts per accident category in the processed dataset.")
             if not df_class_counts.empty:
-                # Automatically apply a blue heatmap gradient to any numbers
                 numeric_cols = df_class_counts.select_dtypes(include=['number']).columns
                 styled_class = df_class_counts.style.background_gradient(subset=numeric_cols, cmap="Blues") if len(numeric_cols) > 0 else df_class_counts
                 st.dataframe(styled_class, use_container_width=True, hide_index=True)
@@ -466,6 +482,36 @@ with tab_features:
                 st.info("No data available.")
 
     st.markdown("<br>", unsafe_allow_html=True)
+
+    # ==========================================
+    # TEXTUAL FEATURES CARDS (Green Theme)
+    # ==========================================
+    st.markdown("#### 🔠 Extracted Textual Features (Manglish Content)")
+    st.caption("Showcasing the successful extraction of multilingual and Manglish features post-preprocessing.")
+    
+    feat_col1, feat_col2 = st.columns(2)
+    
+    with feat_col1:
+        with st.container(border=True):
+            st.markdown("<h5 style='color: #16a34a; margin-top: 0;'>🔑 Top Keywords per Class</h5>", unsafe_allow_html=True)
+            st.caption("Most frequent relevant words extracted after cleaning Manglish text.")
+            if not df_keywords.empty:
+                numeric_cols = df_keywords.select_dtypes(include=['number']).columns
+                styled_kw = df_keywords.style.background_gradient(subset=numeric_cols, cmap="Greens") if len(numeric_cols) > 0 else df_keywords
+                st.dataframe(styled_kw, use_container_width=True, hide_index=True, height=380)
+            else:
+                st.info("No data available.")
+            
+    with feat_col2:
+        with st.container(border=True):
+            st.markdown("<h5 style='color: #16a34a; margin-top: 0;'>📈 Top TF-IDF Terms per Class</h5>", unsafe_allow_html=True)
+            st.caption("Terms with the highest statistical importance for each category.")
+            if not df_tfidf.empty:
+                numeric_cols = df_tfidf.select_dtypes(include=['number']).columns
+                styled_tfidf = df_tfidf.style.background_gradient(subset=numeric_cols, cmap="Greens") if len(numeric_cols) > 0 else df_tfidf
+                st.dataframe(styled_tfidf, use_container_width=True, hide_index=True, height=380)
+            else:
+                st.info("No data available.")
 
     # ==========================================
     # TEXTUAL FEATURES CARDS (Green Theme)
