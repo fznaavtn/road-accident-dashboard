@@ -60,7 +60,7 @@ def load_feature_data():
     """
     try:
         df_tfidf = pd.read_csv("data/top_tfidf_terms_per_class.csv")
-        df_keywords = pd.read_csv("data/top_Keywords_per_class.csv")
+        df_keywords = pd.read_csv("data/top_keywords_per_class.csv")
         df_platform_counts = pd.read_csv("data/class_counts_by_platform.csv")
         df_class_counts = pd.read_csv("data/class_counts.csv")
         return df_tfidf, df_keywords, df_platform_counts, df_class_counts
