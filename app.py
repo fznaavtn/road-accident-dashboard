@@ -145,7 +145,7 @@ st.markdown("""
     }
     
     /* Make headers pop */
-    h1, h2, h3 {
+    h1, h2, h3, h4 {
         color: #0f172a !important;
         font-weight: 700 !important;
     }
@@ -157,7 +157,7 @@ st.markdown("""
 # =====================================================================
 @st.cache_data
 def load_predictions():
-    # Make sure your data is here
+    # Load the main dataset
     return pd.read_pickle("data/final_predictions.pkl") 
 
 @st.cache_data
@@ -165,9 +165,26 @@ def load_model_data():
     with open("data/model_results.json", "r") as f:
         return json.load(f)
 
+@st.cache_data
+def load_feature_data():
+    """
+    Loads the feature CSV files for Objectives 1 & 2.
+    """
+    try:
+        df_tfidf = pd.read_csv("data/top_tfidf_terms_per_class.csv")
+        df_keywords = pd.read_csv("data/top_Keywords_per_class.csv")
+        df_platform_counts = pd.read_csv("data/class_counts_by_platform.csv")
+        df_class_counts = pd.read_csv("data/class_counts.csv")
+        return df_tfidf, df_keywords, df_platform_counts, df_class_counts
+    except Exception as e:
+        st.error(f"Error loading feature CSV files: {e}. Please ensure they are named exactly and placed in the 'data/' folder.")
+        return pd.DataFrame(), pd.DataFrame(), pd.DataFrame(), pd.DataFrame()
+
 # Load Data
 df = load_predictions()
 model_data = load_model_data()
+df_tfidf, df_keywords, df_platform_counts, df_class_counts = load_feature_data()
+
 labels = model_data["labels"]
 all_models = model_data["models"]
 
@@ -276,7 +293,8 @@ filtered_df = df[
 # =====================================================================
 # TABS
 # =====================================================================
-tab_home, tab_model = st.tabs(["🏠 Home", "📊 Model Performance"])
+# Added tab_features in between Home and Model Performance
+tab_home, tab_features, tab_model = st.tabs(["🏠 Home", "🔍 Textual Features & Data", "📊 Model Performance"])
 
 # ---------------------------------------------------------------------
 # TAB 1: HOME
@@ -410,7 +428,58 @@ with tab_home:
 
 
 # ---------------------------------------------------------------------
-# TAB 2: MODEL PERFORMANCE
+# TAB 2: TEXTUAL FEATURES & DATA (NEW - Styled to match premium UI)
+# ---------------------------------------------------------------------
+with tab_features:
+    st.title("Dataset & Textual Features")
+    st.caption("Addressing Objectives 1 & 2: Feature extraction and Manglish text preprocessing.")
+    
+    # PROJECT OBJECTIVES BANNER (Premium Styling)
+    st.markdown("""
+    <div style="background-color: #f0fdf4; border-left: 4px solid #22c55e; padding: 20px 24px; border-radius: 8px; margin-bottom: 24px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); border: 1px solid #dcfce7;">
+        <h4 style="margin-top: 0; color: #166534; font-weight: 700;">🎯 Project Objectives Achieved</h4>
+        <ol style="color: #15803d; margin-bottom: 0; font-size: 0.95rem; line-height: 1.6;">
+            <li><b>Identify relevant road accident-related textual features</b> from social media platforms including X (Twitter), Reddit, and Facebook, focusing on Malaysian road safety content.</li>
+            <li><b>Develop a multilingual text preprocessing approach</b> to improve classification accuracy for Manglish social media content.</li>
+        </ol>
+    </div>
+    """, unsafe_allow_html=True)
+
+    # DATASET DISTRIBUTION
+    st.markdown("#### 📊 Dataset Distribution")
+    dist_col1, dist_col2 = st.columns(2)
+    
+    with dist_col1:
+        st.markdown("**Class Counts by Platform**")
+        if not df_platform_counts.empty:
+            st.dataframe(df_platform_counts, use_container_width=True, hide_index=True)
+            
+    with dist_col2:
+        st.markdown("**Overall Class Counts**")
+        if not df_class_counts.empty:
+            st.dataframe(df_class_counts, use_container_width=True, hide_index=True)
+
+    st.markdown("<br>", unsafe_allow_html=True)
+
+    # TEXTUAL FEATURES (TF-IDF & Keywords)
+    st.markdown("#### 🔠 Extracted Textual Features (Manglish Content)")
+    st.caption("These tables showcase the successful extraction of multilingual and Manglish features post-preprocessing.")
+    
+    feat_col1, feat_col2 = st.columns(2)
+    
+    with feat_col1:
+        st.markdown("**Top Keywords per Class**")
+        if not df_keywords.empty:
+            st.dataframe(df_keywords, use_container_width=True, hide_index=True, height=400)
+            
+    with feat_col2:
+        st.markdown("**Top TF-IDF Terms per Class**")
+        if not df_tfidf.empty:
+            st.dataframe(df_tfidf, use_container_width=True, hide_index=True, height=400)
+
+
+# ---------------------------------------------------------------------
+# TAB 3: MODEL PERFORMANCE
 # ---------------------------------------------------------------------
 with tab_model:
     st.title("Model Performance & Comparison")
