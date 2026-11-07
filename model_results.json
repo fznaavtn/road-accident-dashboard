@@ -46,10 +46,30 @@
         }
       },
       "confusion_matrix": [
-        [1581, 2, 62, 8],
-        [3, 17, 2, 1],
-        [55, 10, 1326, 11],
-        [11, 0, 6, 135]
+        [
+          1581,
+          2,
+          62,
+          8
+        ],
+        [
+          3,
+          17,
+          2,
+          1
+        ],
+        [
+          55,
+          10,
+          1326,
+          11
+        ],
+        [
+          11,
+          0,
+          6,
+          135
+        ]
       ]
     },
     {
@@ -92,24 +112,44 @@
         }
       },
       "confusion_matrix": [
-        [1536, 3, 98, 16],
-        [6, 12, 4, 1],
-        [45, 20, 1321, 16],
-        [10, 0, 7, 135]
+        [
+          1536,
+          3,
+          98,
+          16
+        ],
+        [
+          6,
+          12,
+          4,
+          1
+        ],
+        [
+          45,
+          20,
+          1321,
+          16
+        ],
+        [
+          10,
+          0,
+          7,
+          135
+        ]
       ]
     },
     {
       "id": "rf_base",
-      "name": "RF (Baseline)",
+      "name": "RF (Baseline) — Manglish",
       "family": "Random Forest",
-      "tag": "baseline",
+      "tag": "baseline | Manglish",
       "slot": 3,
       "metrics": {
-        "Accuracy": 95.42,
-        "Precision (Weighted)": 95.52,
-        "Recall (Weighted)": 95.42,
-        "F1 (Macro)": 86.22,
-        "F1 (Weighted)": 95.39
+        "Accuracy": 95.36,
+        "Precision (Weighted)": 95.45,
+        "Recall (Weighted)": 95.36,
+        "F1 (Macro)": 87.49,
+        "F1 (Weighted)": 95.3
       },
       "report": {
         "Human Factors": {
@@ -119,9 +159,9 @@
           "support": 1653
         },
         "Road/Environmental Factors": {
-          "precision": 0.65,
+          "precision": 0.83,
           "recall": 0.65,
-          "f1": 0.65,
+          "f1": 0.73,
           "support": 23
         },
         "Unknown": {
@@ -131,18 +171,18 @@
           "support": 1402
         },
         "Vehicle Factors": {
-          "precision": 0.95,
-          "recall": 0.82,
-          "f1": 0.88,
+          "precision": 0.92,
+          "recall": 0.79,
+          "f1": 0.85,
           "support": 152
         }
       },
       "confusion_matrix": [
         [
-          1553,
-          8,
-          86,
-          6
+          1552,
+          3,
+          88,
+          10
         ],
         [
           4,
@@ -151,84 +191,252 @@
           1
         ],
         [
-          12,
+          9,
           0,
-          1390,
+          1393,
           0
         ],
         [
-          17,
+          16,
           0,
-          11,
-          124
+          16,
+          120
         ]
-      ]
+      ],
+      "hyperparameters": {
+        "n_estimators": 100,
+        "max_depth": null,
+        "min_samples_split": 2,
+        "min_samples_leaf": 1,
+        "bootstrap": true
+      },
+      "cv_f1_weighted": null,
+      "preprocessing": "Manglish"
     },
     {
       "id": "rf_tuned",
-      "name": "RF (Tuned)",
+      "name": "RF (Tuned) — Manglish",
       "family": "Random Forest",
-      "tag": "Alotaibi (2025)",
+      "tag": "GridSearchCV | Manglish",
       "slot": 4,
       "metrics": {
-        "Accuracy": 47.8,
-        "Precision (Weighted)": 71.23,
-        "Recall (Weighted)": 47.8,
-        "F1 (Macro)": 26.54,
-        "F1 (Weighted)": 42.52
+        "Accuracy": 95.42,
+        "Precision (Weighted)": 95.51,
+        "Recall (Weighted)": 95.42,
+        "F1 (Macro)": 87.55,
+        "F1 (Weighted)": 95.37
       },
       "report": {
         "Human Factors": {
-          "precision": 0.9,
-          "recall": 0.13,
-          "f1": 0.22,
+          "precision": 0.98,
+          "recall": 0.94,
+          "f1": 0.96,
           "support": 1653
         },
         "Road/Environmental Factors": {
-          "precision": 0.04,
-          "recall": 0.74,
-          "f1": 0.07,
+          "precision": 0.83,
+          "recall": 0.65,
+          "f1": 0.73,
           "support": 23
         },
         "Unknown": {
-          "precision": 0.57,
-          "recall": 0.93,
-          "f1": 0.71,
+          "precision": 0.93,
+          "recall": 0.99,
+          "f1": 0.96,
           "support": 1402
         },
         "Vehicle Factors": {
-          "precision": 0.05,
-          "recall": 0.08,
-          "f1": 0.06,
+          "precision": 0.91,
+          "recall": 0.8,
+          "f1": 0.85,
           "support": 152
         }
       },
       "confusion_matrix": [
         [
-          211,
-          396,
-          870,
-          176
+          1552,
+          3,
+          87,
+          11
         ],
         [
-          2,
-          17,
           4,
-          0
-        ],
-        [
-          13,
-          43,
-          1304,
-          42
+          15,
+          3,
+          1
         ],
         [
           8,
-          29,
-          103,
-          12
+          0,
+          1394,
+          0
+        ],
+        [
+          16,
+          0,
+          15,
+          121
         ]
-      ]
+      ],
+      "hyperparameters": {
+        "n_estimators": 200,
+        "max_depth": null,
+        "min_samples_split": 2,
+        "min_samples_leaf": 1,
+        "bootstrap": true
+      },
+      "cv_f1_weighted": 95.31,
+      "preprocessing": "Manglish"
+    },
+    {
+      "id": "rf_base_nomanglish",
+      "name": "RF (Baseline) — No Manglish",
+      "family": "Random Forest",
+      "tag": "baseline | No Manglish",
+      "slot": 5,
+      "metrics": {
+        "Accuracy": 95.02,
+        "Precision (Weighted)": 95.12,
+        "Recall (Weighted)": 95.02,
+        "F1 (Macro)": 87.4,
+        "F1 (Weighted)": 94.95
+      },
+      "report": {
+        "Human Factors": {
+          "precision": 0.98,
+          "recall": 0.93,
+          "f1": 0.96,
+          "support": 1653
+        },
+        "Road/Environmental Factors": {
+          "precision": 0.94,
+          "recall": 0.65,
+          "f1": 0.77,
+          "support": 23
+        },
+        "Unknown": {
+          "precision": 0.93,
+          "recall": 0.99,
+          "f1": 0.96,
+          "support": 1402
+        },
+        "Vehicle Factors": {
+          "precision": 0.87,
+          "recall": 0.76,
+          "f1": 0.81,
+          "support": 152
+        }
+      },
+      "confusion_matrix": [
+        [
+          1545,
+          1,
+          90,
+          17
+        ],
+        [
+          4,
+          15,
+          3,
+          1
+        ],
+        [
+          9,
+          0,
+          1393,
+          0
+        ],
+        [
+          17,
+          0,
+          19,
+          116
+        ]
+      ],
+      "hyperparameters": {
+        "n_estimators": 100,
+        "max_depth": null,
+        "min_samples_split": 2,
+        "min_samples_leaf": 1,
+        "bootstrap": true
+      },
+      "cv_f1_weighted": null,
+      "preprocessing": "No Manglish"
+    },
+    {
+      "id": "rf_tuned_nomanglish",
+      "name": "RF (Tuned) — No Manglish",
+      "family": "Random Forest",
+      "tag": "GridSearchCV | No Manglish",
+      "slot": 6,
+      "metrics": {
+        "Accuracy": 95.2,
+        "Precision (Weighted)": 95.3,
+        "Recall (Weighted)": 95.2,
+        "F1 (Macro)": 87.56,
+        "F1 (Weighted)": 95.14
+      },
+      "report": {
+        "Human Factors": {
+          "precision": 0.98,
+          "recall": 0.94,
+          "f1": 0.96,
+          "support": 1653
+        },
+        "Road/Environmental Factors": {
+          "precision": 0.94,
+          "recall": 0.65,
+          "f1": 0.77,
+          "support": 23
+        },
+        "Unknown": {
+          "precision": 0.93,
+          "recall": 1.0,
+          "f1": 0.96,
+          "support": 1402
+        },
+        "Vehicle Factors": {
+          "precision": 0.87,
+          "recall": 0.76,
+          "f1": 0.81,
+          "support": 152
+        }
+      },
+      "confusion_matrix": [
+        [
+          1549,
+          1,
+          87,
+          16
+        ],
+        [
+          4,
+          15,
+          3,
+          1
+        ],
+        [
+          7,
+          0,
+          1395,
+          0
+        ],
+        [
+          17,
+          0,
+          19,
+          116
+        ]
+      ],
+      "hyperparameters": {
+        "n_estimators": 300,
+        "max_depth": null,
+        "min_samples_split": 2,
+        "min_samples_leaf": 1,
+        "bootstrap": true
+      },
+      "cv_f1_weighted": 95.2,
+      "preprocessing": "No Manglish"
     }
   ]
 }
