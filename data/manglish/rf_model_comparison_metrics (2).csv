@@ -1,0 +1,3 @@
+,Accuracy,Precision (Weighted),Recall (Weighted),F1 (Macro),F1 (Weighted)
+RF (Baseline),95.36,95.45,95.36,87.49,95.3
+RF (Tuned),95.42,95.51,95.42,87.55,95.37
