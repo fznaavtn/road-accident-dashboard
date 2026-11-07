@@ -7,6 +7,9 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 import json
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
 import streamlit.components.v1 as components
 
 # =====================================================================
@@ -158,11 +161,11 @@ st.markdown("""
 @st.cache_data
 def load_predictions():
     # Load the main dataset
-    return pd.read_pickle("data/final_predictions.pkl") 
+    return pd.read_pickle(BASE_DIR / "data" / "final_predictions.pkl") 
 
 @st.cache_data
 def load_model_data():
-    with open("data/model_results.json", "r") as f:
+    with open(BASE_DIR / "data" / "model_results.json", "r", encoding="utf-8") as f:
         return json.load(f)
 
 @st.cache_data
@@ -171,10 +174,10 @@ def load_feature_data():
     Loads the feature CSV files for Objectives 1 & 2.
     """
     try:
-        df_tfidf = pd.read_csv("data/top_tfidf_terms_per_class.csv")
-        df_keywords = pd.read_csv("data/top_keywords_per_class.csv")
-        df_platform_counts = pd.read_csv("data/class_counts_by_platform.csv")
-        df_class_counts = pd.read_csv("data/class_counts.csv")
+        df_tfidf = pd.read_csv(BASE_DIR / "data" / "top_tfidf_terms_per_class.csv")
+        df_keywords = pd.read_csv(BASE_DIR / "data" / "top_keywords_per_class.csv")
+        df_platform_counts = pd.read_csv(BASE_DIR / "data" / "class_counts_by_platform.csv")
+        df_class_counts = pd.read_csv(BASE_DIR / "data" / "class_counts.csv")
         return df_tfidf, df_keywords, df_platform_counts, df_class_counts
     except Exception as e:
         st.error(f"Error loading feature CSV files: {e}. Please ensure they are named exactly and placed in the 'data/' folder.")
@@ -445,12 +448,14 @@ with tab_features:
     
     with impact_col1:
         st.metric(
-            label="Manglish Normalisation Impact", 
-            value="75.0%", 
-            delta="Posts Changed by Handling",
+            label="Different Final Tokenized Records", 
+            value="88.08%", 
+            delta="14,225 of 16,150 rows",
             delta_color="normal"
         )
         
+    st.caption("Difference between the final tokenized texts in both pipelines; not a causal measure of normalization alone.")
+
     st.markdown("<hr style='margin-top: 10px; margin-bottom: 30px; border-color: #e2e8f0;'>", unsafe_allow_html=True)
 
     # ==========================================
@@ -513,37 +518,6 @@ with tab_features:
             else:
                 st.info("No data available.")
 
-    # ==========================================
-    # TEXTUAL FEATURES CARDS (Green Theme)
-    # ==========================================
-    st.markdown("#### 🔠 Extracted Textual Features (Manglish Content)")
-    st.caption("Showcasing the successful extraction of multilingual and Manglish features post-preprocessing.")
-    
-    feat_col1, feat_col2 = st.columns(2)
-    
-    with feat_col1:
-        with st.container(border=True):
-            st.markdown("<h5 style='color: #16a34a; margin-top: 0;'>🔑 Top Keywords per Class</h5>", unsafe_allow_html=True)
-            st.caption("Most frequent relevant words extracted after cleaning Manglish text.")
-            if not df_keywords.empty:
-                # Automatically apply a green heatmap gradient to any numbers/weights
-                numeric_cols = df_keywords.select_dtypes(include=['number']).columns
-                styled_kw = df_keywords.style.background_gradient(subset=numeric_cols, cmap="Greens") if len(numeric_cols) > 0 else df_keywords
-                st.dataframe(styled_kw, use_container_width=True, hide_index=True, height=380)
-            else:
-                st.info("No data available.")
-            
-    with feat_col2:
-        with st.container(border=True):
-            st.markdown("<h5 style='color: #16a34a; margin-top: 0;'>📈 Top TF-IDF Terms per Class</h5>", unsafe_allow_html=True)
-            st.caption("Terms with the highest statistical importance for each category.")
-            if not df_tfidf.empty:
-                # Automatically apply a green heatmap gradient to any numbers/scores
-                numeric_cols = df_tfidf.select_dtypes(include=['number']).columns
-                styled_tfidf = df_tfidf.style.background_gradient(subset=numeric_cols, cmap="Greens") if len(numeric_cols) > 0 else df_tfidf
-                st.dataframe(styled_tfidf, use_container_width=True, hide_index=True, height=380)
-            else:
-                st.info("No data available.")
 
 
 # ---------------------------------------------------------------------
@@ -579,7 +553,7 @@ with tab_model:
                         "Category": class_name,
                         "Precision": row_data.get("precision", 0.0),
                         "Recall": row_data.get("recall", 0.0),
-                        "F1-Score": row_data.get("f1-score", 0.0),
+                        "F1-Score": row_data.get("f1", row_data.get("f1-score", 0.0)),
                         "Support": int(row_data.get("support", 0))
                     })
             
@@ -594,12 +568,12 @@ with tab_model:
 
     view_selection = st.pills(
         "Select Comparison View",
-        options=["Baseline Comparison", "Deep Learning Comparison", "All Models Benchmark"],
-        default="Baseline Comparison"
+        options=["Random Forest Comparison", "Manglish vs No Manglish", "Deep Learning Comparison", "All Models Benchmark"],
+        default="Random Forest Comparison"
     )
 
-    if view_selection == "Baseline Comparison":
-        st.subheader("Baseline Family: Random Forest")
+    if view_selection == "Random Forest Comparison":
+        st.subheader("Random Forest: Baseline and Tuned Models")
         render_metrics_comparison(rf_models)
         rf_with_cm = [m for m in rf_models if m.get("confusion_matrix") is not None]
         if rf_with_cm:
@@ -607,6 +581,35 @@ with tab_model:
             selected_rf_cm = st.selectbox("Select Model to view Confusion Matrix:", options=[m["name"] for m in rf_with_cm])
             chosen_model = next(m for m in rf_with_cm if m["name"] == selected_rf_cm)
             render_confusion_matrix(chosen_model["confusion_matrix"], labels, title=f"{chosen_model['name']} Predictions")
+
+    elif view_selection == "Manglish vs No Manglish":
+        st.subheader("Manglish Normalization Impact on Random Forest")
+        st.caption("Same 16,150 aligned records; 12,920 training and 3,230 testing records. Results are from the held-out test set.")
+        tuned_rf = [m for m in rf_models if "Tuned" in m["name"]]
+        render_metrics_comparison(tuned_rf)
+
+        if len(tuned_rf) == 2:
+            manglish_rf = next((m for m in tuned_rf if "No Manglish" not in m["name"]), None)
+            plain_rf = next((m for m in tuned_rf if "No Manglish" in m["name"]), None)
+            if manglish_rf and plain_rf:
+                st.markdown("#### Performance Difference (Manglish minus No Manglish)")
+                a, b, c = st.columns(3)
+                for col, key, label in [
+                    (a, "Accuracy", "Accuracy"),
+                    (b, "F1 (Weighted)", "Weighted F1"),
+                    (c, "F1 (Macro)", "Macro F1"),
+                ]:
+                    delta = manglish_rf["metrics"][key] - plain_rf["metrics"][key]
+                    col.metric(label, f"{manglish_rf['metrics'][key]:.2f}%", f"{delta:+.2f} percentage points")
+                st.caption("These are small descriptive differences, not evidence of statistical significance.")
+
+        rf_with_cm = [m for m in rf_models if m.get("confusion_matrix") is not None]
+        selected_rf_cm = st.selectbox("Select Random Forest confusion matrix:",
+                                      options=[m["name"] for m in rf_with_cm],
+                                      key="manglish_cm_selection")
+        chosen_model = next(m for m in rf_with_cm if m["name"] == selected_rf_cm)
+        render_confusion_matrix(chosen_model["confusion_matrix"], labels,
+                                title=f"{chosen_model['name']} Predictions")
 
     elif view_selection == "Deep Learning Comparison":
         st.subheader("Deep Learning Family: XLM-RoBERTa")
