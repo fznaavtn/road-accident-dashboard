@@ -303,7 +303,7 @@ tab_home, tab_features, tab_model = st.tabs(["🏠 Home", "🔍 Textual Features
 # ---------------------------------------------------------------------
 with tab_home:
     st.title("Road Accident Cause Insights")
-    st.caption("Predicted causes of road accidents from Malaysian social media (X, Reddit, Facebook)")
+    st.caption("Road accident cause categories in Malaysian social media (X, Reddit, Facebook). The dataset contains category labels, not saved per-record XLM-R predictions.")
 
     col1, col2, col3 = st.columns(3)
     col1.metric("Total Posts Analyzed", f"{len(filtered_df):,}")
@@ -614,12 +614,42 @@ with tab_model:
     elif view_selection == "Deep Learning Comparison":
         st.subheader("Deep Learning Family: XLM-RoBERTa")
         render_metrics_comparison(dl_models)
+        st.markdown("#### XLM-RoBERTa Hyperparameter Settings")
+        st.caption("Both experiments: 6 epochs, per-device batch size 16, gradient accumulation 8 (effective batch size 128 per device).")
+        st.dataframe(pd.DataFrame([
+            {"Model": m["name"], "Learning rate": "5e-05" if m["id"] == "xlmr_5e5" else "3e-05",
+             "Epochs": 6, "Batch size": 16, "Gradient accumulation": 8}
+            for m in dl_models
+        ]), use_container_width=True, hide_index=True)
+
         dl_with_cm = [m for m in dl_models if m.get("confusion_matrix") is not None]
         if dl_with_cm:
             st.markdown("---")
-            selected_dl_cm = st.selectbox("Select Model to view Confusion Matrix:", options=[m["name"] for m in dl_with_cm])
-            chosen_model = next(m for m in dl_with_cm if m["name"] == selected_dl_cm)
-            render_confusion_matrix(chosen_model["confusion_matrix"], labels, title=f"{chosen_model['name']} Predictions")
+            st.markdown("#### Confusion Matrices — Side by Side")
+            st.caption("Rows represent actual classes; columns represent predicted classes. Both matrices use the same 3,230 test records.")
+            cm_cols = st.columns(2)
+            for col, model in zip(cm_cols, sorted(dl_with_cm, key=lambda m: m["slot"], reverse=True)):
+                with col:
+                    render_confusion_matrix(model["confusion_matrix"], labels, title=model["name"])
+                    cm = model["confusion_matrix"]
+                    correct = sum(cm[i][i] for i in range(len(labels)))
+                    total = sum(sum(row) for row in cm)
+                    st.caption(f"Correct: {correct:,} | Incorrect: {total-correct:,} | Total: {total:,}")
+
+            st.markdown("#### Per-Class Classification Report")
+            selected_dl = st.selectbox("Choose XLM-R model", options=[m["name"] for m in dl_with_cm], key="xlmr_class_report")
+            chosen_dl = next(m for m in dl_with_cm if m["name"] == selected_dl)
+            report_rows = [
+                {"Cause Category": label,
+                 "Precision": chosen_dl["report"][label]["precision"],
+                 "Recall": chosen_dl["report"][label]["recall"],
+                 "F1-Score": chosen_dl["report"][label]["f1"],
+                 "Support": chosen_dl["report"][label]["support"]}
+                for label in labels
+            ]
+            st.dataframe(pd.DataFrame(report_rows).style.format({"Precision":"{:.2f}","Recall":"{:.2f}","F1-Score":"{:.2f}"}),
+                         use_container_width=True, hide_index=True)
+            st.info("LR 5e-05 has the highest overall accuracy and macro-F1 among the tested XLM-R configurations. The Road/Environmental class has only 23 test samples, so interpret its score cautiously.")
 
     else:
         st.subheader("Overall Benchmark (Baseline vs. Deep Learning)")
