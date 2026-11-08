@@ -46,7 +46,7 @@ h1, h2, h3, h4 {
 [data-testid="stMetric"] {
     background: white;
     border: 1px solid #e2e8f0;
-    padding: 18px 22px;
+    padding: 18px 10px;
     border-radius: 12px;
     box-shadow: 0 2px 6px rgba(0,0,0,0.04);
 }
@@ -59,6 +59,7 @@ h1, h2, h3, h4 {
 [data-testid="stMetricValue"] {
     font-weight: 800 !important;
     color: #0f172a !important;
+    font-size: 1.4rem !important;
 }
 
 [data-testid="stForm"] {
