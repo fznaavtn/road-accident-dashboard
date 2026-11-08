@@ -7,10 +7,10 @@
   ],
   "models": [
     {
-      "id": "xlmr_5e5",
-      "name": "XLM-R (LR 5e-05)",
+      "id": "xlmr_5e5_nomanglish",
+      "name": "XLM-R (LR 5e-05) — No Manglish",
       "family": "XLM-RoBERTa",
-      "tag": "Özeren et al. (2025) | cited",
+      "tag": "Özeren et al. (2025) | No Manglish",
       "slot": 1,
       "metrics": {
         "Accuracy": 95.82,
@@ -70,14 +70,82 @@
           5,
           136
         ]
-      ]
+      ],
+      "preprocessing": "No Manglish"
     },
     {
-      "id": "xlmr_3e5",
-      "name": "XLM-R (LR 3e-05)",
+      "id": "xlmr_5e5_manglish",
+      "name": "XLM-R (LR 5e-05) — Manglish",
       "family": "XLM-RoBERTa",
-      "tag": "exploratory",
+      "tag": "Özeren et al. (2025) | Manglish",
       "slot": 2,
+      "metrics": {
+        "Accuracy": 95.91,
+        "Precision (Weighted)": 95.89,
+        "Recall (Weighted)": 95.91,
+        "F1 (Macro)": 85.73,
+        "F1 (Weighted)": 95.9
+      },
+      "report": {
+        "Human Factors": {
+          "precision": 0.9668,
+          "recall": 0.9685,
+          "f1": 0.9677,
+          "support": 1653
+        },
+        "Road/Environmental Factors": {
+          "precision": 0.65,
+          "recall": 0.5652,
+          "f1": 0.6047,
+          "support": 23
+        },
+        "Unknown": {
+          "precision": 0.9621,
+          "recall": 0.9608,
+          "f1": 0.9615,
+          "support": 1402
+        },
+        "Vehicle Factors": {
+          "precision": 0.8896,
+          "recall": 0.9013,
+          "f1": 0.8954,
+          "support": 152
+        }
+      },
+      "confusion_matrix": [
+        [
+          1601,
+          0,
+          46,
+          6
+        ],
+        [
+          5,
+          13,
+          2,
+          3
+        ],
+        [
+          40,
+          7,
+          1347,
+          8
+        ],
+        [
+          10,
+          0,
+          5,
+          137
+        ]
+      ],
+      "preprocessing": "Manglish"
+    },
+    {
+      "id": "xlmr_3e5_nomanglish",
+      "name": "XLM-R (LR 3e-05) — No Manglish",
+      "family": "XLM-RoBERTa",
+      "tag": "Exploratory | No Manglish",
+      "slot": 3,
       "metrics": {
         "Accuracy": 95.29,
         "Precision (Weighted)": 95.35,
@@ -136,7 +204,75 @@
           5,
           139
         ]
-      ]
+      ],
+      "preprocessing": "No Manglish"
+    },
+    {
+      "id": "xlmr_3e5_manglish",
+      "name": "XLM-R (LR 3e-05) — Manglish",
+      "family": "XLM-RoBERTa",
+      "tag": "exploratory | Manglish",
+      "slot": 4,
+      "metrics": {
+        "Accuracy": 94.58,
+        "Precision (Weighted)": 94.64,
+        "Recall (Weighted)": 94.58,
+        "F1 (Macro)": 84.77,
+        "F1 (Weighted)": 94.56
+      },
+      "report": {
+        "Human Factors": {
+          "precision": 0.9683,
+          "recall": 0.9413,
+          "f1": 0.9546,
+          "support": 1653
+        },
+        "Road/Environmental Factors": {
+          "precision": 0.8,
+          "recall": 0.5217,
+          "f1": 0.6316,
+          "support": 23
+        },
+        "Unknown": {
+          "precision": 0.9363,
+          "recall": 0.9643,
+          "f1": 0.9501,
+          "support": 1402
+        },
+        "Vehicle Factors": {
+          "precision": 0.8232,
+          "recall": 0.8882,
+          "f1": 0.8544,
+          "support": 152
+        }
+      },
+      "confusion_matrix": [
+        [
+          1556,
+          0,
+          81,
+          16
+        ],
+        [
+          6,
+          12,
+          4,
+          1
+        ],
+        [
+          35,
+          3,
+          1352,
+          12
+        ],
+        [
+          10,
+          0,
+          7,
+          135
+        ]
+      ],
+      "preprocessing": "Manglish"
     },
     {
       "id": "rf_base",
