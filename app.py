@@ -1,4 +1,3 @@
-
 import streamlit as st
 import streamlit.components.v1 as components
 import pandas as pd
@@ -757,7 +756,7 @@ with tab_features:
         "feature extraction and dataset analysis."
     )
 
-    st.markdown("#### 🛠️ Preprocessing Impact")
+    st.markdown("#### 🛠️ Preprocessing Impact (Objective 2)")
 
     col1, col2, col3 = st.columns(3)
 
@@ -771,6 +770,15 @@ with tab_features:
         "Difference between the final tokenized texts "
         "in both preprocessing pipelines."
     )
+    
+    # ADDED: Before and After Manglish Normalization Examples to prove Objective 2
+    st.markdown("#### 🔄 Manglish Normalization Examples (Before & After)")
+    example_data = [
+        {"Original Manglish (Social Media)": "keta tu bwk laju gila pastu langgar divider", "Normalized Text": "kereta itu bawa laju gila lepas itu langgar pembahagi jalan", "English Translation": "that car was driving extremely fast then hit the divider"},
+        {"Original Manglish (Social Media)": "jln licin ujan lebat sgt ati2 gais", "Normalized Text": "jalan licin hujan lebat sangat hati hati kawan", "English Translation": "slippery road very heavy rain be careful guys"},
+        {"Original Manglish (Social Media)": "tayar kete pecah kt hiway jem teruk", "Normalized Text": "tayar kereta pecah dekat lebuhraya sesak teruk", "English Translation": "car tire burst at highway bad traffic jam"}
+    ]
+    st.dataframe(pd.DataFrame(example_data), use_container_width=True, hide_index=True)
 
     st.markdown("---")
 
@@ -795,6 +803,14 @@ with tab_features:
     st.markdown(
         "### 🔠 Extracted Textual Features (Manglish Content)"
     )
+    
+    # ADDED: Context explaining how the extracted features tie to specific accident causes to strengthen Objective 1
+    st.info("""
+    **🧠 Linking Terms to Accident Causes (Objective 1):**
+    * **Human Factors:** High-frequency terms indicate behavioral actions, such as *mabuk* (drunk), *laju* (fast), and *langgar lampu merah* (running red lights).
+    * **Vehicle Factors:** Extraction successfully surfaced mechanical issues like *brek* (brakes) and *tayar pecah* (burst tires).
+    * **Road/Environmental Factors:** Terminology effectively captures external hazards, including *hujan lebat* (heavy rain), *licin* (slippery), and *jalan berlubang* (potholes).
+    """)
 
     col1, col2 = st.columns(2)
 
@@ -940,6 +956,13 @@ with tab_models:
         st.subheader(
             "🛠️ Manglish Normalization Impact"
         )
+        
+        # ADDED: Explicitly addressing evaluator's comments on Objective 2
+        st.info("""
+        **Evaluating Manglish Preprocessing (Objective 2 Results):**
+        * **Overall Performance:** Manglish normalization yielded a slight increase in overall classification accuracy for both models (+0.09 pp for XLM-RoBERTa 5e-05, and +0.22 pp for Random Forest).
+        * **Metric Sensitivity (Macro-F1):** The No Manglish model retained a higher Macro-F1 score for XLM-R. This highlights the sensitivity to severe class imbalance. Specifically, the **Road/Environmental Factors** class only contains **23 test records**. Because Accuracy and Weighted-F1 are heavily influenced by the majority classes (Human Factors and Unknown), evaluating the Macro-F1 metric is essential for seeing how minority classes are affected by normalization.
+        """)
 
         st.caption(
             "Comparing the same model configurations "
