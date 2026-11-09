@@ -757,12 +757,7 @@ with tab_features:
 
     st.title("Dataset & Textual Features")
 
-    st.caption(
-        "Objectives 1 and 2: Text preprocessing, "
-        "feature extraction and dataset analysis."
-    )
-
-    st.markdown("#### 🛠️ Preprocessing Impact (Objective 2)")
+    st.markdown("#### 🛠️ Preprocessing Impact")
 
     col1, col2 = st.columns(2)
 
@@ -814,7 +809,6 @@ with tab_features:
             {"Before Normalization (Manglish)": "jln", "After Normalization (Standardized)": "jalan"}
         ]
         st.dataframe(pd.DataFrame(example_data), use_container_width=True, hide_index=True)
-        st.info("💡 Place 'normalization_comparison.xlsx' in your data folder to load the full interactive table.")
 
     st.markdown("---")
 
