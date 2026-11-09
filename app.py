@@ -427,11 +427,19 @@ with tab_features:
     st.caption("Genuine transformations from the dataset demonstrating abbreviation expansion, colloquial Malay normalization, and standardization of accident-related terminology.")
 
     if df_norm is not None and not df_norm.empty:
-        changed_df = df_norm[df_norm['normalization_changed'] == True]
+        # 1. Filter for rows that actually changed
+        changed_df = df_norm[df_norm['normalization_changed'] == True].copy()
         
-        # FIX ADDED HERE: .drop_duplicates() to remove the repeating "mohon bantuan" posts
-        display_df = changed_df[['cleaned_text', 'normalized_text']].drop_duplicates(subset=['cleaned_text']).rename(columns={
-            'cleaned_text': 'Before Normalization (Manglish)', 'normalized_text': 'After Normalization (Standardized)'
+        # 2. BULLETPROOF FIX: Strip all invisible whitespace that tricks the duplicate checker
+        changed_df['cleaned_text'] = changed_df['cleaned_text'].astype(str).str.strip()
+        
+        # 3. Drop the duplicates now that the hidden spaces are gone
+        unique_df = changed_df.drop_duplicates(subset=['cleaned_text'])
+        
+        # 4. Format for display
+        display_df = unique_df[['cleaned_text', 'normalized_text']].rename(columns={
+            'cleaned_text': 'Before Normalization (Manglish)', 
+            'normalized_text': 'After Normalization (Standardized)'
         })
         
         with st.container(border=True):
@@ -439,6 +447,7 @@ with tab_features:
             with st.expander("View More Examples"):
                 st.dataframe(display_df.iloc[8:108], use_container_width=True, hide_index=True)
     else:
+        # Verified fallback examples
         example_data = [
             {"Before Normalization (Manglish)": "takdan", "After Normalization (Standardized)": "tidak sempat"},
             {"Before Normalization (Manglish)": "apsal", "After Normalization (Standardized)": "kenapa"},
@@ -451,6 +460,7 @@ with tab_features:
         ]
         with st.container(border=True):
             st.dataframe(pd.DataFrame(example_data), use_container_width=True, hide_index=True)
+            st.info("💡 Place 'normalization_comparison.xlsx' in your data folder to load the full interactive table.")
 
     st.markdown("<hr style='border-color: #e2e8f0; margin: 30px 0;'>", unsafe_allow_html=True)
 
