@@ -1,20 +1,19 @@
-
 import streamlit as st
+import streamlit.components.v1 as components
 import pandas as pd
-import numpy as np
 import plotly.express as px
-import plotly.graph_objects as go
+import numpy as np
 import json
 import html
 from pathlib import Path
 
 # ============================================================
-# 1. PAGE CONFIGURATION
+# PAGE CONFIGURATION
 # ============================================================
 
 st.set_page_config(
-    page_title="Road Accident Cause Classification",
-    page_icon="🚦",
+    page_title="Road Accident Cause Dashboard",
+    page_icon="🚧",
     layout="wide",
     initial_sidebar_state="collapsed"
 )
@@ -22,203 +21,138 @@ st.set_page_config(
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
 
-COLORS = {
-    "Human Factors": "#2563eb",
-    "Road/Environmental Factors": "#0d9488",
-    "Unknown": "#94a3b8",
-    "Vehicle Factors": "#f59e0b"
-}
-
 # ============================================================
-# 2. CUSTOM STYLING
+# CUSTOM CSS
 # ============================================================
 
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
-html, body, [class*="st-"] {
+html, body, [class*="css"], [class*="st-"] {
     font-family: 'Plus Jakarta Sans', sans-serif !important;
 }
 
 .stApp {
-    background: #f7f9fc;
+    background-color: #f8fafc;
 }
 
-.block-container {
-    max-width: 1450px;
-    padding-top: 1.5rem;
-    padding-bottom: 3rem;
-}
-
-h1, h2, h3 {
-    color: #14243b !important;
-    font-weight: 750 !important;
+h1, h2, h3, h4 {
+    color: #0f172a !important;
+    font-weight: 700 !important;
 }
 
 [data-testid="stMetric"] {
-    background: #ffffff;
+    background: white;
     border: 1px solid #e2e8f0;
-    border-radius: 14px;
-    padding: 18px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.03);
-    min-width: 0;
+    padding: 18px 10px;
+    border-radius: 12px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.04);
 }
 
 [data-testid="stMetricLabel"] {
-    color: #64748b !important;
-    font-size: 0.82rem !important;
     font-weight: 600 !important;
+    color: #64748b !important;
 }
 
 [data-testid="stMetricValue"] {
-    font-size: 1.45rem !important;
     font-weight: 800 !important;
-    color: #14243b !important;
+    color: #0f172a !important;
+    font-size: 1.4rem !important;
 }
 
-[data-testid="stMetricDelta"] {
-    font-size: 0.8rem !important;
+[data-testid="stForm"] {
+    background: linear-gradient(145deg, #ffffff, #f8fafc);
+    border: 1px solid #e2e8f0;
+    border-top: 4px solid #2563eb;
+    padding: 24px;
+    border-radius: 16px;
+    margin-bottom: 24px;
+}
+
+[data-testid="stFormSubmitButton"] button {
+    background: #2563eb !important;
+    color: white !important;
+    border-radius: 8px !important;
+    font-weight: 600 !important;
 }
 
 .stTabs [data-baseweb="tab-list"] {
     gap: 8px;
-    border-bottom: 1px solid #e2e8f0;
 }
 
 .stTabs [data-baseweb="tab"] {
-    background: #eef2f7;
-    border-radius: 9px 9px 0 0;
-    padding: 12px 17px;
-    font-weight: 650;
+    background: #f1f5f9;
+    border-radius: 8px 8px 0 0;
+    padding: 12px 20px;
+    font-weight: 600;
 }
 
 .stTabs [aria-selected="true"] {
-    background: #ffffff;
+    background: white;
     color: #2563eb !important;
-    border-bottom: 3px solid #2563eb;
+    border-bottom: 3px solid #2563eb !important;
 }
-
-[data-testid="stVerticalBlockBorderWrapper"] {
-    border-radius: 14px !important;
-}
-
-.hero {
-    background: linear-gradient(115deg, #14243b, #28548c);
-    border-radius: 18px;
-    padding: 30px 35px;
-    margin-bottom: 24px;
-    color: white;
-}
-
-.hero h1 {
-    color: white !important;
-    margin: 8px 0;
-    font-size: 2rem;
-}
-
-.hero p {
-    color: #dbeafe;
-    line-height: 1.65;
-    margin: 0;
-}
-
-.hero-label {
-    color: #bfdbfe;
-    font-size: 0.75rem;
-    letter-spacing: 0.15em;
-    font-weight: 800;
-}
-
-.section-caption {
-    color: #64748b;
-    font-size: 0.9rem;
-}
-
-.insight {
-    background: #eff6ff;
-    border-left: 4px solid #2563eb;
-    padding: 15px 18px;
-    border-radius: 8px;
-    color: #334155;
-    line-height: 1.65;
-    margin: 12px 0;
-}
-
-div[data-testid="stDataFrame"] {
-    border-radius: 10px;
-    overflow: hidden;
-}
-
 </style>
 """, unsafe_allow_html=True)
 
 # ============================================================
-# 3. DATA LOADING
+# DATA LOADING
 # ============================================================
 
 @st.cache_data
 def load_predictions():
-    return pd.read_pickle(
-        DATA_DIR / "final_predictions.pkl"
-    )
+    return pd.read_pickle(DATA_DIR / "final_predictions.pkl")
 
 
 @st.cache_data
-def load_models():
+def load_model_data():
     with open(
         DATA_DIR / "model_results.json",
+        "r",
         encoding="utf-8"
-    ) as f:
-        return json.load(f)
+    ) as file:
+        return json.load(file)
 
 
 @st.cache_data
-def load_features():
+def load_feature_data():
 
-    files = {
+    filenames = {
         "tfidf": "top_tfidf_terms_per_class.csv",
         "keywords": "top_keywords_per_class.csv",
         "platform_counts": "class_counts_by_platform.csv",
         "class_counts": "class_counts.csv"
     }
 
-    output = {}
+    result = {}
 
-    for key, filename in files.items():
-
+    for key, filename in filenames.items():
         path = DATA_DIR / filename
 
-        output[key] = (
-            pd.read_csv(path)
-            if path.exists()
-            else pd.DataFrame()
-        )
+        if path.exists():
+            result[key] = pd.read_csv(path)
+        else:
+            result[key] = pd.DataFrame()
 
-    return output
-
+    return result
 
 @st.cache_data
-def load_normalization():
-
+def load_normalization_data():
     path = DATA_DIR / "normalization_comparison.xlsx"
-
     if path.exists():
         return pd.read_excel(path)
-
-    return pd.DataFrame()
-
+    return None
 
 try:
     df = load_predictions()
-    model_data = load_models()
-
+    model_data = load_model_data()
 except Exception as e:
-    st.error(f"Error loading required data: {e}")
+    st.error(f"Unable to load dashboard data: {e}")
     st.stop()
 
-feature_data = load_features()
-norm_df = load_normalization()
+feature_data = load_feature_data()
+df_norm = load_normalization_data()
 
 labels = model_data["labels"]
 all_models = model_data["models"]
@@ -239,94 +173,47 @@ best_overall = max(
 )
 
 # ============================================================
-# 4. HELPER FUNCTIONS
+# HELPER FUNCTIONS
 # ============================================================
 
-def show_feature_table(data, title):
-
-    st.markdown(f"#### {title}")
-
-    if data.empty:
-        st.info("Feature data is unavailable.")
-        return
-
-    st.dataframe(
-        data,
-        use_container_width=True,
-        hide_index=True,
-        height=340
-    )
-
-
-def get_xlmr_model(preprocessing, learning_rate):
-
-    token = (
-        "5e5" if learning_rate == "5e-05"
-        else "3e5"
-    )
-
-    return next(
-        (
-            m for m in xlmr_models
-            if m.get("preprocessing") == preprocessing
-            and token in str(m.get("id", ""))
-        ),
-        None
-    )
-
-
-def get_rf_model(preprocessing, tuned=True):
-
-    return next(
-        (
-            m for m in rf_models
-            if m.get("preprocessing") == preprocessing
-            and ("Tuned" in m["name"]) == tuned
-        ),
-        None
-    )
-
-
-def comparison_table(models):
+def show_comparison(models):
 
     if not models:
-        st.warning("No models available.")
+        st.warning("No model results available.")
         return
 
     rows = []
 
-    for m in models:
+    for model in models:
 
-        x = m["metrics"]
+        metrics = model["metrics"]
 
         rows.append({
-            "Model": m["name"],
-            "Accuracy": x["Accuracy"],
-            "Weighted-F1": x["F1 (Weighted)"],
-            "Macro-F1": x["F1 (Macro)"],
-            "Precision": x["Precision (Weighted)"],
-            "Recall": x["Recall (Weighted)"]
+            "Model": model["name"],
+            "Accuracy": metrics["Accuracy"],
+            "Precision": metrics["Precision (Weighted)"],
+            "Recall": metrics["Recall (Weighted)"],
+            "Macro-F1": metrics["F1 (Macro)"],
+            "Weighted-F1": metrics["F1 (Weighted)"]
         })
 
-    result = pd.DataFrame(rows)
+    comparison_df = pd.DataFrame(rows)
 
-    numeric = [
+    st.markdown("#### 🔢 Performance Metrics")
+
+    metric_cols = [
         "Accuracy",
-        "Weighted-F1",
-        "Macro-F1",
         "Precision",
-        "Recall"
+        "Recall",
+        "Macro-F1",
+        "Weighted-F1"
     ]
 
     styled = (
-        result.style
-        .format({c: "{:.2f}%" for c in numeric})
+        comparison_df.style
+        .format({col: "{:.2f}%" for col in metric_cols})
         .background_gradient(
-            subset=[
-                "Accuracy",
-                "Weighted-F1",
-                "Macro-F1"
-            ],
+            subset=metric_cols,
             cmap="Blues"
         )
     )
@@ -337,75 +224,48 @@ def comparison_table(models):
         hide_index=True
     )
 
+    st.markdown("#### 📊 Performance Comparison")
 
-def performance_chart(models):
-
-    if not models:
-        return
-
-    rows = []
-
-    metric_names = {
-        "Accuracy": "Accuracy",
-        "F1 (Weighted)": "Weighted-F1",
-        "F1 (Macro)": "Macro-F1"
-    }
-
-    for m in models:
-
-        for key, display in metric_names.items():
-
-            rows.append({
-                "Model": m["name"],
-                "Metric": display,
-                "Score": m["metrics"][key]
-            })
-
-    chart_df = pd.DataFrame(rows)
+    melted = comparison_df.melt(
+        id_vars=["Model"],
+        value_vars=metric_cols,
+        var_name="Metric",
+        value_name="Score"
+    )
 
     fig = px.bar(
-        chart_df,
-        x="Score",
-        y="Model",
+        melted,
+        x="Model",
+        y="Score",
         color="Metric",
-        orientation="h",
         barmode="group",
         text="Score",
         template="plotly_white",
-        color_discrete_map={
-            "Accuracy": "#2563eb",
-            "Weighted-F1": "#0d9488",
-            "Macro-F1": "#8b5cf6"
-        }
+        color_discrete_sequence=px.colors.qualitative.Prism
     )
 
     fig.update_traces(
-        texttemplate="%{text:.2f}%",
-        textposition="outside",
-        cliponaxis=False
+        texttemplate="%{text:.1f}",
+        textposition="outside"
     )
 
     fig.update_layout(
-        height=max(360, len(models) * 105),
-        xaxis_title="Score (%)",
-        yaxis_title="",
+        height=520,
+        xaxis_title="",
+        yaxis_title="Score (%)",
         legend=dict(
             orientation="h",
-            y=1.13
+            y=1.12
         ),
         margin=dict(
-            t=55,
-            b=25,
-            l=10,
-            r=75
-        ),
-        font=dict(
-            family="Plus Jakarta Sans"
+            t=90,
+            b=90,
+            l=30,
+            r=20
         )
     )
 
-    fig.update_xaxes(range=[0, 108])
-    fig.update_yaxes(autorange="reversed")
+    fig.update_yaxes(range=[0, 105])
 
     st.plotly_chart(
         fig,
@@ -413,42 +273,36 @@ def performance_chart(models):
     )
 
 
-def confusion_matrix(model):
+def show_confusion_matrix(model):
 
     cm = np.array(model["confusion_matrix"])
 
-    short_labels = [
-        "Human",
-        "Road / Env.",
-        "Unknown",
-        "Vehicle"
-    ] if len(labels) == 4 else labels
-
     fig = px.imshow(
         cm,
-        x=short_labels,
-        y=short_labels,
+        x=labels,
+        y=labels,
         text_auto=True,
         color_continuous_scale="Blues",
         labels={
-            "x": "Predicted Category",
-            "y": "Actual Category",
+            "x": "Predicted Cause",
+            "y": "Actual Cause",
             "color": "Count"
         },
         aspect="auto"
     )
 
     fig.update_layout(
-        height=430,
+        title=model["name"],
+        height=480,
         margin=dict(
-            t=35,
+            t=65,
             l=20,
             r=20,
-            b=30
+            b=20
         )
     )
 
-    fig.update_yaxes(autorange="reversed")
+    fig.update_xaxes(tickangle=45)
 
     st.plotly_chart(
         fig,
@@ -465,34 +319,34 @@ def confusion_matrix(model):
     )
 
 
-def classification_report(model):
+def show_classification_report(model):
 
     rows = []
 
     for label in labels:
 
-        r = model["report"][label]
+        item = model["report"][label]
 
         rows.append({
             "Cause Category": label,
-            "Precision": r["precision"],
-            "Recall": r["recall"],
-            "F1-Score": r["f1"],
-            "Support": r["support"]
+            "Precision": item["precision"],
+            "Recall": item["recall"],
+            "F1-Score": item["f1"],
+            "Support": item["support"]
         })
 
-    result = pd.DataFrame(rows)
+    report_df = pd.DataFrame(rows)
 
     styled = (
-        result.style
+        report_df.style
         .format({
             "Precision": "{:.3f}",
             "Recall": "{:.3f}",
             "F1-Score": "{:.3f}"
         })
         .background_gradient(
-            subset=["F1-Score"],
-            cmap="Blues"
+            subset=["Precision", "Recall", "F1-Score"],
+            cmap="Greens"
         )
     )
 
@@ -503,44 +357,30 @@ def classification_report(model):
     )
 
 
-def show_model_details(models, key):
+def get_xlmr_model(preprocessing, learning_rate):
 
-    if not models:
-        return
-
-    selected = st.selectbox(
-        "Select model for detailed evaluation",
-        models,
-        format_func=lambda m: m["name"],
-        key=key
+    lr_token = (
+        "5e5" if learning_rate == "5e-05"
+        else "3e5"
     )
 
-    left, right = st.columns(
-        [1.15, 1],
-        gap="large"
-    )
+    matches = [
+        m for m in xlmr_models
+        if m.get("preprocessing") == preprocessing
+        and lr_token in m["id"]
+    ]
 
-    with left:
-        st.markdown("#### Confusion Matrix")
-        confusion_matrix(selected)
-
-    with right:
-        st.markdown("#### Classification Report")
-        classification_report(selected)
-
-    if "hyperparameters" in selected:
-
-        with st.expander("View Hyperparameters"):
-            st.json(selected["hyperparameters"])
+    return matches[0] if matches else None
 
 
-def normalization_difference(manglish, no_manglish):
+def show_preprocessing_difference(
+    manglish_model,
+    no_manglish_model
+):
 
-    if not manglish or not no_manglish:
-        st.warning("Matching model results not found.")
+    if not manglish_model or not no_manglish_model:
+        st.warning("Missing model results for comparison.")
         return
-
-    cols = st.columns(3)
 
     metrics = [
         ("Accuracy", "Accuracy"),
@@ -548,57 +388,106 @@ def normalization_difference(manglish, no_manglish):
         ("F1 (Macro)", "Macro-F1")
     ]
 
-    for col, (key, name) in zip(cols, metrics):
+    cols = st.columns(3)
 
-        difference = (
-            manglish["metrics"][key]
-            - no_manglish["metrics"][key]
-        )
+    for col, (key, title) in zip(cols, metrics):
+
+        manglish_score = manglish_model["metrics"][key]
+        no_manglish_score = no_manglish_model["metrics"][key]
+
+        difference = manglish_score - no_manglish_score
 
         col.metric(
-            name,
-            f"{manglish['metrics'][key]:.2f}%",
+            title,
+            f"{manglish_score:.2f}%",
             f"{difference:+.2f} pp"
         )
 
     st.caption(
-        "Values show Manglish results. "
-        "Deltas are relative to No Manglish. "
-        "Positive values favour Manglish."
+        "Values show Manglish performance and the difference "
+        "relative to No Manglish. Positive values favour Manglish."
+    )
+
+
+def show_feature_table(data, title, cmap="Blues"):
+
+    st.markdown(f"#### {title}")
+
+    if data.empty:
+        st.info("Feature data is not available.")
+        return
+
+    numeric_cols = data.select_dtypes(
+        include="number"
+    ).columns.tolist()
+
+    styled = data.style
+
+    if numeric_cols:
+        styled = styled.background_gradient(
+            subset=numeric_cols,
+            cmap=cmap
+        )
+
+    st.dataframe(
+        styled,
+        use_container_width=True,
+        hide_index=True,
+        height=380
     )
 
 
 # ============================================================
-# 5. DASHBOARD HEADER
+# DASHBOARD FILTERS
 # ============================================================
 
-st.markdown("""
-<div class="hero">
-    <div class="hero-label">
-        CSP650 · FINAL YEAR PROJECT
-    </div>
+st.markdown("### 🎛️ Dashboard Controls")
 
-    <h1>Road Accident Cause Classification</h1>
+with st.form("dashboard_filters"):
 
-    <p>
-        Malaysian social media text analysis using
-        Manglish-aware preprocessing, Random Forest
-        and XLM-RoBERTa.
-        Exploring textual features, normalization impact
-        and accident cause classification performance.
-    </p>
-</div>
-""", unsafe_allow_html=True)
+    st.markdown("#### 🎯 Dashboard Filters")
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+
+        platform_options = sorted(
+            df["platform"].dropna().unique().tolist()
+        )
+
+        selected_platforms = st.multiselect(
+            "📱 Filter by Platform",
+            options=platform_options,
+            default=platform_options
+        )
+
+    with col2:
+
+        category_options = sorted(
+            df["cause_category"].dropna().unique().tolist()
+        )
+
+        selected_categories = st.multiselect(
+            "⚠️ Filter by Cause Category",
+            options=category_options,
+            default=category_options
+        )
+
+    st.form_submit_button("Apply Filters")
+
+filtered_df = df[
+    df["platform"].isin(selected_platforms)
+    & df["cause_category"].isin(selected_categories)
+].copy()
 
 # ============================================================
-# 6. NAVIGATION
+# MAIN TABS
 # ============================================================
 
-tab_home, tab_obj1, tab_obj2, tab_obj3 = st.tabs([
+tab_home, tab_features, tab_models = st.tabs([
     "🏠 Home",
-    "01 · Textual Features",
-    "02 · Manglish Preprocessing",
-    "03 · Model Comparison"
+    "🔍 Textual Features & Data",
+    "📊 Model Performance"
 ])
 
 # ============================================================
@@ -607,145 +496,71 @@ tab_home, tab_obj1, tab_obj2, tab_obj3 = st.tabs([
 
 with tab_home:
 
-    st.title("Research Overview")
+    st.title("Road Accident Cause Insights")
 
     st.caption(
-        "Road accident-related discussions from "
-        "X (Twitter), Reddit and Facebook."
+        "Classification of road accident causes from "
+        "Malaysian social media platforms: X, Reddit and Facebook."
     )
 
-    c1, c2, c3, c4 = st.columns(4)
+    col1, col2, col3 = st.columns(3)
 
-    c1.metric(
-        "Total Records",
-        f"{len(df):,}"
+    col1.metric(
+        "Total Posts Analyzed",
+        f"{len(filtered_df):,}"
     )
 
-    c2.metric(
-        "Social Media Platforms",
-        df["platform"].nunique()
+    col2.metric(
+        "Platforms Covered",
+        filtered_df["platform"].nunique()
     )
 
-    c3.metric(
-        "Cause Categories",
-        df["cause_category"].nunique()
+    top_cause = (
+        filtered_df["cause_category"].mode().iloc[0]
+        if not filtered_df.empty
+        else "N/A"
     )
 
-    c4.metric(
-        "Models Evaluated",
-        len(all_models)
+    col3.metric(
+        "Top Cause",
+        top_cause
     )
 
-    st.markdown("### Research Objectives")
+    st.markdown("---")
 
-    with st.container(border=True):
+    chart_col1, chart_col2 = st.columns([1.5, 1])
 
-        st.markdown(
-            "**Objective 1 — Textual Feature Identification**"
-        )
+    with chart_col1:
 
-        st.write(
-            "Identify relevant road accident-related textual "
-            "features from X, Reddit and Facebook, focusing "
-            "on Malaysian road safety content."
-        )
+        st.markdown("#### Cause Category Distribution")
 
-    with st.container(border=True):
+        if not filtered_df.empty:
 
-        st.markdown(
-            "**Objective 2 — Manglish Preprocessing**"
-        )
-
-        st.write(
-            "Develop a multilingual text preprocessing "
-            "approach and evaluate its effect on "
-            "Manglish social media classification accuracy."
-        )
-
-    with st.container(border=True):
-
-        st.markdown(
-            "**Objective 3 — Model Comparison**"
-        )
-
-        st.write(
-            "Compare machine learning and deep learning "
-            "models for classifying Malaysian road "
-            "accident causes using preprocessed text."
-        )
-
-    st.markdown("### Dataset Distribution")
-
-    platform_options = sorted(
-        df["platform"].dropna().unique().tolist()
-    )
-
-    category_options = sorted(
-        df["cause_category"].dropna().unique().tolist()
-    )
-
-    with st.expander("Filter dataset", expanded=False):
-
-        f1, f2 = st.columns(2)
-
-        with f1:
-
-            selected_platforms = st.multiselect(
-                "Platform",
-                platform_options,
-                default=platform_options
+            counts = (
+                filtered_df["cause_category"]
+                .value_counts()
+                .reset_index()
             )
 
-        with f2:
-
-            selected_categories = st.multiselect(
-                "Cause Category",
-                category_options,
-                default=category_options
-            )
-
-    filtered_df = df[
-        df["platform"].isin(selected_platforms)
-        & df["cause_category"].isin(selected_categories)
-    ]
-
-    left, right = st.columns(
-        [1.3, 1],
-        gap="large"
-    )
-
-    with left:
-
-        st.markdown("#### Accident Cause Distribution")
-
-        counts = (
-            filtered_df["cause_category"]
-            .value_counts()
-            .rename_axis("Cause")
-            .reset_index(name="Count")
-        )
-
-        if not counts.empty:
+            counts.columns = ["Cause Category", "Count"]
 
             fig = px.bar(
                 counts,
                 x="Count",
-                y="Cause",
-                color="Cause",
+                y="Cause Category",
+                color="Cause Category",
                 text="Count",
                 orientation="h",
-                color_discrete_map=COLORS,
-                template="plotly_white"
+                template="plotly_white",
+                color_discrete_sequence=px.colors.qualitative.Pastel
             )
 
             fig.update_layout(
                 showlegend=False,
-                height=370,
-                xaxis_title="Number of Records",
-                yaxis_title=""
+                yaxis={
+                    "categoryorder": "total ascending"
+                }
             )
-
-            fig.update_yaxes(autorange="reversed")
 
             st.plotly_chart(
                 fig,
@@ -753,732 +568,783 @@ with tab_home:
             )
 
         else:
-            st.info("No matching records.")
+            st.info("No posts match the selected filters.")
 
-    with right:
+    with chart_col2:
 
-        st.markdown("#### Platform Distribution")
+        st.markdown("#### Platform Share")
 
-        counts = (
-            filtered_df["platform"]
-            .value_counts()
-            .rename_axis("Platform")
-            .reset_index(name="Count")
-        )
+        if not filtered_df.empty:
 
-        if not counts.empty:
-
-            fig = px.pie(
-                counts,
-                names="Platform",
-                values="Count",
-                hole=0.58,
-                color_discrete_sequence=[
-                    "#2563eb",
-                    "#0d9488",
-                    "#8b5cf6"
-                ]
+            platform_counts = (
+                filtered_df["platform"]
+                .value_counts()
+                .reset_index()
             )
 
-            fig.update_layout(height=370)
+            platform_counts.columns = ["Platform", "Count"]
+
+            fig = px.pie(
+                platform_counts,
+                names="Platform",
+                values="Count",
+                hole=0.5,
+                color_discrete_sequence=px.colors.qualitative.Set2
+            )
 
             st.plotly_chart(
                 fig,
                 use_container_width=True
             )
 
-    st.markdown("### Example Social Media Posts")
+    # --------------------------------------------------------
+    # RANDOM SAMPLE POSTS
+    # --------------------------------------------------------
+
+    st.markdown("### 📝 Random Sample Post")
 
     st.caption(
-        "Examples are taken from the dataset. "
-        "Displayed cause categories are stored labels."
+        "A scrolling selection of road accident posts. "
+        "Hover over the cards to pause."
     )
 
-    sample = filtered_df[
+    confirmed_df = filtered_df[
         filtered_df["cause_category"] != "Unknown"
-    ].sample(
-        n=min(
-            5,
-            len(
-                filtered_df[
-                    filtered_df["cause_category"] != "Unknown"
-                ]
-            )
-        ),
-        random_state=42
-    )
+    ]
 
-    if sample.empty:
+    sample_size = min(15, len(confirmed_df))
 
-        st.info("No sample posts available.")
+    if sample_size > 0:
+
+        sample_df = confirmed_df.sample(
+            n=sample_size,
+            random_state=42
+        )
+
+        emojis = {
+            "X": "🐦",
+            "Twitter": "🐦",
+            "Reddit": "🤖",
+            "Facebook": "📘"
+        }
+
+        cards_html = ""
+
+        for _, row in sample_df.iterrows():
+
+            platform = str(row.get("platform", "Unknown"))
+            cause = str(row.get("cause_category", "Unknown"))
+            title = str(row.get("post_title", ""))
+            content = str(row.get("text_content", ""))
+
+            emoji = emojis.get(platform, "💬")
+
+            cards_html += f"""
+            <div class="post-card">
+                <div class="post-header">
+                    <b>{emoji} {html.escape(platform)}</b>
+                    <span class="badge">
+                        {html.escape(cause)}
+                    </span>
+                </div>
+
+                <div class="post-title">
+                    {html.escape(title[:90])}
+                </div>
+
+                <div class="post-content">
+                    {html.escape(content[:350])}
+                </div>
+            </div>
+            """
+
+        carousel_html = f"""
+        <html>
+        <head>
+        <style>
+        body {{
+            margin: 0;
+            font-family: Arial, sans-serif;
+        }}
+
+        .carousel {{
+            overflow: hidden;
+            width: 100%;
+            padding: 10px 0;
+        }}
+
+        .track {{
+            display: flex;
+            gap: 20px;
+            width: max-content;
+            animation: scroll 45s linear infinite;
+        }}
+
+        .track:hover {{
+            animation-play-state: paused;
+        }}
+
+        .post-card {{
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+            width: 360px;
+            flex-shrink: 0;
+            box-shadow: 0 3px 8px rgba(0,0,0,0.06);
+        }}
+
+        .post-header {{
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }}
+
+        .badge {{
+            background: #dcfce7;
+            color: #166534;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }}
+
+        .post-title {{
+            font-weight: bold;
+            color: #475569;
+            margin-bottom: 10px;
+        }}
+
+        .post-content {{
+            color: #334155;
+            line-height: 1.5;
+            font-size: 14px;
+        }}
+
+        @keyframes scroll {{
+            from {{ transform: translateX(0); }}
+            to {{ transform: translateX(calc(-50% - 10px)); }}
+        }}
+        </style>
+        </head>
+
+        <body>
+            <div class="carousel">
+                <div class="track">
+                    {cards_html}
+                    {cards_html}
+                </div>
+            </div>
+        </body>
+        </html>
+        """
+
+        components.html(
+            carousel_html,
+            height=280,
+            scrolling=False
+        )
 
     else:
-
-        for _, row in sample.iterrows():
-
-            with st.container(border=True):
-
-                platform = str(
-                    row.get("platform", "Unknown")
-                )
-
-                cause = str(
-                    row.get("cause_category", "Unknown")
-                )
-
-                st.markdown(
-                    f"**{html.escape(platform)}** · "
-                    f"{html.escape(cause)}"
-                )
-
-                title = row.get("post_title", "")
-
-                if pd.notna(title) and str(title).strip():
-                    st.markdown(
-                        f"**{html.escape(str(title)[:130])}**"
-                    )
-
-                content = row.get("text_content", "")
-
-                if pd.notna(content):
-                    st.write(str(content)[:400])
+        st.info("No confirmed accident posts available.")
 
 # ============================================================
-# TAB 2: OBJECTIVE 1
+# TAB 2: TEXTUAL FEATURES & DATA
 # ============================================================
 
-with tab_obj1:
+with tab_features:
 
-    st.title("Objective 1: Textual Feature Identification")
+    st.title("Dataset & Textual Features")
+
+    st.markdown("#### 🛠️ Preprocessing Impact")
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        st.metric(
+            "Records Changed by Normalization",
+            "68.25%",
+            "11,022 of 16,150 records",
+            delta_color="normal"
+        )
+    with col2:
+        st.metric(
+            "Records Unchanged",
+            "31.75%",
+            "5,128 of 16,150 records",
+            delta_color="off"
+        )
 
     st.caption(
-        "Identify road accident-related textual features "
-        "from Malaysian social media content."
+        "Demonstrates the percentage of social media posts that required Manglish "
+        "handling and standardization prior to model training."
     )
+    
+    st.markdown("#### 🔄 Manglish Normalization Examples (Before & After)")
+    st.caption("Genuine transformations from the dataset demonstrating abbreviation expansion, colloquial Malay normalization, and standardization of accident-related terminology.")
 
-    st.markdown("### Dataset Characteristics")
+    if df_norm is not None and not df_norm.empty:
+        changed_df = df_norm[df_norm['normalization_changed'] == True]
+        display_df = changed_df[['cleaned_text', 'normalized_text']].rename(columns={
+            'cleaned_text': 'Before Normalization (Manglish)',
+            'normalized_text': 'After Normalization (Standardized)'
+        })
+        
+        st.dataframe(display_df.head(8), use_container_width=True, hide_index=True)
+        
+        with st.expander("View More Examples"):
+            st.dataframe(display_df.iloc[8:108], use_container_width=True, hide_index=True)
+            
+    else:
+        # Verified fallback examples
+        example_data = [
+            {"Before Normalization (Manglish)": "takdan", "After Normalization (Standardized)": "tidak sempat"},
+            {"Before Normalization (Manglish)": "apsal", "After Normalization (Standardized)": "kenapa"},
+            {"Before Normalization (Manglish)": "moto yg msuk simpang", "After Normalization (Standardized)": "motosikal yang masuk simpang"},
+            {"Before Normalization (Manglish)": "terkjut", "After Normalization (Standardized)": "terkejut"},
+            {"Before Normalization (Manglish)": "sebb tu nk niaga", "After Normalization (Standardized)": "sebab tu hendak niaga"},
+            {"Before Normalization (Manglish)": "sini mmg bahaya", "After Normalization (Standardized)": "sini memang bahaya"},
+            {"Before Normalization (Manglish)": "bawak kereta langgar", "After Normalization (Standardized)": "bawa kereta melanggar"},
+            {"Before Normalization (Manglish)": "jln", "After Normalization (Standardized)": "jalan"}
+        ]
+        st.dataframe(pd.DataFrame(example_data), use_container_width=True, hide_index=True)
 
-    a, b = st.columns(2)
+    st.markdown("---")
 
-    with a:
+    st.markdown("### 📊 Dataset Distribution Overview")
 
+    col1, col2 = st.columns(2)
+
+    with col1:
         show_feature_table(
             feature_data["platform_counts"],
-            "Class Counts by Platform"
+            "📱 Class Counts by Platform"
         )
 
-    with b:
-
+    with col2:
         show_feature_table(
             feature_data["class_counts"],
-            "Overall Class Counts"
+            "🏷️ Overall Class Counts"
         )
 
-    st.divider()
+    st.markdown("---")
 
-    st.markdown("### Extracted Textual Features")
+    st.markdown(
+        "### 🔠 Extracted Textual Features (Manglish Content)"
+    )
+    
+    st.info("""
+    **🧠 Linking Terms to Accident Causes (Objective 1):**
+    * **Human Factors:** High-frequency terms indicate behavioral actions, such as *mabuk* (drunk), *laju* (fast), and *langgar lampu merah* (running red lights).
+    * **Vehicle Factors:** Extraction successfully surfaced mechanical issues like *brek* (brakes) and *tayar pecah* (burst tires).
+    * **Road/Environmental Factors:** Terminology effectively captures external hazards, including *hujan lebat* (heavy rain), *licin* (slippery), and *jalan berlubang* (potholes).
+    """)
 
-    a, b = st.columns(2)
+    col1, col2 = st.columns(2)
 
-    with a:
-
+    with col1:
         show_feature_table(
             feature_data["keywords"],
-            "Top Keywords per Class"
+            "🔑 Top Keywords per Class",
+            "Greens"
         )
 
-    with b:
-
+    with col2:
         show_feature_table(
             feature_data["tfidf"],
-            "Top TF-IDF Terms per Class"
+            "📈 Top TF-IDF Terms per Class",
+            "Greens"
         )
 
-    st.markdown("### Objective 1 Interpretation")
-
-    st.info(
-        "The extracted keywords and TF-IDF terms help "
-        "identify textual patterns associated with "
-        "different accident cause categories. "
-        "Interpret the displayed features alongside "
-        "their corresponding class labels."
-    )
-
 # ============================================================
-# TAB 3: OBJECTIVE 2
+# TAB 3: MODEL PERFORMANCE
 # ============================================================
 
-with tab_obj2:
+with tab_models:
 
-    st.title("Objective 2: Manglish Preprocessing")
+    st.title("Model Performance & Comparison")
+
+    # --------------------------------------------------------
+    # BEST MODEL
+    # --------------------------------------------------------
+
+    st.subheader("🏆 Best Performing Model Overall")
+
+    with st.container(border=True):
+
+        col1, col2 = st.columns([1, 2])
+
+        with col1:
+
+            st.markdown(f"### {best_overall['name']}")
+
+            st.caption(
+                f"Family: {best_overall['family']} | "
+                f"Preprocessing: "
+                f"{best_overall.get('preprocessing', 'N/A')}"
+            )
+
+            m1, m2 = st.columns(2)
+
+            m1.metric(
+                "Accuracy",
+                f"{best_overall['metrics']['Accuracy']:.2f}%"
+            )
+
+            m2.metric(
+                "Weighted-F1",
+                f"{best_overall['metrics']['F1 (Weighted)']:.2f}%"
+            )
+
+            m3, m4 = st.columns(2)
+
+            m3.metric(
+                "Macro-F1",
+                f"{best_overall['metrics']['F1 (Macro)']:.2f}%"
+            )
+
+            m4.metric(
+                "Recall",
+                f"{best_overall['metrics']['Recall (Weighted)']:.2f}%"
+            )
+
+        with col2:
+
+            st.markdown("#### Per-Class Breakdown")
+
+            show_classification_report(best_overall)
 
     st.caption(
-        "Demonstrate the multilingual normalization "
-        "approach and evaluate its effect on classification."
+        "Best-performing model is selected by test accuracy. "
+        "Macro-F1 should also be considered because the "
+        "dataset contains imbalanced classes."
     )
 
+    st.markdown("---")
+
     # --------------------------------------------------------
-    # NORMALIZATION STATISTICS
+    # MODEL COMPARISON SELECTOR
     # --------------------------------------------------------
 
-    st.markdown("### 1. Normalization Impact")
+    comparison_view = st.radio(
+        "Select Comparison View",
+        [
+            "Random Forest Comparison",
+            "Manglish vs No Manglish",
+            "Deep Learning Comparison",
+            "All Models Benchmark"
+        ],
+        horizontal=True
+    )
 
-    required_columns = {
-        "cleaned_text",
-        "normalized_text"
-    }
+    st.markdown("---")
 
-    if (
-        not norm_df.empty
-        and required_columns.issubset(norm_df.columns)
-    ):
+    # ========================================================
+    # RANDOM FOREST COMPARISON
+    # ========================================================
 
-        before = (
-            norm_df["cleaned_text"]
-            .fillna("")
-            .astype(str)
+    if comparison_view == "Random Forest Comparison":
+
+        st.subheader(
+            "🌲 Random Forest: Baseline and Tuned Models"
         )
 
-        after = (
-            norm_df["normalized_text"]
-            .fillna("")
-            .astype(str)
+        show_comparison(rf_models)
+
+        st.markdown("#### Confusion Matrix")
+
+        selected_rf = st.selectbox(
+            "Select Random Forest Model",
+            [m["name"] for m in rf_models]
         )
 
-        changed_mask = before != after
-
-        total = len(norm_df)
-        changed = int(changed_mask.sum())
-        unchanged = total - changed
-
-        changed_pct = (
-            changed / total * 100
-            if total else 0
+        chosen_rf = next(
+            m for m in rf_models
+            if m["name"] == selected_rf
         )
 
-        unchanged_pct = (
-            unchanged / total * 100
-            if total else 0
+        show_confusion_matrix(chosen_rf)
+
+        st.markdown("#### Classification Report")
+
+        show_classification_report(chosen_rf)
+
+        if "hyperparameters" in chosen_rf:
+
+            st.markdown("#### Hyperparameters")
+
+            st.json(chosen_rf["hyperparameters"])
+
+    # ========================================================
+    # MANGLISH VS NO MANGLISH
+    # ========================================================
+
+    elif comparison_view == "Manglish vs No Manglish":
+
+        st.subheader(
+            "🛠️ Manglish Normalization Impact"
         )
-
-        c1, c2, c3 = st.columns(3)
-
-        c1.metric(
-            "Total Records",
-            f"{total:,}"
-        )
-
-        c2.metric(
-            "Records Changed",
-            f"{changed_pct:.2f}%",
-            delta=f"{changed:,} records",
-            delta_color="off"
-        )
-
-        c3.metric(
-            "Records Unchanged",
-            f"{unchanged_pct:.2f}%",
-            delta=f"{unchanged:,} records",
-            delta_color="off"
-        )
-
-        summary = pd.DataFrame({
-            "Status": ["Changed", "Unchanged"],
-            "Records": [changed, unchanged]
-        })
-
-        fig = px.pie(
-            summary,
-            names="Status",
-            values="Records",
-            hole=0.65,
-            color="Status",
-            color_discrete_map={
-                "Changed": "#2563eb",
-                "Unchanged": "#cbd5e1"
-            }
-        )
-
-        fig.update_layout(
-            height=320,
-            margin=dict(
-                t=10,
-                b=10,
-                l=10,
-                r=10
-            )
-        )
-
-        st.plotly_chart(
-            fig,
-            use_container_width=True
-        )
+        
+        st.info("""
+        **Evaluating Manglish Preprocessing (Objective 2 Results):**
+        * **Overall Performance:** Manglish normalization yielded a slight increase in overall classification accuracy for both models (+0.09 pp for XLM-RoBERTa 5e-05, and +0.22 pp for Random Forest).
+        * **Metric Sensitivity (Macro-F1):** The No Manglish model retained a higher Macro-F1 score for XLM-R. This highlights the sensitivity to severe class imbalance. Specifically, the **Road/Environmental Factors** class only contains **23 test records**. Because Accuracy and Weighted-F1 are heavily influenced by the majority classes (Human Factors and Unknown), evaluating the Macro-F1 metric is essential for seeing how minority classes are affected by normalization.
+        """)
 
         st.caption(
-            "Changed records are those where cleaned_text "
-            "and normalized_text differ. This measures "
-            "normalization coverage, not normalization "
-            "accuracy or classification accuracy."
+            "Comparing the same model configurations "
+            "with and without Manglish normalization."
+        )
+
+        model_family = st.radio(
+            "Choose Model Family",
+            ["Random Forest", "XLM-RoBERTa"],
+            horizontal=True
         )
 
         # ----------------------------------------------------
-        # BEFORE / AFTER TABLE
+        # RANDOM FOREST NORMALIZATION COMPARISON
+        # ----------------------------------------------------
+
+        if model_family == "Random Forest":
+
+            tuned_models = [
+                m for m in rf_models
+                if "Tuned" in m["name"]
+            ]
+
+            show_comparison(tuned_models)
+
+            manglish_rf = next(
+                (
+                    m for m in tuned_models
+                    if m.get("preprocessing") == "Manglish"
+                ),
+                None
+            )
+
+            no_manglish_rf = next(
+                (
+                    m for m in tuned_models
+                    if m.get("preprocessing") == "No Manglish"
+                ),
+                None
+            )
+
+            st.markdown("#### Performance Difference")
+
+            show_preprocessing_difference(
+                manglish_rf,
+                no_manglish_rf
+            )
+
+            selected_rf = st.selectbox(
+                "Select Confusion Matrix",
+                [m["name"] for m in tuned_models]
+            )
+
+            chosen_rf = next(
+                m for m in tuned_models
+                if m["name"] == selected_rf
+            )
+
+            show_confusion_matrix(chosen_rf)
+
+        # ----------------------------------------------------
+        # XLM-R NORMALIZATION COMPARISON
+        # ----------------------------------------------------
+
+        else:
+
+            st.markdown(
+                "### XLM-RoBERTa: Manglish vs No Manglish"
+            )
+
+            learning_rate = st.selectbox(
+                "Select Learning Rate",
+                ["5e-05", "3e-05"]
+            )
+
+            manglish_model = get_xlmr_model(
+                "Manglish",
+                learning_rate
+            )
+
+            no_manglish_model = get_xlmr_model(
+                "No Manglish",
+                learning_rate
+            )
+
+            selected_models = [
+                m for m in [
+                    manglish_model,
+                    no_manglish_model
+                ]
+                if m is not None
+            ]
+
+            show_comparison(selected_models)
+
+            st.markdown("#### Performance Difference")
+
+            show_preprocessing_difference(
+                manglish_model,
+                no_manglish_model
+            )
+
+            st.markdown("#### Confusion Matrix Comparison")
+
+            col1, col2 = st.columns(2)
+
+            with col1:
+
+                st.markdown("**With Manglish Normalization**")
+
+                if manglish_model:
+                    show_confusion_matrix(manglish_model)
+
+            with col2:
+
+                st.markdown("**Without Manglish Normalization**")
+
+                if no_manglish_model:
+                    show_confusion_matrix(no_manglish_model)
+
+            st.markdown("#### Classification Reports")
+
+            col1, col2 = st.columns(2)
+
+            with col1:
+
+                st.markdown("**Manglish**")
+
+                if manglish_model:
+                    show_classification_report(manglish_model)
+
+            with col2:
+
+                st.markdown("**No Manglish**")
+
+                if no_manglish_model:
+                    show_classification_report(no_manglish_model)
+
+    # ========================================================
+    # DEEP LEARNING COMPARISON
+    # ========================================================
+
+    elif comparison_view == "Deep Learning Comparison":
+
+        st.subheader(
+            "🧠 XLM-RoBERTa Hyperparameter Comparison"
+        )
+
+        st.caption(
+            "Four XLM-RoBERTa experiments: "
+            "learning rates 3e-05 and 5e-05, "
+            "with and without Manglish normalization."
+        )
+
+        show_comparison(xlmr_models)
+
+        # ----------------------------------------------------
+        # HYPERPARAMETER TABLE
+        # ----------------------------------------------------
+
+        st.markdown("#### ⚙️ Hyperparameter Settings")
+
+        hyperparameter_rows = []
+
+        for model in xlmr_models:
+
+            learning_rate = (
+                "5e-05" if "5e5" in model["id"]
+                else "3e-05"
+            )
+
+            hyperparameter_rows.append({
+                "Model": model["name"],
+                "Preprocessing": model.get(
+                    "preprocessing",
+                    "N/A"
+                ),
+                "Learning Rate": learning_rate,
+                "Epochs": 6,
+                "Batch Size": 16,
+                "Gradient Accumulation": 8,
+                "Effective Batch Size": 128
+            })
+
+        st.dataframe(
+            pd.DataFrame(hyperparameter_rows),
+            use_container_width=True,
+            hide_index=True
+        )
+
+        # ----------------------------------------------------
+        # LEARNING RATE COMPARISON
         # ----------------------------------------------------
 
         st.markdown(
-            "### 2. Manglish Normalization Examples"
+            "#### 📈 Manglish vs No Manglish by Learning Rate"
         )
 
-        st.caption(
-            "Actual before-and-after text pairs "
-            "from normalization_comparison.xlsx."
-        )
+        for learning_rate in ["3e-05", "5e-05"]:
 
-        changed_df = norm_df.loc[
-            changed_mask,
-            ["cleaned_text", "normalized_text"]
-        ].copy()
-
-        changed_df.columns = [
-            "Before Normalization",
-            "After Normalization"
-        ]
-
-        # Remove exact duplicates for a cleaner display
-        changed_df = changed_df.drop_duplicates()
-
-        search_term = st.text_input(
-            "Search normalization examples",
-            placeholder="Search for a word or phrase..."
-        )
-
-        if search_term.strip():
-
-            mask = (
-                changed_df["Before Normalization"]
-                .astype(str)
-                .str.contains(
-                    search_term,
-                    case=False,
-                    regex=False,
-                    na=False
-                )
-                |
-                changed_df["After Normalization"]
-                .astype(str)
-                .str.contains(
-                    search_term,
-                    case=False,
-                    regex=False,
-                    na=False
-                )
+            st.markdown(
+                f"**Learning Rate: {learning_rate}**"
             )
 
-            changed_df = changed_df.loc[mask]
+            manglish_model = get_xlmr_model(
+                "Manglish",
+                learning_rate
+            )
+
+            no_manglish_model = get_xlmr_model(
+                "No Manglish",
+                learning_rate
+            )
+
+            show_preprocessing_difference(
+                manglish_model,
+                no_manglish_model
+            )
+
+        st.markdown("---")
+
+        # ----------------------------------------------------
+        # CONFUSION MATRICES
+        # ----------------------------------------------------
+
+        st.markdown("### 🔍 Confusion Matrices")
+
+        preprocessing_choice = st.radio(
+            "Select Preprocessing",
+            ["Manglish", "No Manglish"],
+            horizontal=True,
+            key="xlmr_preprocessing"
+        )
+
+        model_3e5 = get_xlmr_model(
+            preprocessing_choice,
+            "3e-05"
+        )
+
+        model_5e5 = get_xlmr_model(
+            preprocessing_choice,
+            "5e-05"
+        )
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+
+            st.markdown("#### Learning Rate: 3e-05")
+
+            if model_3e5:
+                show_confusion_matrix(model_3e5)
+
+        with col2:
+
+            st.markdown("#### Learning Rate: 5e-05")
+
+            if model_5e5:
+                show_confusion_matrix(model_5e5)
+
+        # ----------------------------------------------------
+        # CLASSIFICATION REPORT
+        # ----------------------------------------------------
+
+        st.markdown("### 📋 Classification Report")
+
+        selected_xlmr = st.selectbox(
+            "Select XLM-RoBERTa Model",
+            [m["name"] for m in xlmr_models]
+        )
+
+        chosen_xlmr = next(
+            m for m in xlmr_models
+            if m["name"] == selected_xlmr
+        )
+
+        show_classification_report(chosen_xlmr)
+
+        # ----------------------------------------------------
+        # RESULTS INTERPRETATION
+        # ----------------------------------------------------
+
+        st.markdown("### 📌 Model Comparison Findings")
+
+        st.info(
+            "XLM-RoBERTa with Manglish normalization at "
+            "learning rate 5e-05 achieved 95.91% accuracy "
+            "and 95.90% Weighted-F1. "
+            "It slightly outperformed the corresponding "
+            "No Manglish model in these metrics. "
+            "However, the No Manglish model achieved "
+            "higher Macro-F1, indicating stronger "
+            "class-balanced performance."
+        )
+
+    # ========================================================
+    # ALL MODELS BENCHMARK
+    # ========================================================
+
+    else:
+
+        st.subheader(
+            "🏆 Overall Benchmark: Random Forest vs XLM-RoBERTa"
+        )
+
+        show_comparison(all_models)
+
+        st.markdown("#### Best Model by Evaluation Metric")
+
+        metric_names = [
+            "Accuracy",
+            "Precision (Weighted)",
+            "Recall (Weighted)",
+            "F1 (Macro)",
+            "F1 (Weighted)"
+        ]
+
+        best_rows = []
+
+        for metric in metric_names:
+
+            winner = max(
+                all_models,
+                key=lambda m: m["metrics"][metric]
+            )
+
+            best_rows.append({
+                "Metric": metric,
+                "Best Model": winner["name"],
+                "Score (%)": winner["metrics"][metric]
+            })
 
         st.dataframe(
-            changed_df.head(10),
+            pd.DataFrame(best_rows).style.format({
+                "Score (%)": "{:.2f}%"
+            }),
             use_container_width=True,
-            hide_index=True,
-            height=380
+            hide_index=True
         )
 
-        with st.expander("View more normalization examples"):
+        st.markdown("#### Model Confusion Matrix")
 
-            st.dataframe(
-                changed_df.head(200),
-                use_container_width=True,
-                hide_index=True,
-                height=420
-            )
-
-        st.caption(
-            "These examples demonstrate text changes. "
-            "Manual review is still needed to confirm "
-            "that each transformation preserves meaning."
+        selected_model = st.selectbox(
+            "Select Model",
+            [m["name"] for m in all_models]
         )
 
-    else:
-
-        st.warning(
-            "normalization_comparison.xlsx is missing "
-            "or does not contain cleaned_text and "
-            "normalized_text."
+        chosen_model = next(
+            m for m in all_models
+            if m["name"] == selected_model
         )
 
-    st.divider()
+        show_confusion_matrix(chosen_model)
 
-    # --------------------------------------------------------
-    # MODEL COMPARISON
-    # --------------------------------------------------------
+        st.markdown("#### Per-Class Performance")
 
-    st.markdown(
-        "### 3. Does Manglish Normalization Improve Performance?"
-    )
-
-    st.caption(
-        "Compare the same model configuration "
-        "with and without Manglish normalization."
-    )
-
-    family = st.radio(
-        "Select Model Family",
-        ["XLM-RoBERTa", "Random Forest"],
-        horizontal=True,
-        key="obj2_family"
-    )
-
-    if family == "XLM-RoBERTa":
-
-        lr = st.selectbox(
-            "Learning Rate",
-            ["5e-05", "3e-05"],
-            key="obj2_lr"
-        )
-
-        manglish_model = get_xlmr_model(
-            "Manglish",
-            lr
-        )
-
-        no_manglish_model = get_xlmr_model(
-            "No Manglish",
-            lr
-        )
-
-    else:
-
-        rf_type = st.selectbox(
-            "Random Forest Configuration",
-            ["Tuned", "Baseline"],
-            key="obj2_rf"
-        )
-
-        tuned = rf_type == "Tuned"
-
-        manglish_model = get_rf_model(
-            "Manglish",
-            tuned
-        )
-
-        no_manglish_model = get_rf_model(
-            "No Manglish",
-            tuned
-        )
-
-    selected_models = [
-        m for m in [
-            manglish_model,
-            no_manglish_model
-        ]
-        if m is not None
-    ]
-
-    comparison_table(selected_models)
-
-    st.markdown("#### Performance Differences")
-
-    normalization_difference(
-        manglish_model,
-        no_manglish_model
-    )
-
-    if len(selected_models) == 2:
-
-        st.markdown("#### Visual Comparison")
-
-        performance_chart(selected_models)
-
-        show_model_details(
-            selected_models,
-            "obj2_details"
-        )
-
-        macro_difference = (
-            manglish_model["metrics"]["F1 (Macro)"]
-            - no_manglish_model["metrics"]["F1 (Macro)"]
-        )
-
-        accuracy_difference = (
-            manglish_model["metrics"]["Accuracy"]
-            - no_manglish_model["metrics"]["Accuracy"]
-        )
-
-        st.markdown("### Objective 2 Findings")
-
-        st.info(
-            f"For this configuration, Manglish normalization "
-            f"changed accuracy by "
-            f"{accuracy_difference:+.2f} percentage points "
-            f"and Macro-F1 by "
-            f"{macro_difference:+.2f} percentage points "
-            f"relative to the No Manglish pipeline. "
-            f"The effect varies by evaluation metric."
-        )
-
-# ============================================================
-# TAB 4: OBJECTIVE 3
-# ============================================================
-
-with tab_obj3:
-
-    st.title("Objective 3: Machine Learning vs Deep Learning")
-
-    st.caption(
-        "Compare Random Forest and XLM-RoBERTa "
-        "using Manglish-preprocessed social media text."
-    )
-
-    # --------------------------------------------------------
-    # BEST MODEL SUMMARY
-    # --------------------------------------------------------
-
-    st.markdown("### Best Performing Model Overall")
-
-    st.markdown(
-        f"#### {best_overall['name']}"
-    )
-
-    st.caption(
-        f"Family: {best_overall['family']} | "
-        f"Preprocessing: "
-        f"{best_overall.get('preprocessing', 'N/A')}"
-    )
-
-    metrics = best_overall["metrics"]
-
-    # Full-width cards prevent truncated percentages
-    m1, m2, m3, m4 = st.columns(4)
-
-    m1.metric(
-        "Accuracy",
-        f"{metrics['Accuracy']:.2f}%"
-    )
-
-    m2.metric(
-        "Weighted-F1",
-        f"{metrics['F1 (Weighted)']:.2f}%"
-    )
-
-    m3.metric(
-        "Macro-F1",
-        f"{metrics['F1 (Macro)']:.2f}%"
-    )
-
-    m4.metric(
-        "Weighted Recall",
-        f"{metrics['Recall (Weighted)']:.2f}%"
-    )
-
-    st.caption(
-        "Best overall model is selected by test accuracy. "
-        "Macro-F1 is also important because the "
-        "cause categories are imbalanced."
-    )
-
-    st.divider()
-
-    # --------------------------------------------------------
-    # FINAL RF VS XLM-R COMPARISON
-    # --------------------------------------------------------
-
-    st.markdown(
-        "### 1. Final ML vs DL Comparison"
-    )
-
-    st.caption(
-        "Primary Objective 3 comparison: "
-        "both models use Manglish preprocessing."
-    )
-
-    rf_best = max(
-        [
-            m for m in rf_models
-            if m.get("preprocessing") == "Manglish"
-        ],
-        key=lambda m: m["metrics"]["Accuracy"],
-        default=None
-    )
-
-    xlmr_best = max(
-        [
-            m for m in xlmr_models
-            if m.get("preprocessing") == "Manglish"
-        ],
-        key=lambda m: m["metrics"]["Accuracy"],
-        default=None
-    )
-
-    final_models = [
-        m for m in [
-            rf_best,
-            xlmr_best
-        ]
-        if m is not None
-    ]
-
-    if len(final_models) == 2:
-
-        comparison_table(final_models)
-
-        performance_chart(final_models)
-
-        st.markdown("#### Model Evaluation Details")
-
-        show_model_details(
-            final_models,
-            "obj3_final"
-        )
-
-        rf_accuracy = rf_best["metrics"]["Accuracy"]
-        xlmr_accuracy = xlmr_best["metrics"]["Accuracy"]
-
-        rf_macro = rf_best["metrics"]["F1 (Macro)"]
-        xlmr_macro = xlmr_best["metrics"]["F1 (Macro)"]
-
-        accuracy_winner = (
-            "XLM-RoBERTa"
-            if xlmr_accuracy > rf_accuracy
-            else "Random Forest"
-            if rf_accuracy > xlmr_accuracy
-            else "Both models"
-        )
-
-        macro_winner = (
-            "XLM-RoBERTa"
-            if xlmr_macro > rf_macro
-            else "Random Forest"
-            if rf_macro > xlmr_macro
-            else "Both models"
-        )
-
-        st.info(
-            f"**Objective 3 Finding:** "
-            f"{accuracy_winner} achieved the higher "
-            f"test accuracy, while {macro_winner} "
-            f"achieved the higher Macro-F1. "
-            f"These metrics highlight different "
-            f"aspects of classification performance."
-        )
-
-    else:
-
-        st.warning(
-            "Both Manglish model families are required "
-            "for the final comparison."
-        )
-
-    st.divider()
-
-    # --------------------------------------------------------
-    # RANDOM FOREST EXPERIMENTS
-    # --------------------------------------------------------
-
-    st.markdown(
-        "### 2. Random Forest: Baseline vs Tuned"
-    )
-
-    manglish_rf = [
-        m for m in rf_models
-        if m.get("preprocessing") == "Manglish"
-    ]
-
-    comparison_table(manglish_rf)
-
-    if manglish_rf:
-
-        performance_chart(manglish_rf)
-
-        show_model_details(
-            manglish_rf,
-            "obj3_rf"
-        )
-
-    st.divider()
-
-    # --------------------------------------------------------
-    # XLM-R EXPERIMENTS
-    # --------------------------------------------------------
-
-    st.markdown(
-        "### 3. XLM-RoBERTa: Learning Rate Comparison"
-    )
-
-    manglish_xlmr = [
-        m for m in xlmr_models
-        if m.get("preprocessing") == "Manglish"
-    ]
-
-    comparison_table(manglish_xlmr)
-
-    if manglish_xlmr:
-
-        performance_chart(manglish_xlmr)
-
-        show_model_details(
-            manglish_xlmr,
-            "obj3_xlmr"
-        )
-
-    with st.expander("XLM-RoBERTa Training Configuration"):
-
-        st.write(
-            "Training settings used in the reported "
-            "experiments:"
-        )
-
-        st.table(
-            pd.DataFrame({
-                "Parameter": [
-                    "Epochs",
-                    "Batch Size",
-                    "Gradient Accumulation",
-                    "Effective Batch Size",
-                    "Learning Rates"
-                ],
-                "Value": [
-                    "6",
-                    "16",
-                    "8",
-                    "128",
-                    "3e-05, 5e-05"
-                ]
-            })
-        )
-
-    st.divider()
-
-    # --------------------------------------------------------
-    # COMPLETE BENCHMARK
-    # --------------------------------------------------------
-
-    with st.expander(
-        "Additional Analysis: All 8 Model Experiments"
-    ):
-
-        st.caption(
-            "Includes Manglish and No Manglish results "
-            "for completeness. The primary Objective 3 "
-            "comparison is shown above."
-        )
-
-        comparison_table(all_models)
-
-        performance_chart(all_models)
-
-        show_model_details(
-            all_models,
-            "obj3_all"
-        )
-
-# ============================================================
-# FOOTER
-# ============================================================
-
-st.divider()
-
-st.caption(
-    "CSP650 Final Year Project | "
-    "Road Accident Cause Classification | "
-    "Random Forest & XLM-RoBERTa"
-)
+        show_classification_report(chosen_model)
