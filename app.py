@@ -137,16 +137,22 @@ def load_feature_data():
 
     return result
 
+@st.cache_data
+def load_normalization_data():
+    path = DATA_DIR / "normalization_comparison.xlsx"
+    if path.exists():
+        return pd.read_excel(path)
+    return None
 
 try:
     df = load_predictions()
     model_data = load_model_data()
-
 except Exception as e:
     st.error(f"Unable to load dashboard data: {e}")
     st.stop()
 
 feature_data = load_feature_data()
+df_norm = load_normalization_data()
 
 labels = model_data["labels"]
 all_models = model_data["models"]
@@ -758,27 +764,57 @@ with tab_features:
 
     st.markdown("#### 🛠️ Preprocessing Impact (Objective 2)")
 
-    col1, col2, col3 = st.columns(3)
+    col1, col2 = st.columns(2)
 
-    col1.metric(
-        "Different Final Tokenized Records",
-        "88.08%",
-        "14,225 of 16,150 rows"
-    )
+    with col1:
+        st.metric(
+            "Records Changed by Normalization",
+            "68.25%",
+            "11,022 of 16,150 records",
+            delta_color="normal"
+        )
+    with col2:
+        st.metric(
+            "Records Unchanged",
+            "31.75%",
+            "5,128 of 16,150 records",
+            delta_color="off"
+        )
 
     st.caption(
-        "Difference between the final tokenized texts "
-        "in both preprocessing pipelines."
+        "Demonstrates the percentage of social media posts that required Manglish "
+        "handling and standardization prior to model training."
     )
     
-    # ADDED: Before and After Manglish Normalization Examples to prove Objective 2
     st.markdown("#### 🔄 Manglish Normalization Examples (Before & After)")
-    example_data = [
-        {"Original Manglish (Social Media)": "keta tu bwk laju gila pastu langgar divider", "Normalized Text": "kereta itu bawa laju gila lepas itu langgar pembahagi jalan", "English Translation": "that car was driving extremely fast then hit the divider"},
-        {"Original Manglish (Social Media)": "jln licin ujan lebat sgt ati2 gais", "Normalized Text": "jalan licin hujan lebat sangat hati hati kawan", "English Translation": "slippery road very heavy rain be careful guys"},
-        {"Original Manglish (Social Media)": "tayar kete pecah kt hiway jem teruk", "Normalized Text": "tayar kereta pecah dekat lebuhraya sesak teruk", "English Translation": "car tire burst at highway bad traffic jam"}
-    ]
-    st.dataframe(pd.DataFrame(example_data), use_container_width=True, hide_index=True)
+    st.caption("Genuine transformations from the dataset demonstrating abbreviation expansion, colloquial Malay normalization, and standardization of accident-related terminology.")
+
+    if df_norm is not None and not df_norm.empty:
+        changed_df = df_norm[df_norm['normalization_changed'] == True]
+        display_df = changed_df[['cleaned_text', 'normalized_text']].rename(columns={
+            'cleaned_text': 'Before Normalization (Manglish)',
+            'normalized_text': 'After Normalization (Standardized)'
+        })
+        
+        st.dataframe(display_df.head(8), use_container_width=True, hide_index=True)
+        
+        with st.expander("View More Examples"):
+            st.dataframe(display_df.iloc[8:108], use_container_width=True, hide_index=True)
+            
+    else:
+        # Verified fallback examples
+        example_data = [
+            {"Before Normalization (Manglish)": "takdan", "After Normalization (Standardized)": "tidak sempat"},
+            {"Before Normalization (Manglish)": "apsal", "After Normalization (Standardized)": "kenapa"},
+            {"Before Normalization (Manglish)": "moto yg msuk simpang", "After Normalization (Standardized)": "motosikal yang masuk simpang"},
+            {"Before Normalization (Manglish)": "terkjut", "After Normalization (Standardized)": "terkejut"},
+            {"Before Normalization (Manglish)": "sebb tu nk niaga", "After Normalization (Standardized)": "sebab tu hendak niaga"},
+            {"Before Normalization (Manglish)": "sini mmg bahaya", "After Normalization (Standardized)": "sini memang bahaya"},
+            {"Before Normalization (Manglish)": "bawak kereta langgar", "After Normalization (Standardized)": "bawa kereta melanggar"},
+            {"Before Normalization (Manglish)": "jln", "After Normalization (Standardized)": "jalan"}
+        ]
+        st.dataframe(pd.DataFrame(example_data), use_container_width=True, hide_index=True)
+        st.info("💡 Place 'normalization_comparison.xlsx' in your data folder to load the full interactive table.")
 
     st.markdown("---")
 
@@ -804,7 +840,6 @@ with tab_features:
         "### 🔠 Extracted Textual Features (Manglish Content)"
     )
     
-    # ADDED: Context explaining how the extracted features tie to specific accident causes to strengthen Objective 1
     st.info("""
     **🧠 Linking Terms to Accident Causes (Objective 1):**
     * **Human Factors:** High-frequency terms indicate behavioral actions, such as *mabuk* (drunk), *laju* (fast), and *langgar lampu merah* (running red lights).
@@ -957,7 +992,6 @@ with tab_models:
             "🛠️ Manglish Normalization Impact"
         )
         
-        # ADDED: Explicitly addressing evaluator's comments on Objective 2
         st.info("""
         **Evaluating Manglish Preprocessing (Objective 2 Results):**
         * **Overall Performance:** Manglish normalization yielded a slight increase in overall classification accuracy for both models (+0.09 pp for XLM-RoBERTa 5e-05, and +0.22 pp for Random Forest).
