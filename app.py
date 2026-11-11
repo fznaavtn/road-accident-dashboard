@@ -419,7 +419,7 @@ with tab_home:
     # RANDOM SAMPLE POSTS (With Fading Edges)
     # --------------------------------------------------------
     st.markdown("<br><hr style='border-color: #e2e8f0;'><br>", unsafe_allow_html=True)
-    st.markdown("### 📝 Confirmed Accident Feed")
+    st.markdown(" 📝 Confirmed Accident Feed")
     st.caption("A scrolling selection of road accident posts. Hover over the cards to pause.")
 
     confirmed_df = filtered_df[filtered_df["cause_category"] != "Unknown"]
@@ -495,7 +495,7 @@ with tab_features:
     st.title("Dataset & Textual Features")
     st.markdown("<br>", unsafe_allow_html=True)
 
-    st.markdown("#### 🛠️ Preprocessing Impact")
+    st.markdown(" 🛠️ Preprocessing Impact")
     col1, col2 = st.columns(2)
     with col1:
         st.metric("Records Changed by Normalization", "68.25%", "11,022 of 16,150 records", delta_color="normal")
@@ -504,7 +504,7 @@ with tab_features:
     st.caption("Demonstrates the percentage of social media posts that required Manglish handling and standardization prior to model training.")
     
     st.markdown("<br>", unsafe_allow_html=True)
-    st.markdown("#### 🔄 Manglish Normalization Examples (Before & After)")
+    st.markdown(" 🔄 Manglish Normalization Examples (Before & After)")
     st.caption("Genuine transformations from the dataset demonstrating abbreviation expansion, colloquial Malay normalization, and standardization of accident-related terminology.")
 
     if df_norm is not None and not df_norm.empty:
@@ -535,7 +535,7 @@ with tab_features:
 
     st.markdown("<hr style='border-color: #e2e8f0; margin: 30px 0;'>", unsafe_allow_html=True)
 
-    st.markdown("### 📊 Dataset Distribution Overview")
+    st.markdown(" 📊 Dataset Distribution Overview")
     col1, col2 = st.columns(2)
     with col1:
         show_feature_table(feature_data["platform_counts"], "📱 Class Counts by Platform")
@@ -576,7 +576,7 @@ with tab_models:
             m3.metric("Macro-F1", f"{best_overall['metrics']['F1 (Macro)']:.2f}%")
             m4.metric("Recall", f"{best_overall['metrics']['Recall (Weighted)']:.2f}%")
         with col2:
-            st.markdown("#### Per-Class Breakdown")
+            st.markdown(" Per-Class Breakdown")
             show_classification_report(best_overall)
 
     st.caption(
@@ -608,7 +608,7 @@ with tab_models:
         st.subheader("🌲 Random Forest: Baseline and Tuned Models")
         show_comparison(rf_models)
         
-        st.markdown("<br>#### 🔍 Detailed Analysis", unsafe_allow_html=True)
+        st.markdown("<br> 🔍 Detailed Analysis", unsafe_allow_html=True)
         selected_rf = st.selectbox("Select Random Forest Model for Matrix & Report", [m["name"] for m in rf_models])
         chosen_rf = next(m for m in rf_models if m["name"] == selected_rf)
         
@@ -642,7 +642,7 @@ with tab_models:
             show_comparison(tuned_models)
             manglish_rf = next((m for m in tuned_models if m.get("preprocessing") == "Manglish"), None)
             no_manglish_rf = next((m for m in tuned_models if m.get("preprocessing") == "No Manglish"), None)
-            st.markdown("#### Performance Difference")
+            st.markdown(" Performance Difference")
             show_preprocessing_difference(manglish_rf, no_manglish_rf)
             selected_rf = st.selectbox("Select Confusion Matrix", [m["name"] for m in tuned_models])
             chosen_rf = next(m for m in tuned_models if m["name"] == selected_rf)
@@ -653,9 +653,9 @@ with tab_models:
             no_manglish_model = get_xlmr_model("No Manglish", learning_rate)
             selected_models = [m for m in [manglish_model, no_manglish_model] if m is not None]
             show_comparison(selected_models)
-            st.markdown("#### Performance Difference")
+            st.markdown(" Performance Difference")
             show_preprocessing_difference(manglish_model, no_manglish_model)
-            st.markdown("#### Confusion Matrix Comparison")
+            st.markdown(" Confusion Matrix Comparison")
             col1, col2 = st.columns(2)
             with col1:
                 st.markdown("**With Manglish Normalization**")
@@ -705,7 +705,7 @@ with tab_models:
         st.subheader("🏆 Overall Benchmark: Random Forest vs XLM-RoBERTa")
         show_comparison(all_models)
         
-        st.markdown("<br>#### 🥇 Best Model by Evaluation Metric", unsafe_allow_html=True)
+        st.markdown("<br> 🥇 Best Model by Evaluation Metric", unsafe_allow_html=True)
         metric_names = ["Accuracy", "Precision (Weighted)", "Recall (Weighted)", "F1 (Macro)", "F1 (Weighted)"]
         best_rows = []
         for metric in metric_names:
@@ -715,7 +715,7 @@ with tab_models:
         with st.container(border=True):
             st.dataframe(pd.DataFrame(best_rows).style.format({"Score (%)": "{:.2f}%"}), use_container_width=True, hide_index=True)
 
-        st.markdown("<br>#### 🔍 Deep Dive: Any Model", unsafe_allow_html=True)
+        st.markdown("<br> 🔍 Deep Dive: Any Model", unsafe_allow_html=True)
         selected_model = st.selectbox("Select Model to Inspect", [m["name"] for m in all_models])
         chosen_model = next(m for m in all_models if m["name"] == selected_model)
         
