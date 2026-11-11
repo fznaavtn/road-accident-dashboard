@@ -69,14 +69,17 @@ h1, h2, h3, h4, h5 {
     box-shadow: 0 4px 12px rgba(0,0,0,0.05);
 }
 
-/* Fix truncated metric labels so they wrap completely */
-[data-testid="stMetricLabel"], [data-testid="stMetricLabel"] > div {
+/* 🚀 FIX FOR TRUNCATED METRIC LABELS */
+[data-testid="stMetricLabel"], 
+[data-testid="stMetricLabel"] > div, 
+[data-testid="stMetricLabel"] p {
     font-weight: 600 !important;
     color: #64748b !important;
     font-size: 0.9rem !important;
     text-transform: uppercase;
     letter-spacing: 0.05em;
-    white-space: normal !important;
+    white-space: normal !important; /* Forces text to wrap */
+    word-wrap: break-word !important;
     overflow: visible !important;
     text-overflow: clip !important;
 }
@@ -88,7 +91,6 @@ h1, h2, h3, h4, h5 {
     padding-top: 8px;
 }
 
-/* Force Streamlit to stop hiding overflowing text in metric values */
 [data-testid="stMetricValue"] > div {
     overflow: visible !important;
     text-overflow: clip !important;
@@ -271,9 +273,10 @@ def show_confusion_matrix(model):
         accuracy = (correct / total) * 100 if total > 0 else 0
         st.markdown("<hr style='margin:0; padding:0; border-color:#e2e8f0;'>", unsafe_allow_html=True)
         st.markdown("<br>", unsafe_allow_html=True)
+        
         c1, c2, c3 = st.columns(3)
-        c1.metric("Total Test Samples", f"{total:,}")
-        c2.metric("Correct (Diagonal)", f"{correct:,}", f"{accuracy:.1f}% Match")
+        c1.metric("Total Samples", f"{total:,}")
+        c2.metric("Correct Matches", f"{correct:,}", f"{accuracy:.1f}% Match")
         c3.metric("Misclassified", f"{total - correct:,}", f"-{(100-accuracy):.1f}% Error", delta_color="inverse")
 
 def show_classification_report(model):
