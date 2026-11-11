@@ -255,75 +255,29 @@ def show_comparison(models):
 
 def show_confusion_matrix(model):
     cm = np.array(model["confusion_matrix"])
-    
-    # Clean professional colorscale
     fig = px.imshow(
-        cm, x=labels, y=labels, text_auto=".0f", color_continuous_scale="Blues", aspect="auto"
+        cm, x=labels, y=labels, text_auto=".0f", color_continuous_scale="Teal", aspect="auto"
     )
-    
-    # Adding discrete cell spacing
-    fig.update_traces(
-        textfont=dict(family="Plus Jakarta Sans", size=15, color="#0f172a", weight="bold"), 
-        hovertemplate="<b>Actual:</b> %{y}<br><b>Predicted:</b> %{x}<br><b>Count:</b> %{z}<extra></extra>",
-        xgap=2, ygap=2
-    )
-    
+    fig.update_traces(textfont=dict(family="Plus Jakarta Sans", size=14), hovertemplate="<b>Actual:</b> %{y}<br><b>Predicted:</b> %{x}<br><b>Count:</b> %{z}<extra></extra>")
     fig.update_layout(
-        title=dict(
-            text=f"<b>Multi-Class Confusion Matrix:</b> {model['name']}", 
-            font=dict(family="Plus Jakarta Sans", size=16, color="#0f172a"), 
-            x=0.01, y=0.98
-        ),
-        height=480, 
-        # Extra margins added on the right and bottom specifically to hold our infographic annotations
-        margin=dict(t=80, l=20, r=180, b=120), 
-        coloraxis_showscale=False,
-        xaxis=dict(
-            title="<b>Predicted Category</b>", 
-            title_font=dict(size=14, color="#334155"),
-            tickfont=dict(size=12, color="#475569"),
-            side="top" # Moved to top to match infographic layout
-        ),
-        yaxis=dict(
-            title="<b>Actual Category</b>", 
-            title_font=dict(size=14, color="#334155"),
-            tickfont=dict(size=12, color="#475569")
-        ),
-        plot_bgcolor="rgba(0,0,0,0)", 
-        paper_bgcolor="rgba(0,0,0,0)"
+        title=dict(text=f"<b>Confusion Matrix:</b> {model['name']}", font=dict(family="Plus Jakarta Sans", size=16, color="#0f172a"), x=0.01, y=0.97),
+        height=400, margin=dict(t=70, l=10, r=10, b=10), coloraxis_showscale=False,
+        xaxis=dict(tickangle=35, title="<b>Predicted Cause</b>", title_font=dict(size=14)),
+        yaxis=dict(title="<b>Actual Cause</b>", title_font=dict(size=14)),
+        plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)"
     )
     
-    # --- INFOGRAPHIC ANNOTATIONS ---
-    
-    # Right-side guide (Recall)
-    fig.add_annotation(
-        x=1.02, y=0.5, xref="paper", yref="paper", xanchor="left", yanchor="middle",
-        text="<b>Reading across a row ➔</b><br><br><span style='font-size:12px; color:#64748b;'>Shows how actual<br>cases were distributed.<br><br><b>Diagonal:</b> Correct<br><b>Off-diagonal:</b> Missed (FN)<br><br>Used to calculate<br><b>Recall</b>.</span>",
-        showarrow=False, align="left"
-    )
-    
-    # Bottom guide (Precision)
-    fig.add_annotation(
-        x=0.5, y=-0.20, xref="paper", yref="paper", xanchor="center", yanchor="top",
-        text="<b>Reading down a column ⬇</b><br><span style='font-size:12px; color:#64748b;'>Shows where predictions came from. Diagonal: Correct. Off-diagonal: False Alarms (FP). Used to calculate <b>Precision</b>.</span>",
-        showarrow=False, align="center"
-    )
-
     with st.container(border=True):
         st.plotly_chart(fig, use_container_width=True)
-        
-        correct = int(np.trace(cm))
-        total = int(cm.sum())
+        correct, total = int(np.trace(cm)), int(cm.sum())
         accuracy = (correct / total) * 100 if total > 0 else 0
-        
         st.markdown("<hr style='margin:0; padding:0; border-color:#e2e8f0;'>", unsafe_allow_html=True)
         st.markdown("<br>", unsafe_allow_html=True)
         
         c1, c2, c3 = st.columns(3)
         c1.metric("Total Samples", f"{total:,}")
-        c2.metric("Correct (Diagonal)", f"{correct:,}", f"{accuracy:.1f}% Match")
+        c2.metric("Correct Matches", f"{correct:,}", f"{accuracy:.1f}% Match")
         c3.metric("Misclassified", f"{total - correct:,}", f"-{(100-accuracy):.1f}% Error", delta_color="inverse")
-
 
 def show_classification_report(model):
     rows = [{"Cause Category": label, "Precision": model["report"][label]["precision"], "Recall": model["report"][label]["recall"], "F1-Score": model["report"][label]["f1"], "Support": model["report"][label]["support"]} for label in labels]
@@ -603,7 +557,7 @@ with tab_models:
         st.markdown("<br>#### 🔍 Detailed Analysis", unsafe_allow_html=True)
         selected_rf = st.selectbox("Select Random Forest Model for Matrix & Report", [m["name"] for m in rf_models])
         chosen_rf = next(m for m in rf_models if m["name"] == selected_rf)
-        col1, col2 = st.columns([1.2, 1])
+        col1, col2 = st.columns([1, 1])
         with col1:
             show_confusion_matrix(chosen_rf)
         with col2:
@@ -637,7 +591,7 @@ with tab_models:
             st.markdown("<br>#### 🔍 Detailed Analysis", unsafe_allow_html=True)
             selected_rf = st.selectbox("Select Model Matrix", [m["name"] for m in tuned_models])
             chosen_rf = next(m for m in tuned_models if m["name"] == selected_rf)
-            col1, col2 = st.columns([1.2, 1])
+            col1, col2 = st.columns(2)
             with col1:
                 show_confusion_matrix(chosen_rf)
             with col2:
@@ -653,12 +607,11 @@ with tab_models:
             st.markdown("#### 📈 Performance Difference")
             show_preprocessing_difference(manglish_model, no_manglish_model)
             st.markdown("<br>#### 🔍 Confusion Matrix Comparison", unsafe_allow_html=True)
-            
-            # Since we added wide annotations, putting these side-by-side will squish them. 
-            # Stacking them vertically for better readability on XLM-R comparison:
-            if manglish_model: show_confusion_matrix(manglish_model)
-            if no_manglish_model: show_confusion_matrix(no_manglish_model)
-                
+            col1, col2 = st.columns(2)
+            with col1:
+                if manglish_model: show_confusion_matrix(manglish_model)
+            with col2:
+                if no_manglish_model: show_confusion_matrix(no_manglish_model)
             st.markdown("<br>#### 📊 Classification Reports", unsafe_allow_html=True)
             col1, col2 = st.columns(2)
             with col1:
@@ -680,10 +633,11 @@ with tab_models:
         preprocessing_choice = st.radio("Select Preprocessing Variant", ["Manglish", "No Manglish"], horizontal=True, key="xlmr_preprocessing")
         model_3e5 = get_xlmr_model(preprocessing_choice, "3e-05")
         model_5e5 = get_xlmr_model(preprocessing_choice, "5e-05")
-        
-        # Stack vertically to give the annotations room to breathe
-        if model_3e5: show_confusion_matrix(model_3e5)
-        if model_5e5: show_confusion_matrix(model_5e5)
+        col1, col2 = st.columns(2)
+        with col1:
+            if model_3e5: show_confusion_matrix(model_3e5)
+        with col2:
+            if model_5e5: show_confusion_matrix(model_5e5)
 
     else:
         st.subheader("🏆 Overall Benchmark: Random Forest vs XLM-RoBERTa")
@@ -699,7 +653,6 @@ with tab_models:
         st.markdown("<br>#### 🔍 Deep Dive: Any Model", unsafe_allow_html=True)
         selected_model = st.selectbox("Select Model to Inspect", [m["name"] for m in all_models])
         chosen_model = next(m for m in all_models if m["name"] == selected_model)
-        
         col1, col2 = st.columns([1.2, 1])
         with col1:
             show_confusion_matrix(chosen_model)
