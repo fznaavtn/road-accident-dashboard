@@ -493,10 +493,9 @@ with tab_home:
 
 with tab_features:
     st.title("Dataset & Textual Features")
-    st.caption("Objectives 1 and 2: Text preprocessing, feature extraction and dataset analysis.")
     st.markdown("<br>", unsafe_allow_html=True)
 
-    st.markdown("#### 🛠️ Preprocessing Impact (Objective 2)")
+    st.markdown("#### 🛠️ Preprocessing Impact")
     col1, col2 = st.columns(2)
     with col1:
         st.metric("Records Changed by Normalization", "68.25%", "11,022 of 16,150 records", delta_color="normal")
@@ -544,14 +543,6 @@ with tab_features:
         show_feature_table(feature_data["class_counts"], "🏷️ Overall Class Counts")
 
     st.markdown("<hr style='border-color: #e2e8f0; margin: 30px 0;'>", unsafe_allow_html=True)
-
-    st.markdown("### 🔠 Extracted Textual Features (Manglish Content)")
-    st.info("""
-    **🧠 Linking Terms to Accident Causes (Objective 1):**
-    * **Human Factors:** High-frequency terms indicate behavioral actions, such as *mabuk* (drunk), *laju* (fast), and *langgar lampu merah* (running red lights).
-    * **Vehicle Factors:** Extraction successfully surfaced mechanical issues like *brek* (brakes) and *tayar pecah* (burst tires).
-    * **Road/Environmental Factors:** Terminology effectively captures external hazards, including *hujan lebat* (heavy rain), *licin* (slippery), and *jalan berlubang* (potholes).
-    """)
 
     col1, col2 = st.columns(2)
     with col1:
@@ -639,7 +630,7 @@ with tab_models:
     elif comparison_view == "Manglish vs No Manglish":
         st.subheader("🛠️ Manglish Normalization Impact")
         st.info("""
-        **Evaluating Manglish Preprocessing (Objective 2 Results):**
+        **Evaluating Manglish Preprocessing:**
         * **Overall Performance:** Manglish normalization yielded a slight increase in overall classification accuracy for both models (+0.09 pp for XLM-RoBERTa 5e-05, and +0.22 pp for Random Forest).
         * **Metric Sensitivity (Macro-F1):** The No Manglish model retained a higher Macro-F1 score for XLM-R. This highlights the sensitivity to severe class imbalance. Specifically, the **Road/Environmental Factors** class only contains **23 test records**. Because Accuracy and Weighted-F1 are heavily influenced by the majority classes, evaluating the Macro-F1 metric is essential for seeing how minority classes are affected by normalization.
         """)
@@ -694,7 +685,7 @@ with tab_models:
         with st.container(border=True):
             st.dataframe(pd.DataFrame(hyperparameter_rows), use_container_width=True, hide_index=True)
 
-        st.markdown("<br>#### 🔍 Detailed Confusion Matrices", unsafe_allow_html=True)
+        st.markdown("<br> 🔍 Detailed Confusion Matrices", unsafe_allow_html=True)
         preprocessing_choice = st.radio("Select Preprocessing Variant", ["Manglish", "No Manglish"], horizontal=True, key="xlmr_preprocessing")
         model_3e5 = get_xlmr_model(preprocessing_choice, "3e-05")
         model_5e5 = get_xlmr_model(preprocessing_choice, "5e-05")
