@@ -370,7 +370,7 @@ filtered_df = df[df["platform"].isin(selected_platforms) & df["cause_category"].
 # MAIN TABS
 # ============================================================
 
-tab_home, tab_features, tab_models = st.tabs(["🏠 Live Feed & Overview", "🔍 Textual Features & Data", "📊 Model Performance"])
+tab_home, tab_features, tab_models = st.tabs(["🏠 Home", "🔍 Textual Features & Data", "📊 Model Performance"])
 
 # ============================================================
 # TAB 1: HOME
