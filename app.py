@@ -254,30 +254,105 @@ def show_comparison(models):
     st.plotly_chart(fig, use_container_width=True)
 
 def show_confusion_matrix(model):
-    cm = np.array(model["confusion_matrix"])
-    fig = px.imshow(
-        cm, x=labels, y=labels, text_auto=".0f", color_continuous_scale="Teal", aspect="auto"
+    """Four-class matrix with row recall, column precision and summary metrics."""
+    cm = np.asarray(model["confusion_matrix"], dtype=int)
+    n = len(labels)
+    if cm.shape != (n, n):
+        st.error("Confusion matrix dimensions do not match the configured labels.")
+        return
+
+    row_totals = cm.sum(axis=1)
+    col_totals = cm.sum(axis=0)
+    correct = int(np.trace(cm))
+    total = int(cm.sum())
+    wrong = total - correct
+    accuracy = 100 * correct / total if total else 0.0
+    precision = np.divide(np.diag(cm), col_totals, out=np.zeros(n, dtype=float), where=col_totals != 0)
+    recall = np.divide(np.diag(cm), row_totals, out=np.zeros(n, dtype=float), where=row_totals != 0)
+    f1 = np.divide(2 * precision * recall, precision + recall,
+                   out=np.zeros(n, dtype=float), where=(precision + recall) != 0)
+    macro_f1 = 100 * float(f1.mean())
+    weighted_f1 = 100 * float(np.average(f1, weights=row_totals)) if total else 0.0
+
+    # Use a short display label only inside the matrix to fit narrow dashboard columns.
+    short_labels = {
+        "Human Factors": "Human",
+        "Road/Environmental Factors": "Road / Environment",
+        "Unknown": "Unknown",
+        "Vehicle Factors": "Vehicle",
+    }
+    names = [html.escape(short_labels.get(str(label), str(label))) for label in labels]
+    headings = "".join(f'<th class="cm-head">{name}</th>' for name in names)
+    rows = []
+    for i, name in enumerate(names):
+        cells = "".join(
+            f'<td class="cm-cell {"cm-correct" if i == j else "cm-error"}" '
+            f'title="Actual: {html.escape(str(labels[i]))} | Predicted: {html.escape(str(labels[j]))}">'
+            f'<strong>{cm[i, j]:,}</strong></td>'
+            for j in range(n)
+        )
+        rows.append(
+            f'<tr><th class="cm-rowhead">{name}</th>{cells}'
+            f'<td class="cm-stat"><strong>{recall[i] * 100:.1f}%</strong>'
+            f'<small>{cm[i, i]:,} / {row_totals[i]:,} actual</small></td></tr>'
+        )
+    precision_cells = "".join(
+        f'<td class="cm-stat"><strong>{precision[j] * 100:.1f}%</strong>'
+        f'<small>{cm[j, j]:,} / {col_totals[j]:,} predicted</small></td>'
+        for j in range(n)
     )
-    fig.update_traces(textfont=dict(family="Plus Jakarta Sans", size=14), hovertemplate="<b>Actual:</b> %{y}<br><b>Predicted:</b> %{x}<br><b>Count:</b> %{z}<extra></extra>")
-    fig.update_layout(
-        title=dict(text=f"<b>Confusion Matrix:</b> {model['name']}", font=dict(family="Plus Jakarta Sans", size=16, color="#0f172a"), x=0.01, y=0.97),
-        height=400, margin=dict(t=70, l=10, r=10, b=10), coloraxis_showscale=False,
-        xaxis=dict(tickangle=35, title="<b>Predicted Cause</b>", title_font=dict(size=14)),
-        yaxis=dict(title="<b>Actual Cause</b>", title_font=dict(size=14)),
-        plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)"
-    )
-    
+    matrix_html = f"""
+    <html><head><style>
+      * {{box-sizing:border-box}}
+      body {{margin:0;font-family:'Plus Jakarta Sans',Arial,sans-serif;color:#0f172a;background:white}}
+      .cm-wrap {{width:100%;overflow-x:auto;padding:4px 2px 12px}}
+      .cm-title {{font-weight:800;font-size:16px;margin:4px 0 6px}}
+      .cm-subtitle {{font-size:12px;color:#64748b;margin-bottom:14px}}
+      table {{width:100%;border-collapse:separate;border-spacing:3px;table-layout:fixed;min-width:490px}}
+      th,td {{text-align:center;overflow-wrap:anywhere}}
+      .cm-head {{font-size:11px;color:#475569;font-weight:700;padding:8px 2px}}
+      .cm-rowhead {{font-size:11px;color:#475569;text-align:left;width:90px;padding:6px}}
+      .cm-cell {{height:72px;border-radius:7px;border:1px solid #dbeafe}}
+      .cm-cell strong {{font-size:20px}}
+      .cm-correct {{background:#dbeafe;color:#1e40af}}
+      .cm-error {{background:#f1f5f9;color:#475569}}
+      .cm-stat {{background:#f8fafc;border-radius:7px;padding:7px 3px;color:#0f766e}}
+      .cm-stat strong {{font-size:13px;display:block}}
+      .cm-stat small {{font-size:10px;color:#64748b;display:block;margin-top:5px}}
+      .cm-axis {{font-size:12px;font-weight:700;text-align:center;color:#475569}}
+      .cm-legend {{font-size:11px;color:#64748b;margin-top:10px}}
+      .dot {{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}}
+      .cm-summary {{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}}
+      .cm-card {{border:1px solid #e2e8f0;border-radius:9px;padding:10px 6px;text-align:center}}
+      .cm-card small {{font-size:10px;color:#64748b;display:block}}
+      .cm-card strong {{font-size:16px;display:block;margin-top:5px}}
+    </style></head><body>
+      <div class="cm-wrap">
+        <div class="cm-title">{html.escape(str(model['name']))}</div>
+        <div class="cm-subtitle">Actual classes in rows · Predicted classes in columns</div>
+        <div class="cm-axis">Predicted cause →</div>
+        <table aria-label="Confusion matrix with per-class recall and precision">
+          <thead><tr><th class="cm-rowhead">Actual ↓</th>{headings}<th class="cm-head">Recall →</th></tr></thead>
+          <tbody>{''.join(rows)}
+            <tr><th class="cm-rowhead">Precision ↓</th>{precision_cells}<td></td></tr>
+          </tbody>
+        </table>
+        <div class="cm-legend"><span class="dot" style="background:#dbeafe"></span>Correct (diagonal)
+          &nbsp;&nbsp;<span class="dot" style="background:#f1f5f9;border:1px solid #cbd5e1"></span>Misclassified (off-diagonal)</div>
+        <div class="cm-summary">
+          <div class="cm-card"><small>Accuracy</small><strong>{accuracy:.1f}%</strong></div>
+          <div class="cm-card"><small>Macro-F1</small><strong>{macro_f1:.1f}%</strong></div>
+          <div class="cm-card"><small>Weighted-F1</small><strong>{weighted_f1:.1f}%</strong></div>
+          <div class="cm-card"><small>Total samples</small><strong>{total:,}</strong></div>
+          <div class="cm-card"><small>Correct predictions</small><strong>{correct:,}</strong></div>
+          <div class="cm-card"><small>Misclassified</small><strong>{wrong:,}</strong></div>
+        </div>
+      </div>
+    </body></html>"""
     with st.container(border=True):
-        st.plotly_chart(fig, use_container_width=True)
-        correct, total = int(np.trace(cm)), int(cm.sum())
-        accuracy = (correct / total) * 100 if total > 0 else 0
-        st.markdown("<hr style='margin:0; padding:0; border-color:#e2e8f0;'>", unsafe_allow_html=True)
-        st.markdown("<br>", unsafe_allow_html=True)
-        
-        c1, c2, c3 = st.columns(3)
-        c1.metric("Total Samples", f"{total:,}")
-        c2.metric("Correct Matches", f"{correct:,}", f"{accuracy:.1f}% Match")
-        c3.metric("Misclassified", f"{total - correct:,}", f"-{(100-accuracy):.1f}% Error", delta_color="inverse")
+        components.html(matrix_html, height=665, scrolling=True)
+        st.caption("Recall reads across each actual-class row; precision reads down each predicted-class column. "
+                   "Macro-F1 treats all classes equally, while Weighted-F1 accounts for class support.")
 
 def show_classification_report(model):
     rows = [{"Cause Category": label, "Precision": model["report"][label]["precision"], "Recall": model["report"][label]["recall"], "F1-Score": model["report"][label]["f1"], "Support": model["report"][label]["support"]} for label in labels]
