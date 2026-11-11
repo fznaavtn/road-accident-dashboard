@@ -68,13 +68,19 @@ h1, h2, h3, h4, h5 {
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(0,0,0,0.05);
 }
-[data-testid="stMetricLabel"] {
+
+/* Fix truncated metric labels so they wrap completely */
+[data-testid="stMetricLabel"], [data-testid="stMetricLabel"] > div {
     font-weight: 600 !important;
     color: #64748b !important;
     font-size: 0.9rem !important;
     text-transform: uppercase;
     letter-spacing: 0.05em;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
 }
+
 [data-testid="stMetricValue"] {
     font-weight: 800 !important;
     color: #0f172a !important;
@@ -82,7 +88,7 @@ h1, h2, h3, h4, h5 {
     padding-top: 8px;
 }
 
-/* Force Streamlit to stop hiding overflowing text in metrics */
+/* Force Streamlit to stop hiding overflowing text in metric values */
 [data-testid="stMetricValue"] > div {
     overflow: visible !important;
     text-overflow: clip !important;
@@ -191,30 +197,18 @@ def show_comparison(models):
         st.warning("No model results available.")
         return
 
-    # Automatically sort models to alternate: Manglish -> No Manglish pairs
     def sort_key(m):
         name = m.get("name", "")
         family = m.get("family", "")
         prep = m.get("preprocessing", "")
-        
-        # Infer preprocessing from name if missing
         if not prep:
-            if "No Manglish" in name:
-                prep = "No Manglish"
-            elif "Manglish" in name:
-                prep = "Manglish"
-            else:
-                prep = "Z_Other"
-                
-        # Strip out the preprocessing tags to find the base model name
+            if "No Manglish" in name: prep = "No Manglish"
+            elif "Manglish" in name: prep = "Manglish"
+            else: prep = "Z_Other"
         base_name = name.replace("No Manglish", "").replace("Manglish", "").replace("—", "").replace("-", "").strip(" ()")
-        
-        # Sorting alphabetically by "Manglish" vs "No Manglish" naturally puts Manglish first!
         return (family, base_name, prep)
 
     sorted_models = sorted(models, key=sort_key)
-
-    # 1. Structure data for the MultiIndex Grouped Table
     multi_data = {}
     display_metrics = ["Accuracy", "Precision", "Recall", "Macro-F1", "Weighted-F1"]
     
@@ -222,131 +216,61 @@ def show_comparison(models):
         family = model.get("family", "Model")
         name = model["name"]
         metrics = model["metrics"]
-        
         multi_data[(family, name)] = [
-            metrics.get("Accuracy", 0),
-            metrics.get("Precision (Weighted)", 0),
-            metrics.get("Recall (Weighted)", 0),
-            metrics.get("F1 (Macro)", 0),
-            metrics.get("F1 (Weighted)", 0)
+            metrics.get("Accuracy", 0), metrics.get("Precision (Weighted)", 0),
+            metrics.get("Recall (Weighted)", 0), metrics.get("F1 (Macro)", 0), metrics.get("F1 (Weighted)", 0)
         ]
 
     comparison_df = pd.DataFrame(multi_data, index=display_metrics)
     comparison_df.index.name = "Evaluation Metric"
 
     st.markdown("#### 🔢 Performance Metrics Comparison")
-    
-    # Format and apply row-wise heatmap (axis=1 highlights the best model per metric)
-    styled = (
-        comparison_df.style
-        .format("{:.2f}%")
-        .background_gradient(cmap="Blues", axis=1)
-    )
+    styled = comparison_df.style.format("{:.2f}%").background_gradient(cmap="Blues", axis=1)
     st.dataframe(styled, use_container_width=True)
 
-    # 2. Reconstruct flat data for the Plotly Bar Chart
     flat_rows = []
     for model in sorted_models:
         metrics = model["metrics"]
         flat_rows.append({
-            "Model": model["name"],
-            "Accuracy": metrics.get("Accuracy", 0),
-            "Precision": metrics.get("Precision (Weighted)", 0),
-            "Recall": metrics.get("Recall (Weighted)", 0),
-            "Macro-F1": metrics.get("F1 (Macro)", 0),
-            "Weighted-F1": metrics.get("F1 (Weighted)", 0)
+            "Model": model["name"], "Accuracy": metrics.get("Accuracy", 0),
+            "Precision": metrics.get("Precision (Weighted)", 0), "Recall": metrics.get("Recall (Weighted)", 0),
+            "Macro-F1": metrics.get("F1 (Macro)", 0), "Weighted-F1": metrics.get("F1 (Weighted)", 0)
         })
         
     flat_df = pd.DataFrame(flat_rows)
-
     st.markdown("#### 📊 Performance Comparison Chart")
-    melted = flat_df.melt(
-        id_vars=["Model"],
-        value_vars=display_metrics,
-        var_name="Metric",
-        value_name="Score"
-    )
+    melted = flat_df.melt(id_vars=["Model"], value_vars=display_metrics, var_name="Metric", value_name="Score")
 
-    # We enforce the sorted model order in the chart using category_orders
     fig = px.bar(
-        melted,
-        x="Model",
-        y="Score",
-        color="Metric",
-        barmode="group",
-        text="Score",
-        template="plotly_white",
-        color_discrete_sequence=px.colors.qualitative.Prism,
+        melted, x="Model", y="Score", color="Metric", barmode="group", text="Score",
+        template="plotly_white", color_discrete_sequence=px.colors.qualitative.Prism,
         category_orders={"Model": [m["name"] for m in sorted_models]}
     )
-
-    fig.update_traces(
-        texttemplate="%{text:.1f}",
-        textposition="outside",
-        marker_line_width=0,
-        hovertemplate="<b>%{x}</b><br>%{color}: %{y:.2f}%<extra></extra>"
-    )
-
-    fig.update_layout(
-        height=520,
-        xaxis_title="",
-        yaxis_title="Score (%)",
-        legend=dict(orientation="h", y=1.12),
-        margin=dict(t=90, b=90, l=30, r=20),
-        plot_bgcolor="rgba(0,0,0,0)", 
-        paper_bgcolor="rgba(0,0,0,0)"
-    )
+    fig.update_traces(texttemplate="%{text:.1f}", textposition="outside", marker_line_width=0, hovertemplate="<b>%{x}</b><br>%{color}: %{y:.2f}%<extra></extra>")
+    fig.update_layout(height=520, xaxis_title="", yaxis_title="Score (%)", legend=dict(orientation="h", y=1.12), margin=dict(t=90, b=90, l=30, r=20), plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)")
     fig.update_yaxes(range=[0, 105], showgrid=True, gridcolor='#f1f5f9')
-
     st.plotly_chart(fig, use_container_width=True)
-
 
 def show_confusion_matrix(model):
     cm = np.array(model["confusion_matrix"])
-    
-    # Customizing the heatmap for maximum readability and sleekness
     fig = px.imshow(
-        cm, 
-        x=labels, 
-        y=labels, 
-        text_auto=".0f", 
-        color_continuous_scale="Teal", # High contrast, crisp color scale
-        aspect="auto"
+        cm, x=labels, y=labels, text_auto=".0f", color_continuous_scale="Teal", aspect="auto"
     )
-    
-    # Enhanced hover tooltip and bold inner text
-    fig.update_traces(
-        textfont=dict(family="Plus Jakarta Sans", size=14),
-        hovertemplate="<b>Actual:</b> %{y}<br><b>Predicted:</b> %{x}<br><b>Count:</b> %{z}<extra></extra>"
-    )
-    
+    fig.update_traces(textfont=dict(family="Plus Jakarta Sans", size=14), hovertemplate="<b>Actual:</b> %{y}<br><b>Predicted:</b> %{x}<br><b>Count:</b> %{z}<extra></extra>")
     fig.update_layout(
-        title=dict(
-            text=f"<b>Confusion Matrix:</b> {model['name']}", 
-            font=dict(family="Plus Jakarta Sans", size=16, color="#0f172a"),
-            x=0.01,
-            y=0.97
-        ),
-        height=400, 
-        margin=dict(t=70, l=10, r=10, b=10), 
-        coloraxis_showscale=False, # Hides the side colorbar for a cleaner card UI
+        title=dict(text=f"<b>Confusion Matrix:</b> {model['name']}", font=dict(family="Plus Jakarta Sans", size=16, color="#0f172a"), x=0.01, y=0.97),
+        height=400, margin=dict(t=70, l=10, r=10, b=10), coloraxis_showscale=False,
         xaxis=dict(tickangle=35, title="<b>Predicted Cause</b>", title_font=dict(size=14)),
         yaxis=dict(title="<b>Actual Cause</b>", title_font=dict(size=14)),
-        plot_bgcolor="rgba(0,0,0,0)", 
-        paper_bgcolor="rgba(0,0,0,0)"
+        plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)"
     )
     
     with st.container(border=True):
         st.plotly_chart(fig, use_container_width=True)
-        
-        # Automated Performance Summary Card
-        correct = int(np.trace(cm))
-        total = int(cm.sum())
+        correct, total = int(np.trace(cm)), int(cm.sum())
         accuracy = (correct / total) * 100 if total > 0 else 0
-        
         st.markdown("<hr style='margin:0; padding:0; border-color:#e2e8f0;'>", unsafe_allow_html=True)
         st.markdown("<br>", unsafe_allow_html=True)
-        
         c1, c2, c3 = st.columns(3)
         c1.metric("Total Test Samples", f"{total:,}")
         c2.metric("Correct (Diagonal)", f"{correct:,}", f"{accuracy:.1f}% Match")
@@ -381,7 +305,6 @@ def show_feature_table(data, title, cmap="Blues"):
         return
     numeric_cols = data.select_dtypes(include="number").columns.tolist()
     styled = data.style.background_gradient(subset=numeric_cols, cmap=cmap) if numeric_cols else data.style
-    
     with st.container(border=True):
         st.dataframe(styled, use_container_width=True, hide_index=True, height=380)
 
@@ -436,7 +359,6 @@ with tab_home:
             fig = px.bar(counts, x="Count", y="Cause Category", color="Cause Category", text="Count", orientation="h", template="plotly_white", color_discrete_sequence=px.colors.qualitative.Pastel)
             fig.update_layout(showlegend=False, yaxis={"categoryorder": "total ascending"}, plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)", margin=dict(l=0, r=0, t=20, b=0))
             fig.update_traces(marker_line_width=0, hovertemplate="<b>%{y}</b><br>Count: %{x}<extra></extra>")
-            
             with st.container(border=True):
                 st.plotly_chart(fig, use_container_width=True)
         else:
@@ -450,13 +372,9 @@ with tab_home:
             fig = px.pie(platform_counts, names="Platform", values="Count", hole=0.5, color_discrete_sequence=px.colors.qualitative.Set2)
             fig.update_layout(margin=dict(t=20, b=20, l=0, r=0))
             fig.update_traces(hovertemplate="<b>%{label}</b><br>Count: %{value}<extra></extra>")
-            
             with st.container(border=True):
                 st.plotly_chart(fig, use_container_width=True)
 
-    # --------------------------------------------------------
-    # RANDOM SAMPLE POSTS (With Fading Edges)
-    # --------------------------------------------------------
     st.markdown("<br><hr style='border-color: #e2e8f0;'><br>", unsafe_allow_html=True)
     st.markdown("### 📝 Confirmed Accident Feed")
     st.caption("A scrolling selection of road accident posts. Hover over the cards to pause.")
@@ -473,7 +391,6 @@ with tab_home:
             platform, cause = str(row.get("platform", "Unknown")), str(row.get("cause_category", "Unknown"))
             title, content = str(row.get("post_title", "")), str(row.get("text_content", ""))
             emoji = emojis.get(platform, "💬")
-
             cards_html += f"""
             <div class="post-card">
                 <div class="post-header">
@@ -491,8 +408,7 @@ with tab_home:
         <style>
         body {{ margin: 0; font-family: 'Plus Jakarta Sans', Arial, sans-serif; background: transparent; }}
         .carousel-wrapper {{
-            width: 100%;
-            overflow: hidden;
+            width: 100%; overflow: hidden;
             -webkit-mask-image: linear-gradient(to right, transparent, black 3%, black 97%, transparent);
             mask-image: linear-gradient(to right, transparent, black 3%, black 97%, transparent);
             padding: 15px 0;
@@ -551,12 +467,10 @@ with tab_features:
         changed_df = df_norm[df_norm['normalization_changed'] == True].copy()
         changed_df['cleaned_text'] = changed_df['cleaned_text'].astype(str).str.strip()
         unique_df = changed_df.drop_duplicates(subset=['cleaned_text'])
-        
         display_df = unique_df[['cleaned_text', 'normalized_text']].rename(columns={
             'cleaned_text': 'Before Normalization (Manglish)',
             'normalized_text': 'After Normalization (Standardized)'
         })
-        
         with st.container(border=True):
             st.dataframe(display_df.head(8), use_container_width=True, hide_index=True)
             with st.expander("View More Examples"):
@@ -576,7 +490,6 @@ with tab_features:
             st.dataframe(pd.DataFrame(example_data), use_container_width=True, hide_index=True)
 
     st.markdown("<hr style='border-color: #e2e8f0; margin: 30px 0;'>", unsafe_allow_html=True)
-
     st.markdown("#### 📊 Dataset Distribution Overview")
     col1, col2 = st.columns(2)
     with col1:
@@ -585,7 +498,6 @@ with tab_features:
         show_feature_table(feature_data["class_counts"], "🏷️ Overall Class Counts")
 
     st.markdown("<hr style='border-color: #e2e8f0; margin: 30px 0;'>", unsafe_allow_html=True)
-
     st.markdown("#### 🔠 Extracted Textual Features (Manglish Content)")
     st.info("""
     **🧠 Linking Terms to Accident Causes (Objective 1):**
@@ -608,18 +520,12 @@ with tab_models:
     st.title("Model Performance & Comparison")
     st.markdown("<br>", unsafe_allow_html=True)
 
-    # --------------------------------------------------------
-    # BEST MODEL
-    # --------------------------------------------------------
     st.subheader("🏆 Best Performing Model Overall")
     with st.container(border=True):
         col1, col2 = st.columns([1, 2])
         with col1:
             st.markdown(f"<h3 style='color: #2563eb; margin-top:0;'>{best_overall['name']}</h3>", unsafe_allow_html=True)
-            st.caption(
-                f"Family: {best_overall['family']} | "
-                f"Preprocessing: {best_overall.get('preprocessing', 'N/A')}"
-            )
+            st.caption(f"Family: {best_overall['family']} | Preprocessing: {best_overall.get('preprocessing', 'N/A')}")
             st.markdown("<br>", unsafe_allow_html=True)
             m1, m2 = st.columns(2)
             m1.metric("Accuracy", f"{best_overall['metrics']['Accuracy']:.2f}%")
@@ -632,39 +538,22 @@ with tab_models:
             with st.container(border=True):
                 show_classification_report(best_overall)
 
-    st.caption(
-        "Best-performing model is selected by test accuracy. "
-        "Macro-F1 should also be considered because the "
-        "dataset contains imbalanced classes."
-    )
+    st.caption("Best-performing model is selected by test accuracy. Macro-F1 should also be considered because the dataset contains imbalanced classes.")
     st.markdown("<hr style='border-color: #e2e8f0; margin: 30px 0;'>", unsafe_allow_html=True)
 
-    # --------------------------------------------------------
-    # MODEL COMPARISON SELECTOR
-    # --------------------------------------------------------
     comparison_view = st.radio(
         "Select Comparison View",
-        [
-            "Random Forest Comparison",
-            "Manglish vs No Manglish",
-            "Deep Learning Comparison",
-            "All Models Benchmark"
-        ],
+        ["Random Forest Comparison", "Manglish vs No Manglish", "Deep Learning Comparison", "All Models Benchmark"],
         horizontal=True
     )
     st.markdown("<hr style='border-color: #e2e8f0; margin: 30px 0;'>", unsafe_allow_html=True)
 
-    # ========================================================
-    # RANDOM FOREST COMPARISON
-    # ========================================================
     if comparison_view == "Random Forest Comparison":
         st.subheader("🌲 Random Forest: Baseline and Tuned Models")
         show_comparison(rf_models)
-        
         st.markdown("<br>#### 🔍 Detailed Analysis", unsafe_allow_html=True)
         selected_rf = st.selectbox("Select Random Forest Model for Matrix & Report", [m["name"] for m in rf_models])
         chosen_rf = next(m for m in rf_models if m["name"] == selected_rf)
-        
         col1, col2 = st.columns([1, 1])
         with col1:
             show_confusion_matrix(chosen_rf)
@@ -676,9 +565,6 @@ with tab_models:
                     st.markdown("#### ⚙️ Hyperparameters")
                     st.json(chosen_rf["hyperparameters"])
 
-    # ========================================================
-    # MANGLISH VS NO MANGLISH
-    # ========================================================
     elif comparison_view == "Manglish vs No Manglish":
         st.subheader("🛠️ Manglish Normalization Impact")
         st.info("""
@@ -697,14 +583,11 @@ with tab_models:
             show_comparison(tuned_models)
             manglish_rf = next((m for m in tuned_models if m.get("preprocessing") == "Manglish"), None)
             no_manglish_rf = next((m for m in tuned_models if m.get("preprocessing") == "No Manglish"), None)
-            
             st.markdown("#### 📈 Performance Difference")
             show_preprocessing_difference(manglish_rf, no_manglish_rf)
-            
             st.markdown("<br>#### 🔍 Detailed Analysis", unsafe_allow_html=True)
             selected_rf = st.selectbox("Select Model Matrix", [m["name"] for m in tuned_models])
             chosen_rf = next(m for m in tuned_models if m["name"] == selected_rf)
-            
             col1, col2 = st.columns(2)
             with col1:
                 show_confusion_matrix(chosen_rf)
@@ -717,19 +600,15 @@ with tab_models:
             manglish_model = get_xlmr_model("Manglish", learning_rate)
             no_manglish_model = get_xlmr_model("No Manglish", learning_rate)
             selected_models = [m for m in [manglish_model, no_manglish_model] if m is not None]
-            
             show_comparison(selected_models)
-            
             st.markdown("#### 📈 Performance Difference")
             show_preprocessing_difference(manglish_model, no_manglish_model)
-            
             st.markdown("<br>#### 🔍 Confusion Matrix Comparison", unsafe_allow_html=True)
             col1, col2 = st.columns(2)
             with col1:
                 if manglish_model: show_confusion_matrix(manglish_model)
             with col2:
                 if no_manglish_model: show_confusion_matrix(no_manglish_model)
-                
             st.markdown("<br>#### 📊 Classification Reports", unsafe_allow_html=True)
             col1, col2 = st.columns(2)
             with col1:
@@ -739,51 +618,38 @@ with tab_models:
                 if no_manglish_model: 
                     with st.container(border=True): show_classification_report(no_manglish_model)
 
-    # ========================================================
-    # DEEP LEARNING COMPARISON
-    # ========================================================
     elif comparison_view == "Deep Learning Comparison":
         st.subheader("🧠 XLM-RoBERTa Hyperparameter Comparison")
         st.caption("Four XLM-RoBERTa experiments: learning rates 3e-05 and 5e-05, with and without Manglish normalization.")
         show_comparison(xlmr_models)
-        
         st.markdown("<br>#### ⚙️ Hyperparameter Settings", unsafe_allow_html=True)
         hyperparameter_rows = [{"Model": model["name"], "Preprocessing": model.get("preprocessing", "N/A"), "Learning Rate": "5e-05" if "5e5" in model["id"] else "3e-05", "Epochs": 6, "Batch Size": 16, "Gradient Accumulation": 8, "Effective Batch Size": 128} for model in xlmr_models]
         with st.container(border=True):
             st.dataframe(pd.DataFrame(hyperparameter_rows), use_container_width=True, hide_index=True)
-
         st.markdown("<br>#### 🔍 Detailed Confusion Matrices", unsafe_allow_html=True)
         preprocessing_choice = st.radio("Select Preprocessing Variant", ["Manglish", "No Manglish"], horizontal=True, key="xlmr_preprocessing")
         model_3e5 = get_xlmr_model(preprocessing_choice, "3e-05")
         model_5e5 = get_xlmr_model(preprocessing_choice, "5e-05")
-        
         col1, col2 = st.columns(2)
         with col1:
             if model_3e5: show_confusion_matrix(model_3e5)
         with col2:
             if model_5e5: show_confusion_matrix(model_5e5)
 
-    # ========================================================
-    # ALL MODELS BENCHMARK
-    # ========================================================
     else:
         st.subheader("🏆 Overall Benchmark: Random Forest vs XLM-RoBERTa")
         show_comparison(all_models)
-        
         st.markdown("<br>#### 🥇 Best Model by Evaluation Metric", unsafe_allow_html=True)
         metric_names = ["Accuracy", "Precision (Weighted)", "Recall (Weighted)", "F1 (Macro)", "F1 (Weighted)"]
         best_rows = []
         for metric in metric_names:
             winner = max(all_models, key=lambda m: m["metrics"][metric])
             best_rows.append({"Metric": metric, "Best Model": winner["name"], "Score (%)": winner["metrics"][metric]})
-        
         with st.container(border=True):
             st.dataframe(pd.DataFrame(best_rows).style.format({"Score (%)": "{:.2f}%"}), use_container_width=True, hide_index=True)
-
         st.markdown("<br>#### 🔍 Deep Dive: Any Model", unsafe_allow_html=True)
         selected_model = st.selectbox("Select Model to Inspect", [m["name"] for m in all_models])
         chosen_model = next(m for m in all_models if m["name"] == selected_model)
-        
         col1, col2 = st.columns([1.2, 1])
         with col1:
             show_confusion_matrix(chosen_model)
