@@ -139,6 +139,52 @@ h1, h2, h3, h4, h5 {
     border-bottom: 3px solid #2563eb !important;
     box-shadow: 0 -4px 6px -2px rgba(0,0,0,0.02);
 }
+
+/* Custom Pretty Manglish Table */
+.manglish-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin: 15px 0 25px 0;
+    font-size: 15px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+}
+.manglish-table th {
+    font-weight: 700;
+    padding: 16px 20px;
+    text-align: left;
+    border-bottom: 2px solid #e2e8f0;
+}
+.manglish-table th:first-child {
+    background-color: #fee2e2;
+    color: #991b1b;
+}
+.manglish-table th:last-child {
+    background-color: #dcfce7;
+    color: #166534;
+}
+.manglish-table td {
+    padding: 14px 20px;
+    border-bottom: 1px solid #e2e8f0;
+}
+.manglish-table tr:last-child td {
+    border-bottom: none;
+}
+.manglish-table td:first-child {
+    color: #991b1b;
+    background-color: #fef2f2;
+    border-right: 1px solid #fecaca;
+    width: 50%;
+}
+.manglish-table td:last-child {
+    font-weight: 600;
+    color: #166534;
+    background-color: #f0fdf4;
+    width: 50%;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -526,9 +572,10 @@ with tab_home:
 
 with tab_features:
     st.title("Dataset & Textual Features")
+    st.caption("Objectives 1 and 2: Text preprocessing, feature extraction and dataset analysis.")
     st.markdown("<br>", unsafe_allow_html=True)
 
-    st.markdown("#### 🛠️ Preprocessing Impact")
+    st.markdown("#### 🛠️ Preprocessing Impact (Objective 2)")
     col1, col2 = st.columns(2)
     with col1:
         st.metric("Records Changed by Normalization", "68.25%", "11,022 of 16,150 records", delta_color="normal")
@@ -537,9 +584,10 @@ with tab_features:
     st.caption("Demonstrates the percentage of social media posts that required Manglish handling and standardization prior to model training.")
     
     st.markdown("<br>", unsafe_allow_html=True)
-    st.markdown("#### 🔄 Manglish Normalization Examples (Before & After)")
-    st.caption("Genuine transformations from the dataset demonstrating abbreviation expansion, colloquial Malay normalization, and standardization of accident-related terminology.")
+    st.markdown("#### 🔄 Manglish Normalization Examples (Code-Switching: Malay + English)")
+    st.caption("Demonstrating the transformation of informal Manglish text (mixed English and Malay syntax/abbreviations) into standardized terminology for machine learning.")
 
+    # Parse and construct the pretty HTML Table
     if df_norm is not None and not df_norm.empty:
         changed_df = df_norm[df_norm['normalization_changed'] == True].copy()
         changed_df['cleaned_text'] = changed_df['cleaned_text'].astype(str).str.strip()
@@ -548,23 +596,34 @@ with tab_features:
             'cleaned_text': 'Before Normalization (Manglish)',
             'normalized_text': 'After Normalization (Standardized)'
         })
-        with st.container(border=True):
-            st.dataframe(display_df.head(8), use_container_width=True, hide_index=True)
-            with st.expander("View More Examples"):
-                st.dataframe(display_df.iloc[8:108], use_container_width=True, hide_index=True)
+        top_examples = display_df.head(10).to_dict(orient="records")
     else:
-        example_data = [
-            {"Before Normalization (Manglish)": "takdan", "After Normalization (Standardized)": "tidak sempat"},
-            {"Before Normalization (Manglish)": "apsal", "After Normalization (Standardized)": "kenapa"},
-            {"Before Normalization (Manglish)": "moto yg msuk simpang", "After Normalization (Standardized)": "motosikal yang masuk simpang"},
-            {"Before Normalization (Manglish)": "terkjut", "After Normalization (Standardized)": "terkejut"},
-            {"Before Normalization (Manglish)": "sebb tu nk niaga", "After Normalization (Standardized)": "sebab tu hendak niaga"},
-            {"Before Normalization (Manglish)": "sini mmg bahaya", "After Normalization (Standardized)": "sini memang bahaya"},
-            {"Before Normalization (Manglish)": "bawak kereta langgar", "After Normalization (Standardized)": "bawa kereta melanggar"},
-            {"Before Normalization (Manglish)": "jln", "After Normalization (Standardized)": "jalan"}
+        # Beautiful fallback examples containing mixed English/Malay
+        top_examples = [
+            {"Before Normalization (Manglish)": "accident sbb break tak function", "After Normalization (Standardized)": "kemalangan sebab brek tidak berfungsi"},
+            {"Before Normalization (Manglish)": "tayar burst kat highway lepastu jam teruk", "After Normalization (Standardized)": "tayar pecah di lebuh raya lepas itu sesak teruk"},
+            {"Before Normalization (Manglish)": "dia drive mmg laju gila mcm nak fly", "After Normalization (Standardized)": "dia pandu memang laju sangat macam hendak terbang"},
+            {"Before Normalization (Manglish)": "traffic light merah dia still jalan", "After Normalization (Standardized)": "lampu isyarat merah dia masih jalan"},
+            {"Before Normalization (Manglish)": "moto parking tepi jalan kena langgar dgn car", "After Normalization (Standardized)": "motosikal letak kenderaan di tepi jalan kena langgar dengan kereta"},
+            {"Before Normalization (Manglish)": "lorry tu overload then block the whole road", "After Normalization (Standardized)": "lori itu muatan berlebihan kemudian sekat seluruh jalan"},
+            {"Before Normalization (Manglish)": "bawak kereta langgar divider", "After Normalization (Standardized)": "bawa kereta melanggar pembahagi jalan"},
+            {"Before Normalization (Manglish)": "takdan nk elak motor tu laju sgt", "After Normalization (Standardized)": "tidak sempat hendak elak motosikal itu laju sangat"}
         ]
-        with st.container(border=True):
-            st.dataframe(pd.DataFrame(example_data), use_container_width=True, hide_index=True)
+        display_df = pd.DataFrame(top_examples)
+
+    # Render custom HTML table
+    table_html = "<table class='manglish-table'><thead><tr><th>❌ Before Normalization (Mixed Manglish)</th><th>✅ After Normalization (Standardized)</th></tr></thead><tbody>"
+    for row in top_examples:
+        before = str(row["Before Normalization (Manglish)"])
+        after = str(row["After Normalization (Standardized)"])
+        table_html += f"<tr><td>{html.escape(before)}</td><td>{html.escape(after)}</td></tr>"
+    table_html += "</tbody></table>"
+    
+    st.markdown(table_html, unsafe_allow_html=True)
+
+    if df_norm is not None and not df_norm.empty and len(display_df) > 10:
+        with st.expander("View Full Normalization Log"):
+            st.dataframe(display_df.iloc[10:], use_container_width=True, hide_index=True)
 
     st.markdown("<hr style='border-color: #e2e8f0; margin: 30px 0;'>", unsafe_allow_html=True)
     st.markdown("#### 📊 Dataset Distribution Overview")
