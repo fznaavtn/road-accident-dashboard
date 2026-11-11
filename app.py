@@ -393,7 +393,7 @@ def show_feature_table(data, title, cmap="Blues"):
 st.markdown("### 🎛️ Dashboard Controls")
 
 with st.form("dashboard_filters"):
-    st.markdown("<h4 style='margin-top: 0; color: #1e293b;'>🎯 Master Filters</h4>", unsafe_allow_html=True)
+    st.markdown("<h4 style='margin-top: 0; color: #1e293b;'>🎯 Filters</h4>", unsafe_allow_html=True)
     col1, col2 = st.columns(2)
     with col1:
         platform_options = sorted(df["platform"].dropna().unique().tolist())
@@ -409,7 +409,7 @@ filtered_df = df[df["platform"].isin(selected_platforms) & df["cause_category"].
 # MAIN TABS
 # ============================================================
 
-tab_home, tab_features, tab_models = st.tabs(["🏠 Live Feed & Overview", "🔍 Textual Features & Data", "📊 Model Performance"])
+tab_home, tab_features, tab_models = st.tabs(["🏠 Home", "🔍 Textual Features & Data", "📊 Model Performance"])
 
 # ============================================================
 # TAB 1: HOME
@@ -526,10 +526,9 @@ with tab_home:
 
 with tab_features:
     st.title("Dataset & Textual Features")
-    st.caption("Objectives 1 and 2: Text preprocessing, feature extraction and dataset analysis.")
     st.markdown("<br>", unsafe_allow_html=True)
 
-    st.markdown("#### 🛠️ Preprocessing Impact (Objective 2)")
+    st.markdown("#### 🛠️ Preprocessing Impact")
     col1, col2 = st.columns(2)
     with col1:
         st.metric("Records Changed by Normalization", "68.25%", "11,022 of 16,150 records", delta_color="normal")
@@ -577,12 +576,6 @@ with tab_features:
 
     st.markdown("<hr style='border-color: #e2e8f0; margin: 30px 0;'>", unsafe_allow_html=True)
     st.markdown("#### 🔠 Extracted Textual Features (Manglish Content)")
-    st.info("""
-    **🧠 Linking Terms to Accident Causes (Objective 1):**
-    * **Human Factors:** High-frequency terms indicate behavioral actions, such as *mabuk* (drunk), *laju* (fast), and *langgar lampu merah* (running red lights).
-    * **Vehicle Factors:** Extraction successfully surfaced mechanical issues like *brek* (brakes) and *tayar pecah* (burst tires).
-    * **Road/Environmental Factors:** Terminology effectively captures external hazards, including *hujan lebat* (heavy rain), *licin* (slippery), and *jalan berlubang* (potholes).
-    """)
 
     col1, col2 = st.columns(2)
     with col1:
@@ -619,13 +612,15 @@ with tab_models:
     st.caption("Best-performing model is selected by test accuracy. Macro-F1 should also be considered because the dataset contains imbalanced classes.")
     st.markdown("<hr style='border-color: #e2e8f0; margin: 30px 0;'>", unsafe_allow_html=True)
 
+    # 🚀 REORDERED RADIO BUTTON OPTIONS
     comparison_view = st.radio(
         "Select Comparison View",
-        ["Random Forest Comparison", "Manglish vs No Manglish", "Deep Learning Comparison", "All Models Benchmark"],
+        ["Random Forest Comparison", "Deep Learning Comparison", "Manglish vs No Manglish", "All Models Benchmark"],
         horizontal=True
     )
     st.markdown("<hr style='border-color: #e2e8f0; margin: 30px 0;'>", unsafe_allow_html=True)
 
+    # 🚀 REORDERED ELIF BLOCKS TO MATCH THE RADIO OPTIONS
     if comparison_view == "Random Forest Comparison":
         st.subheader("🌲 Random Forest: Baseline and Tuned Models")
         show_comparison(rf_models)
@@ -642,6 +637,24 @@ with tab_models:
                 if "hyperparameters" in chosen_rf:
                     st.markdown("#### ⚙️ Hyperparameters")
                     st.json(chosen_rf["hyperparameters"])
+
+    elif comparison_view == "Deep Learning Comparison":
+        st.subheader("🧠 XLM-RoBERTa Hyperparameter Comparison")
+        st.caption("Four XLM-RoBERTa experiments: learning rates 3e-05 and 5e-05, with and without Manglish normalization.")
+        show_comparison(xlmr_models)
+        st.markdown("<br>#### ⚙️ Hyperparameter Settings", unsafe_allow_html=True)
+        hyperparameter_rows = [{"Model": model["name"], "Preprocessing": model.get("preprocessing", "N/A"), "Learning Rate": "5e-05" if "5e5" in model["id"] else "3e-05", "Epochs": 6, "Batch Size": 16, "Gradient Accumulation": 8, "Effective Batch Size": 128} for model in xlmr_models]
+        with st.container(border=True):
+            st.dataframe(pd.DataFrame(hyperparameter_rows), use_container_width=True, hide_index=True)
+        st.markdown("<br>#### 🔍 Detailed Confusion Matrices", unsafe_allow_html=True)
+        preprocessing_choice = st.radio("Select Preprocessing Variant", ["Manglish", "No Manglish"], horizontal=True, key="xlmr_preprocessing")
+        model_3e5 = get_xlmr_model(preprocessing_choice, "3e-05")
+        model_5e5 = get_xlmr_model(preprocessing_choice, "5e-05")
+        col1, col2 = st.columns(2)
+        with col1:
+            if model_3e5: show_confusion_matrix(model_3e5)
+        with col2:
+            if model_5e5: show_confusion_matrix(model_5e5)
 
     elif comparison_view == "Manglish vs No Manglish":
         st.subheader("🛠️ Manglish Normalization Impact")
@@ -695,24 +708,6 @@ with tab_models:
             with col2:
                 if no_manglish_model: 
                     with st.container(border=True): show_classification_report(no_manglish_model)
-
-    elif comparison_view == "Deep Learning Comparison":
-        st.subheader("🧠 XLM-RoBERTa Hyperparameter Comparison")
-        st.caption("Four XLM-RoBERTa experiments: learning rates 3e-05 and 5e-05, with and without Manglish normalization.")
-        show_comparison(xlmr_models)
-        st.markdown("<br>#### ⚙️ Hyperparameter Settings", unsafe_allow_html=True)
-        hyperparameter_rows = [{"Model": model["name"], "Preprocessing": model.get("preprocessing", "N/A"), "Learning Rate": "5e-05" if "5e5" in model["id"] else "3e-05", "Epochs": 6, "Batch Size": 16, "Gradient Accumulation": 8, "Effective Batch Size": 128} for model in xlmr_models]
-        with st.container(border=True):
-            st.dataframe(pd.DataFrame(hyperparameter_rows), use_container_width=True, hide_index=True)
-        st.markdown("<br>#### 🔍 Detailed Confusion Matrices", unsafe_allow_html=True)
-        preprocessing_choice = st.radio("Select Preprocessing Variant", ["Manglish", "No Manglish"], horizontal=True, key="xlmr_preprocessing")
-        model_3e5 = get_xlmr_model(preprocessing_choice, "3e-05")
-        model_5e5 = get_xlmr_model(preprocessing_choice, "5e-05")
-        col1, col2 = st.columns(2)
-        with col1:
-            if model_3e5: show_confusion_matrix(model_3e5)
-        with col2:
-            if model_5e5: show_confusion_matrix(model_5e5)
 
     else:
         st.subheader("🏆 Overall Benchmark: Random Forest vs XLM-RoBERTa")
