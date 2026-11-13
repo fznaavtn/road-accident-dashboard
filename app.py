@@ -115,6 +115,74 @@ hr {{ border-color: rgba(15,23,42,.08) !important; }}
 .manglish-table td {{ padding: 16px 20px; background: #fff; width: 50%; box-shadow: 0 8px 20px -14px rgba(15,23,42,.3); }}
 .manglish-table td:first-child {{ border-radius: 14px 0 0 14px; color: #9f1239; border-left: 5px solid {ROSE}; }}
 .manglish-table td:last-child {{ border-radius: 0 14px 14px 0; color: #065f46; font-weight: 600; border-right: 5px solid #10b981; }}
+/* ---------- PRETTY TABLES ---------- */
+.pt-wrap {{ overflow: auto; border-radius: 18px; background: #fff; border: 1px solid #eef1f6; box-shadow: 0 14px 30px -18px rgba(15,23,42,.3); margin-bottom: 8px; }}
+.pt {{ width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }}
+.pt thead th {{ position: sticky; top: 0; z-index: 1; background: {INK}; color: #fff; font-family: 'Sora', sans-serif; font-weight: 600; font-size: .82rem; text-align: left; padding: 14px 16px; white-space: nowrap; }}
+.pt td {{ padding: 12px 16px; border-bottom: 1px solid #f1f5f9; color: {SLATE}; vertical-align: middle; }}
+.pt tbody tr:nth-child(even) td {{ background: #f8fafc; }}
+.pt tbody tr:hover td {{ background: #fff4dc; }}
+.pt tbody tr:last-child td {{ border-bottom: 0; }}
+.pt td:first-child {{ font-weight: 700; color: {INK}; }}
+.pt .bar {{ position: relative; min-width: 120px; height: 30px; border-radius: 9px; background: #eef2f7; overflow: hidden; }}
+.pt .bar i {{ position: absolute; inset: 0 auto 0 0; border-radius: 9px; background: linear-gradient(90deg, rgba(6,182,212,.55), rgba(139,92,246,.5)); }}
+.pt .bar.top i {{ background: linear-gradient(90deg, rgba(255,159,28,.85), rgba(255,159,28,.5)); }}
+.pt .bar b {{ position: relative; display: block; line-height: 30px; text-align: right; padding-right: 10px; font-size: 13px; color: {INK}; font-variant-numeric: tabular-nums; }}
+.pt .dot {{ display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; }}
+.pt .chip {{ display: inline-block; margin-left: 8px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }}
+.pt .chip.m {{ background: rgba(6,182,212,.15); color: #0e7490; }}
+.pt .chip.n {{ background: rgba(255,159,28,.2); color: #b45309; }}
+/* ---------- MOTION ---------- */
+@keyframes rise {{ from {{ opacity: 0; transform: translateY(16px); }} to {{ opacity: 1; transform: none; }} }}
+@keyframes fadeIn {{ from {{ opacity: 0; }} to {{ opacity: 1; }} }}
+@keyframes grow {{ from {{ transform: scaleX(0); }} to {{ transform: scaleX(1); }} }}
+@keyframes growY {{ from {{ transform: scaleY(0); }} to {{ transform: scaleY(1); }} }}
+@keyframes floatA {{ 0%, 100% {{ transform: translate(0,0) scale(1); }} 50% {{ transform: translate(-40px,30px) scale(1.15); }} }}
+@keyframes floatB {{ 0%, 100% {{ transform: translate(0,0) scale(1); }} 50% {{ transform: translate(50px,-26px) scale(1.2); }} }}
+
+.hero {{ animation: rise .8s cubic-bezier(.2,.8,.2,1) backwards; }}
+.hero::before, .hero::after {{ content: ""; position: absolute; border-radius: 50%; pointer-events: none; filter: blur(8px); }}
+.hero::before {{ width: 340px; height: 340px; right: -90px; top: -120px; background: radial-gradient(circle, rgba(6,182,212,.5), transparent 65%); animation: floatA 10s ease-in-out infinite; }}
+.hero::after {{ width: 300px; height: 300px; left: -80px; bottom: -140px; background: radial-gradient(circle, rgba(255,159,28,.45), transparent 65%); animation: floatB 12s ease-in-out infinite; }}
+.hero h1, .hero p, .hero .pill {{ position: relative; z-index: 1; }}
+.hero h1 {{ animation: rise .8s .15s cubic-bezier(.2,.8,.2,1) backwards; }}
+.hero p {{ animation: rise .8s .3s cubic-bezier(.2,.8,.2,1) backwards; }}
+.hero .pill {{ animation: rise .7s backwards; transition: transform .25s, background .25s; }}
+.hero .pill:hover {{ transform: translateY(-3px); background: rgba(255,255,255,.16); }}
+.hero .pill:nth-of-type(1) {{ animation-delay: .45s; }} .hero .pill:nth-of-type(2) {{ animation-delay: .55s; }}
+.hero .pill:nth-of-type(3) {{ animation-delay: .65s; }} .hero .pill:nth-of-type(4) {{ animation-delay: .75s; }}
+
+[data-testid="stMetric"] {{ animation: rise .6s cubic-bezier(.2,.8,.2,1) backwards; transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease; }}
+[data-testid="stMetric"]:hover {{ transform: translateY(-4px); box-shadow: 0 22px 36px -16px rgba(15,23,42,.3); border-left-color: {CYAN}; }}
+[data-testid="stVerticalBlockBorderWrapper"] {{ animation: rise .65s cubic-bezier(.2,.8,.2,1) backwards; transition: transform .25s ease, box-shadow .25s ease; }}
+[data-testid="stVerticalBlockBorderWrapper"]:hover {{ transform: translateY(-3px); box-shadow: 0 1px 0 rgba(255,255,255,.8) inset, 0 26px 46px -18px rgba(15,23,42,.28); }}
+.stTabs [data-baseweb="tab-panel"] {{ animation: fadeIn .5s ease backwards; }}
+.stTabs [data-baseweb="tab"] {{ transition: background .25s ease, color .25s ease, transform .2s ease; }}
+.stTabs [data-baseweb="tab"]:hover {{ color: {INK}; transform: translateY(-1px); }}
+div[role="radiogroup"] > label:hover {{ transform: translateY(-2px); box-shadow: 0 8px 18px -10px rgba(15,23,42,.35); }}
+div[role="radiogroup"] > label {{ transition: all .2s ease; }}
+[data-testid="stFormSubmitButton"] button:hover {{ transform: translateY(-2px); }}
+[data-testid="stFormSubmitButton"] button:active {{ transform: scale(.96); }}
+.js-plotly-plot {{ animation: fadeIn .9s ease backwards; }}
+
+.sec i {{ transform-origin: top; animation: growY .6s cubic-bezier(.2,.8,.2,1) backwards; }}
+.pt tbody tr, .manglish-table tbody tr {{ animation: rise .5s cubic-bezier(.2,.8,.2,1) backwards; }}
+.pt td, .manglish-table td {{ transition: background .2s ease; }}
+.pt .bar i {{ transform-origin: left; animation: grow 1.1s cubic-bezier(.2,.8,.2,1) .25s backwards; }}
+.pt tbody tr:nth-child(1), .manglish-table tbody tr:nth-child(1) {{ animation-delay: 0.10s; }}
+.pt tbody tr:nth-child(2), .manglish-table tbody tr:nth-child(2) {{ animation-delay: 0.15s; }}
+.pt tbody tr:nth-child(3), .manglish-table tbody tr:nth-child(3) {{ animation-delay: 0.20s; }}
+.pt tbody tr:nth-child(4), .manglish-table tbody tr:nth-child(4) {{ animation-delay: 0.25s; }}
+.pt tbody tr:nth-child(5), .manglish-table tbody tr:nth-child(5) {{ animation-delay: 0.30s; }}
+.pt tbody tr:nth-child(6), .manglish-table tbody tr:nth-child(6) {{ animation-delay: 0.35s; }}
+.pt tbody tr:nth-child(7), .manglish-table tbody tr:nth-child(7) {{ animation-delay: 0.40s; }}
+.pt tbody tr:nth-child(8), .manglish-table tbody tr:nth-child(8) {{ animation-delay: 0.45s; }}
+.pt tbody tr:nth-child(9), .manglish-table tbody tr:nth-child(9) {{ animation-delay: 0.50s; }}
+.pt tbody tr:nth-child(10), .manglish-table tbody tr:nth-child(10) {{ animation-delay: 0.55s; }}
+.pt tbody tr:nth-child(11), .manglish-table tbody tr:nth-child(11) {{ animation-delay: 0.60s; }}
+.pt tbody tr:nth-child(12), .manglish-table tbody tr:nth-child(12) {{ animation-delay: 0.65s; }}
+
+@media (prefers-reduced-motion: reduce) {{ *, *::before, *::after {{ animation: none !important; transition: none !important; }} }}
 </style>
 """, unsafe_allow_html=True)
 
@@ -171,6 +239,47 @@ def style_fig(fig, height=None):
     fig.update_yaxes(showline=False, zeroline=False, gridcolor="rgba(15,23,42,.07)")
     return fig
 
+def pretty_table(data, bars=None, fmt=None, best=None, height=None):
+    """Styled HTML table. bars: dict col->(lo,hi) | None = auto for numeric cols | False = none."""
+    fmt, best = fmt or {}, best or []
+    data = data.reset_index(drop=True)
+    num = [c for c in data.columns if pd.api.types.is_numeric_dtype(data[c])]
+    if bars is None:
+        bars = {c: (0, float(data[c].max()) or 1.0) for c in num}
+    elif bars is False:
+        bars = {}
+    tops = {c: data[c].idxmax() for c in best if c in num and data[c].notna().any()}
+
+    def cell(col, i, v):
+        if pd.isna(v):
+            return "<td>—</td>"
+        if col in num:
+            f = fmt.get(col)
+            try:
+                t = f.format(v) if f else (f"{v:,}" if float(v).is_integer() and not isinstance(v, float) else f"{v:,.3f}")
+            except Exception:
+                t = str(v)
+            if col in bars:
+                lo, hi = bars[col]
+                w = max(0.0, min(100.0, 100 * (float(v) - lo) / ((hi - lo) or 1)))
+                top = " top" if tops.get(col) == i else ""
+                return f'<td><div class="bar{top}"><i style="width:{w:.1f}%"></i><b>{html.escape(t)}</b></div></td>'
+            return f'<td style="text-align:right">{html.escape(t)}</td>'
+        sv = str(v)
+        if sv in CAUSE_COLORS:
+            return f'<td><span class="dot" style="background:{CAUSE_COLORS[sv]}"></span>{html.escape(sv)}</td>'
+        if sv in ("Manglish", "No Manglish"):
+            return f'<td><span class="chip {"n" if sv.startswith("No") else "m"}" style="margin-left:0">{sv}</span></td>'
+        if " — " in sv and sv.rsplit(" — ", 1)[1] in ("Manglish", "No Manglish"):
+            base, tag = sv.rsplit(" — ", 1)
+            return f'<td>{html.escape(base)}<span class="chip {"n" if tag.startswith("No") else "m"}">{tag}</span></td>'
+        return f"<td>{html.escape(sv)}</td>"
+
+    head = "".join(f"<th>{html.escape(str(c))}</th>" for c in data.columns)
+    body = "".join("<tr>" + "".join(cell(c, i, row[c]) for c in data.columns) + "</tr>" for i, row in data.iterrows())
+    h = f"max-height:{height}px;" if height else ""
+    st.markdown(f'<div class="pt-wrap" style="{h}"><table class="pt"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>', unsafe_allow_html=True)
+
 def show_comparison(models):
     if not models:
         st.warning("No model results available.")
@@ -186,11 +295,9 @@ def show_comparison(models):
     ms = sorted(models, key=sort_key)
     disp = ["Accuracy", "Precision", "Recall", "Macro-F1", "Weighted-F1"]
     keys = ["Accuracy", "Precision (Weighted)", "Recall (Weighted)", "F1 (Macro)", "F1 (Weighted)"]
-    table = pd.DataFrame({(m.get("family", "Model"), m["name"]): [m["metrics"].get(k, 0) for k in keys] for m in ms}, index=disp)
-    table.index.name = "Evaluation Metric"
-
+    mt = pd.DataFrame([{"Model": m["name"], "Family": m.get("family", "Model"), **{d: m["metrics"].get(k, 0) for d, k in zip(disp, keys)}} for m in ms])
     section("Performance metrics")
-    st.dataframe(table.style.format("{:.2f}%").background_gradient(cmap="YlGnBu", axis=1), use_container_width=True)
+    pretty_table(mt, bars={d: (0, 100) for d in disp}, fmt={d: "{:.2f}%" for d in disp}, best=disp)
 
     flat = pd.DataFrame([{"Model": m["name"], **{d: m["metrics"].get(k, 0) for d, k in zip(disp, keys)}} for m in ms])
     melted = flat.melt(id_vars=["Model"], value_vars=disp, var_name="Metric", value_name="Score")
@@ -232,7 +339,7 @@ def show_confusion_matrix(model):
                 bg, fg = f"rgba(6,182,212,{0.15 + 0.8 * share:.2f})", ("#fff" if share > .55 else "#0e4f5c")
             else:
                 bg, fg = f"rgba(251,113,133,{min(0.08 + 2.2 * share, 0.85):.2f})", "#7f1d3a"
-            cells += (f'<td class="c" style="background:{bg};color:{fg}" title="Actual: {html.escape(str(labels[i]))} | Predicted: {html.escape(str(labels[j]))}">'
+            cells += (f'<td class="c" style="background:{bg};color:{fg};animation-delay:{(i * n + j) * 0.05:.2f}s" title="Actual: {html.escape(str(labels[i]))} | Predicted: {html.escape(str(labels[j]))}">'
                       f'<b>{cm[i, j]:,}</b><small>{share * 100:.1f}%</small></td>')
         rows.append(f'<tr><th class="r">{nm}</th>{cells}<td class="s"><b>{rec[i] * 100:.1f}%</b><small>{cm[i, i]:,} / {rt[i]:,}</small></td></tr>')
     pcells = "".join(f'<td class="s"><b>{prec[j] * 100:.1f}%</b><small>{cm[j, j]:,} / {ct[j]:,}</small></td>' for j in range(n))
@@ -250,7 +357,11 @@ def show_confusion_matrix(model):
     th,td{{text-align:center;overflow-wrap:anywhere}}
     .h{{font-size:11px;font-weight:700;color:{MUTED};padding:6px 2px}}
     .r{{font-size:11px;font-weight:700;color:{MUTED};text-align:left;width:84px;padding:4px}}
-    .c{{height:74px;border-radius:14px;transition:transform .15s}} .c:hover{{transform:scale(1.05)}}
+    .c{{height:74px;border-radius:14px;transition:transform .15s;animation:pop .55s cubic-bezier(.2,.9,.3,1.2) backwards}}
+    @keyframes pop{{from{{opacity:0;transform:scale(.6)}}to{{opacity:1;transform:none}}}}
+    @keyframes fade{{from{{opacity:0;transform:translateY(8px)}}to{{opacity:1;transform:none}}}}
+    .k{{animation:fade .6s .6s backwards}} .s{{animation:fade .6s .3s backwards}} .t,.sub{{animation:fade .5s backwards}}
+    @media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}} .c:hover{{transform:scale(1.05)}}
     .c b{{font-family:'Sora',sans-serif;font-size:20px;display:block}} .c small{{font-size:10px;opacity:.85}}
     .s{{background:#fff;border-radius:12px;padding:8px 3px;box-shadow:0 4px 12px -6px rgba(15,23,42,.25)}}
     .s b{{font-size:13px;color:#0f766e;display:block}} .s small{{font-size:10px;color:{MUTED};display:block;margin-top:4px}}
@@ -273,8 +384,8 @@ def show_confusion_matrix(model):
 def show_classification_report(model):
     rep = model["report"]
     rdf = pd.DataFrame([{"Cause Category": l, "Precision": rep[l]["precision"], "Recall": rep[l]["recall"], "F1-Score": rep[l]["f1"], "Support": rep[l]["support"]} for l in labels])
-    st.dataframe(rdf.style.format({"Precision": "{:.3f}", "Recall": "{:.3f}", "F1-Score": "{:.3f}"})
-                 .background_gradient(subset=["Precision", "Recall", "F1-Score"], cmap="YlGnBu"), use_container_width=True, hide_index=True)
+    pretty_table(rdf, bars={"Precision": (0, 1), "Recall": (0, 1), "F1-Score": (0, 1)},
+                 fmt={"Precision": "{:.3f}", "Recall": "{:.3f}", "F1-Score": "{:.3f}", "Support": "{:,}"})
 
 def get_xlmr_model(preprocessing, learning_rate):
     tok = "5e5" if learning_rate == "5e-05" else "3e5"
@@ -294,10 +405,7 @@ def show_feature_table(data, title, cmap="YlGnBu"):
     if data.empty:
         st.info("Feature data is not available.")
         return
-    num = data.select_dtypes(include="number").columns.tolist()
-    styled = data.style.background_gradient(subset=num, cmap=cmap) if num else data.style
-    with st.container(border=True):
-        st.dataframe(styled, use_container_width=True, hide_index=True, height=380)
+    pretty_table(data, height=380)
 
 # ============================================================
 # HERO + FILTERS
@@ -385,6 +493,7 @@ with tab_home:
         @import url('{FONT_URL}');
         body{{margin:0;font-family:'DM Sans',sans-serif;background:transparent}}
         .wrap{{width:100%;overflow:hidden;padding:16px 0 24px;-webkit-mask-image:linear-gradient(to right,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(to right,transparent,#000 4%,#000 96%,transparent)}}
+        .wrap{{animation:fadeIn .9s ease backwards}} @keyframes fadeIn{{from{{opacity:0}}to{{opacity:1}}}}
         .track{{display:flex;gap:22px;width:max-content;animation:scroll 50s linear infinite;padding-left:22px}}
         .track:hover{{animation-play-state:paused}}
         .post-card{{width:380px;flex-shrink:0;background:rgba(255,255,255,.9);border:1px solid #fff;border-top:5px solid var(--c);border-radius:20px;padding:22px;
@@ -436,7 +545,7 @@ with tab_features:
     st.markdown(tbl + "</tbody></table>", unsafe_allow_html=True)
     if df_norm is not None and not df_norm.empty and len(display_df) > 10:
         with st.expander("View full normalization log"):
-            st.dataframe(display_df.iloc[10:], use_container_width=True, hide_index=True)
+            pretty_table(display_df.iloc[10:], height=420)
 
     st.markdown("<br>", unsafe_allow_html=True)
     section("Dataset distribution overview")
@@ -497,8 +606,7 @@ with tab_models:
         section("Hyperparameter settings")
         hp = [{"Model": m["name"], "Preprocessing": m.get("preprocessing", "N/A"), "Learning Rate": "5e-05" if "5e5" in m["id"] else "3e-05",
                "Epochs": 6, "Batch Size": 16, "Gradient Accumulation": 8, "Effective Batch Size": 128} for m in xlmr_models]
-        with st.container(border=True):
-            st.dataframe(pd.DataFrame(hp), use_container_width=True, hide_index=True)
+        pretty_table(pd.DataFrame(hp), bars=False)
         section("Detailed confusion matrices")
         prep = st.radio("Preprocessing variant", ["Manglish", "No Manglish"], horizontal=True, key="xlmr_preprocessing")
         c1, c2 = st.columns(2)
@@ -556,8 +664,7 @@ with tab_models:
         for metric in ["Accuracy", "Precision (Weighted)", "Recall (Weighted)", "F1 (Macro)", "F1 (Weighted)"]:
             w = max(all_models, key=lambda m: m["metrics"][metric])
             rows.append({"Metric": metric, "Best Model": w["name"], "Score (%)": w["metrics"][metric]})
-        with st.container(border=True):
-            st.dataframe(pd.DataFrame(rows).style.format({"Score (%)": "{:.2f}%"}), use_container_width=True, hide_index=True)
+        pretty_table(pd.DataFrame(rows), bars={"Score (%)": (0, 100)}, fmt={"Score (%)": "{:.2f}%"})
         section("Deep dive: any model")
         name = st.selectbox("Select model to inspect", [m["name"] for m in all_models])
         m = next(x for x in all_models if x["name"] == name)
