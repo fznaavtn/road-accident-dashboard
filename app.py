@@ -572,7 +572,6 @@ with tab_home:
 
 with tab_features:
     st.title("Dataset & Textual Features")
-    st.caption("Objectives 1 and 2: Text preprocessing, feature extraction and dataset analysis.")
     st.markdown("<br>", unsafe_allow_html=True)
 
     st.markdown("#### 🛠️ Preprocessing Impact (Objective 2)")
@@ -717,11 +716,6 @@ with tab_models:
 
     elif comparison_view == "Manglish vs No Manglish":
         st.subheader("🛠️ Manglish Normalization Impact")
-        st.info("""
-        **Evaluating Manglish Preprocessing:**
-        * **Overall Performance:** Manglish normalization yielded a slight increase in overall classification accuracy for both models (+0.09 pp for XLM-RoBERTa 5e-05, and +0.22 pp for Random Forest).
-        * **Metric Sensitivity (Macro-F1):** The No Manglish model retained a higher Macro-F1 score for XLM-R. This highlights the sensitivity to severe class imbalance. Specifically, the **Road/Environmental Factors** class only contains **23 test records**. Because Accuracy and Weighted-F1 are heavily influenced by the majority classes, evaluating the Macro-F1 metric is essential for seeing how minority classes are affected by normalization.
-        """)
         st.caption("Comparing the same model configurations with and without Manglish normalization.")
         st.markdown("<br>", unsafe_allow_html=True)
         
