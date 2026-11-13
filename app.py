@@ -7,250 +7,139 @@ import json
 import html
 from pathlib import Path
 
-# ============================================================
-# PAGE CONFIGURATION
-# ============================================================
-
-st.set_page_config(
-    page_title="Road Accident Cause Dashboard",
-    page_icon="🚧",
-    layout="wide",
-    initial_sidebar_state="collapsed",
-)
-
-BASE_DIR = Path(__file__).resolve().parent
-DATA_DIR = BASE_DIR / "data"
+st.set_page_config(page_title="Road Accident Cause Dashboard", page_icon="🚧", layout="wide", initial_sidebar_state="collapsed")
+DATA_DIR = Path(__file__).resolve().parent / "data"
 
 # ============================================================
-# DESIGN TOKENS (match .streamlit/config.toml)
+# DESIGN TOKENS
 # ============================================================
-
-PRIMARY = "#2a78d6"
-PRIMARY_DARK = "#1d5aa8"
-PRIMARY_SOFT = "#e6f0fb"
-BG = "#fcfcfb"
-BG_SOFT = "#f3f2ef"
-TEXT = "#0b0b0b"
-MUTED = "#6b6f76"
-BORDER = "#e7e5e0"
-
-# One fixed colour per cause, used in EVERY chart, badge and card,
-# so people learn the colours once and read faster.
-CAUSE_COLORS = {
-    "Human Factors": "#2a78d6",
-    "Vehicle Factors": "#e08a1e",
-    "Road/Environmental Factors": "#2a9d8f",
-    "Unknown": "#9aa0a6",
-}
-CAUSE_BADGE = {  # (background, text)
-    "Human Factors": ("#e6f0fb", "#1d5aa8"),
-    "Vehicle Factors": ("#fdf0dc", "#a15f0c"),
-    "Road/Environmental Factors": ("#dff3f0", "#1b6f66"),
-    "Unknown": ("#eceef0", "#555a60"),
-}
-SERIES_COLORS = ["#2a78d6", "#6aa6ea", "#2a9d8f", "#e08a1e", "#8a5cd6"]
-
-# ============================================================
-# CUSTOM CSS
-# ============================================================
+INK, SLATE, MUTED = "#0f172a", "#334155", "#64748b"
+AMBER, CYAN, VIOLET, ROSE = "#ff9f1c", "#06b6d4", "#8b5cf6", "#fb7185"
+CAUSE_COLORS = {"Human Factors": AMBER, "Road/Environmental Factors": CYAN, "Vehicle Factors": VIOLET, "Unknown": "#94a3b8"}
+METRIC_COLORS = [INK, CYAN, VIOLET, AMBER, ROSE]
+FONT_URL = "https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap"
 
 st.markdown(f"""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-
-html, body, [class*="css"], [class*="st-"] {{
-    font-family: 'Plus Jakarta Sans', sans-serif !important;
+@import url('{FONT_URL}');
+html, body, [class*="css"], [class*="st-"] {{ font-family: 'DM Sans', sans-serif !important; }}
+h1, h2, h3, h4, h5 {{ font-family: 'Sora', sans-serif !important; color: {INK} !important; font-weight: 700 !important; letter-spacing: -0.025em; }}
+.stApp {{
+    background:
+        radial-gradient(900px 500px at 8% -5%, rgba(255,159,28,.18), transparent 60%),
+        radial-gradient(800px 520px at 95% 0%, rgba(6,182,212,.18), transparent 60%),
+        radial-gradient(700px 600px at 60% 100%, rgba(139,92,246,.12), transparent 60%),
+        #f5f7fb;
+    background-attachment: fixed;
 }}
-.stApp {{ background-color: {BG}; }}
-.block-container {{ padding-top: 1.5rem; max-width: 1280px; }}
-#MainMenu, footer {{ visibility: hidden; }}
+.block-container {{ padding-top: 2rem; max-width: 1280px; }}
+header[data-testid="stHeader"] {{ background: transparent; }}
 
-h1, h2, h3, h4, h5 {{
-    color: {TEXT} !important;
-    font-weight: 700 !important;
-    letter-spacing: -0.02em;
-}}
-
-/* ---------- Hero banner ---------- */
+/* ---------- HERO ---------- */
 .hero {{
-    background: linear-gradient(120deg, {PRIMARY_DARK} 0%, {PRIMARY} 55%, #5aa0ea 100%);
-    border-radius: 20px;
-    padding: 34px 38px;
-    color: white;
-    margin-bottom: 22px;
-    box-shadow: 0 12px 28px -12px rgba(42,120,214,0.55);
-    position: relative;
-    overflow: hidden;
+    position: relative; overflow: hidden; border-radius: 28px; padding: 54px 48px 64px; margin-bottom: 28px;
+    background: radial-gradient(600px 300px at 85% 0%, rgba(6,182,212,.35), transparent 65%),
+                radial-gradient(500px 300px at 0% 100%, rgba(255,159,28,.28), transparent 65%), #0b1220;
+    box-shadow: 0 30px 60px -20px rgba(11,18,32,.55);
 }}
-.hero:after {{
-    content: "";
-    position: absolute; right: -60px; top: -60px;
-    width: 240px; height: 240px; border-radius: 50%;
-    background: rgba(255,255,255,0.10);
-}}
-.hero h1 {{ color: white !important; margin: 0 0 8px 0; font-size: 2.1rem; }}
-.hero p {{ margin: 0; font-size: 1.02rem; opacity: 0.92; max-width: 760px; }}
+.hero h1 {{ color: #fff !important; font-size: clamp(2rem, 4.2vw, 3.4rem); line-height: 1.05; margin: 0 0 14px; max-width: 760px; }}
+.hero p {{ color: #cbd5e1; font-size: 1.05rem; max-width: 640px; margin: 0 0 24px; line-height: 1.6; }}
 .hero .pill {{
-    display: inline-block; background: rgba(255,255,255,0.18);
-    border: 1px solid rgba(255,255,255,0.3);
-    border-radius: 999px; padding: 4px 14px; font-size: 0.78rem;
-    font-weight: 600; margin: 14px 8px 0 0;
+    display: inline-block; padding: 7px 14px; margin: 0 8px 8px 0; border-radius: 999px; font-size: .85rem; font-weight: 600;
+    color: #e2e8f0; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(8px);
 }}
+.hero .pill b {{ color: {AMBER}; }}
+.lane {{ position: absolute; left: 0; right: 0; bottom: 22px; height: 4px;
+    background: repeating-linear-gradient(90deg, {AMBER} 0 38px, transparent 38px 76px); opacity: .9;
+    animation: drive 2.4s linear infinite; }}
+@keyframes drive {{ to {{ background-position: -76px 0; }} }}
+@media (prefers-reduced-motion: reduce) {{ .lane {{ animation: none; }} }}
 
-/* ---------- Section headers ---------- */
-.section-title {{ margin: 28px 0 2px 0; font-size: 1.25rem; font-weight: 800; color: {TEXT}; }}
-.section-sub {{ color: {MUTED}; font-size: 0.92rem; margin-bottom: 12px; }}
-
-/* ---------- Insight callout ---------- */
-.insight {{
-    background: {PRIMARY_SOFT};
-    border-left: 5px solid {PRIMARY};
-    border-radius: 12px;
-    padding: 14px 18px;
-    margin: 6px 0 18px 0;
-    color: {TEXT};
-    font-size: 0.98rem;
-}}
-
-/* ---------- Cards ---------- */
+/* ---------- GLASS CARDS ---------- */
 [data-testid="stVerticalBlockBorderWrapper"] {{
-    background-color: #ffffff;
-    border: 1px solid {BORDER};
-    border-radius: 16px;
-    box-shadow: 0 2px 6px rgba(20,20,20,0.04);
-    padding: 8px;
+    background: rgba(255,255,255,.72); backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,.9); border-radius: 22px; padding: 10px;
+    box-shadow: 0 1px 0 rgba(255,255,255,.8) inset, 0 18px 40px -18px rgba(15,23,42,.18);
 }}
-
-/* ---------- Metric cards ---------- */
 [data-testid="stMetric"] {{
-    background: #ffffff;
-    border: 1px solid {BORDER};
-    border-top: 4px solid {PRIMARY};
-    padding: 18px 16px;
-    border-radius: 14px;
-    box-shadow: 0 2px 6px rgba(20,20,20,0.04);
-    transition: transform .2s ease, box-shadow .2s ease;
+    background: rgba(255,255,255,.8); backdrop-filter: blur(12px); border: 1px solid #fff; border-radius: 20px;
+    padding: 20px 20px 16px; box-shadow: 0 14px 30px -16px rgba(15,23,42,.22); border-left: 5px solid {AMBER};
 }}
-[data-testid="stMetric"]:hover {{
-    transform: translateY(-3px);
-    box-shadow: 0 10px 20px -8px rgba(42,120,214,0.35);
+[data-testid="stMetricLabel"], [data-testid="stMetricLabel"] > div, [data-testid="stMetricLabel"] p {{
+    font-weight: 600 !important; color: {MUTED} !important; font-size: .92rem !important;
+    white-space: normal !important; overflow: visible !important; text-overflow: clip !important;
 }}
-[data-testid="stMetricLabel"],
-[data-testid="stMetricLabel"] > div,
-[data-testid="stMetricLabel"] p {{
-    font-weight: 600 !important;
-    color: {MUTED} !important;
-    font-size: 0.78rem !important;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    white-space: normal !important;
-    overflow: visible !important;
-    text-overflow: clip !important;
-}}
-[data-testid="stMetricValue"] {{
-    font-weight: 800 !important;
-    color: {TEXT} !important;
-    font-size: 1.75rem !important;
-    padding-top: 6px;
-}}
+[data-testid="stMetricValue"] {{ font-family: 'Sora', sans-serif !important; font-weight: 800 !important; color: {INK} !important; font-size: 1.9rem !important; }}
 [data-testid="stMetricValue"] > div {{ overflow: visible !important; text-overflow: clip !important; }}
 
-/* ---------- Filter form ---------- */
+/* ---------- FILTER FORM ---------- */
 [data-testid="stForm"] {{
-    background: #ffffff;
-    border: 1px solid {BORDER};
-    border-radius: 16px;
-    padding: 20px 24px;
-    margin-bottom: 18px;
-    box-shadow: 0 2px 6px rgba(20,20,20,0.04);
+    background: rgba(255,255,255,.75); backdrop-filter: blur(14px); border: 1px solid #fff; border-radius: 22px;
+    padding: 24px 28px; margin-bottom: 28px; box-shadow: 0 18px 40px -20px rgba(15,23,42,.22);
 }}
 [data-testid="stFormSubmitButton"] button {{
-    background: {PRIMARY} !important;
-    color: white !important;
-    border: none !important;
-    border-radius: 10px !important;
-    font-weight: 700 !important;
-    padding: 6px 26px !important;
-    transition: all .2s;
+    background: {INK} !important; color: #fff !important; border: 0 !important; border-radius: 999px !important;
+    font-weight: 700 !important; padding: 6px 28px !important; transition: all .2s;
 }}
-[data-testid="stFormSubmitButton"] button:hover {{
-    background: {PRIMARY_DARK} !important;
-    box-shadow: 0 6px 14px rgba(42,120,214,0.35) !important;
-}}
+[data-testid="stFormSubmitButton"] button:hover {{ background: {AMBER} !important; color: {INK} !important; box-shadow: 0 10px 24px -8px rgba(255,159,28,.7) !important; }}
+span[data-baseweb="tag"] {{ background: {INK} !important; border-radius: 999px !important; }}
+span[data-baseweb="tag"] span {{ color: #fff !important; }}
 
-/* ---------- Tabs ---------- */
+/* ---------- TABS (pill style) ---------- */
 .stTabs [data-baseweb="tab-list"] {{
-    gap: 8px;
-    background: {BG_SOFT};
-    padding: 6px;
-    border-radius: 14px;
-    margin-bottom: 22px;
+    gap: 6px; padding: 6px; margin-bottom: 26px; width: fit-content; border-radius: 999px;
+    background: rgba(255,255,255,.7); backdrop-filter: blur(12px); border: 1px solid #fff; box-shadow: 0 10px 24px -14px rgba(15,23,42,.25);
 }}
-.stTabs [data-baseweb="tab"] {{
-    background: transparent;
-    border-radius: 10px;
-    padding: 10px 22px;
-    font-weight: 700;
-    color: {MUTED};
-    border: none;
-}}
-.stTabs [aria-selected="true"] {{
-    background: #ffffff;
-    color: {PRIMARY} !important;
-    box-shadow: 0 2px 8px rgba(20,20,20,0.08);
-}}
+.stTabs [data-baseweb="tab"] {{ border-radius: 999px; padding: 10px 22px; font-weight: 700; color: {MUTED}; background: transparent; height: auto; }}
+.stTabs [aria-selected="true"] {{ background: {INK}; color: #fff !important; }}
 .stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] {{ display: none; }}
 
-/* ---------- Manglish table ---------- */
-.manglish-table {{
-    width: 100%; border-collapse: separate; border-spacing: 0;
-    margin: 12px 0 24px 0; font-size: 15px;
-    border-radius: 14px; overflow: hidden; border: 1px solid {BORDER};
-    background: white;
-}}
-.manglish-table th {{ font-weight: 700; padding: 14px 18px; text-align: left; border-bottom: 2px solid {BORDER}; }}
-.manglish-table th:first-child {{ background: #fdecec; color: #9b2c2c; }}
-.manglish-table th:last-child {{ background: #e3f5ea; color: #1f6b3d; }}
-.manglish-table td {{ padding: 12px 18px; border-bottom: 1px solid {BORDER}; }}
-.manglish-table tr:last-child td {{ border-bottom: none; }}
-.manglish-table td:first-child {{ color: #9b2c2c; background: #fffafa; width: 50%; border-right: 1px solid {BORDER}; }}
-.manglish-table td:last-child {{ font-weight: 600; color: #1f6b3d; background: #fafffc; width: 50%; }}
+/* ---------- SEGMENTED RADIO ---------- */
+div[role="radiogroup"] {{ gap: 8px; }}
+div[role="radiogroup"] > label {{ background: rgba(255,255,255,.8); border: 1px solid #e2e8f0; border-radius: 999px; padding: 6px 16px; transition: all .15s; }}
+div[role="radiogroup"] > label:has(input:checked) {{ background: {INK}; border-color: {INK}; }}
+div[role="radiogroup"] > label:has(input:checked) p {{ color: #fff !important; }}
+div[role="radiogroup"] > label > div:first-child {{ display: none; }}
 
-hr {{ border-color: {BORDER} !important; }}
+[data-testid="stDataFrame"] {{ border-radius: 14px; overflow: hidden; }}
+hr {{ border-color: rgba(15,23,42,.08) !important; }}
+
+/* ---------- SECTION HEADINGS ---------- */
+.sec {{ display: flex; align-items: center; gap: 12px; margin: 8px 0 14px; }}
+.sec i {{ width: 6px; height: 28px; border-radius: 4px; background: linear-gradient({AMBER}, {CYAN}); }}
+.sec h3 {{ margin: 0 !important; font-size: 1.35rem !important; }}
+
+/* ---------- MANGLISH TABLE ---------- */
+.manglish-table {{ width: 100%; border-collapse: separate; border-spacing: 0 8px; font-size: 15px; }}
+.manglish-table th {{ text-align: left; padding: 10px 20px; font-family: 'Sora', sans-serif; font-weight: 700; font-size: .9rem; color: {MUTED}; }}
+.manglish-table td {{ padding: 16px 20px; background: #fff; width: 50%; box-shadow: 0 8px 20px -14px rgba(15,23,42,.3); }}
+.manglish-table td:first-child {{ border-radius: 14px 0 0 14px; color: #9f1239; border-left: 5px solid {ROSE}; }}
+.manglish-table td:last-child {{ border-radius: 0 14px 14px 0; color: #065f46; font-weight: 600; border-right: 5px solid #10b981; }}
 </style>
 """, unsafe_allow_html=True)
 
 # ============================================================
 # DATA LOADING
 # ============================================================
-
 @st.cache_data
 def load_predictions():
     return pd.read_pickle(DATA_DIR / "final_predictions.pkl")
 
 @st.cache_data
 def load_model_data():
-    with open(DATA_DIR / "model_results.json", "r", encoding="utf-8") as file:
-        return json.load(file)
+    with open(DATA_DIR / "model_results.json", "r", encoding="utf-8") as f:
+        return json.load(f)
 
 @st.cache_data
 def load_feature_data():
-    filenames = {
-        "tfidf": "top_tfidf_terms_per_class.csv",
-        "keywords": "top_keywords_per_class.csv",
-        "platform_counts": "class_counts_by_platform.csv",
-        "class_counts": "class_counts.csv",
-    }
-    result = {}
-    for key, filename in filenames.items():
-        path = DATA_DIR / filename
-        result[key] = pd.read_csv(path) if path.exists() else pd.DataFrame()
-    return result
+    files = {"tfidf": "top_tfidf_terms_per_class.csv", "keywords": "top_keywords_per_class.csv",
+             "platform_counts": "class_counts_by_platform.csv", "class_counts": "class_counts.csv"}
+    return {k: (pd.read_csv(DATA_DIR / v) if (DATA_DIR / v).exists() else pd.DataFrame()) for k, v in files.items()}
 
 @st.cache_data
 def load_normalization_data():
-    path = DATA_DIR / "normalization_comparison.xlsx"
-    return pd.read_excel(path) if path.exists() else None
+    p = DATA_DIR / "normalization_comparison.xlsx"
+    return pd.read_excel(p) if p.exists() else None
 
 try:
     df = load_predictions()
@@ -261,7 +150,6 @@ except Exception as e:
 
 feature_data = load_feature_data()
 df_norm = load_normalization_data()
-
 labels = model_data["labels"]
 all_models = model_data["models"]
 rf_models = [m for m in all_models if m["family"] == "Random Forest"]
@@ -269,21 +157,18 @@ xlmr_models = [m for m in all_models if m["family"] == "XLM-RoBERTa"]
 best_overall = max(all_models, key=lambda m: m["metrics"]["Accuracy"])
 
 # ============================================================
-# HELPER FUNCTIONS
+# HELPERS
 # ============================================================
-
-def section(title, subtitle=""):
-    sub = f'<div class="section-sub">{subtitle}</div>' if subtitle else ""
-    st.markdown(f'<div class="section-title">{title}</div>{sub}', unsafe_allow_html=True)
+def section(title):
+    st.markdown(f"<div class='sec'><i></i><h3>{title}</h3></div>", unsafe_allow_html=True)
 
 def style_fig(fig, height=None):
-    fig.update_layout(
-        font=dict(family="Plus Jakarta Sans, sans-serif", color=TEXT, size=13),
-        plot_bgcolor="rgba(0,0,0,0)",
-        paper_bgcolor="rgba(0,0,0,0)",
-    )
-    if height:
-        fig.update_layout(height=height)
+    fig.update_layout(template="plotly_white", plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
+                      font=dict(family="DM Sans, sans-serif", color=SLATE, size=13),
+                      hoverlabel=dict(bgcolor=INK, font=dict(color="white", family="DM Sans"), bordercolor=INK))
+    if height: fig.update_layout(height=height)
+    fig.update_xaxes(showline=False, zeroline=False)
+    fig.update_yaxes(showline=False, zeroline=False, gridcolor="rgba(15,23,42,.07)")
     return fig
 
 def show_comparison(models):
@@ -292,399 +177,247 @@ def show_comparison(models):
         return
 
     def sort_key(m):
-        name = m.get("name", "")
-        family = m.get("family", "")
-        prep = m.get("preprocessing", "")
+        name, prep = m.get("name", ""), m.get("preprocessing", "")
         if not prep:
-            if "No Manglish" in name: prep = "No Manglish"
-            elif "Manglish" in name: prep = "Manglish"
-            else: prep = "Z_Other"
-        base_name = name.replace("No Manglish", "").replace("Manglish", "").replace("—", "").replace("-", "").strip(" ()")
-        return (family, base_name, prep)
+            prep = "No Manglish" if "No Manglish" in name else ("Manglish" if "Manglish" in name else "Z_Other")
+        base = name.replace("No Manglish", "").replace("Manglish", "").replace("—", "").replace("-", "").strip(" ()")
+        return (m.get("family", ""), base, prep)
 
-    sorted_models = sorted(models, key=sort_key)
-    multi_data = {}
-    display_metrics = ["Accuracy", "Precision", "Recall", "Macro-F1", "Weighted-F1"]
+    ms = sorted(models, key=sort_key)
+    disp = ["Accuracy", "Precision", "Recall", "Macro-F1", "Weighted-F1"]
+    keys = ["Accuracy", "Precision (Weighted)", "Recall (Weighted)", "F1 (Macro)", "F1 (Weighted)"]
+    table = pd.DataFrame({(m.get("family", "Model"), m["name"]): [m["metrics"].get(k, 0) for k in keys] for m in ms}, index=disp)
+    table.index.name = "Evaluation Metric"
 
-    for model in sorted_models:
-        family = model.get("family", "Model")
-        name = model["name"]
-        metrics = model["metrics"]
-        multi_data[(family, name)] = [
-            metrics.get("Accuracy", 0), metrics.get("Precision (Weighted)", 0),
-            metrics.get("Recall (Weighted)", 0), metrics.get("F1 (Macro)", 0), metrics.get("F1 (Weighted)", 0),
-        ]
+    section("Performance metrics")
+    st.dataframe(table.style.format("{:.2f}%").background_gradient(cmap="YlGnBu", axis=1), use_container_width=True)
 
-    comparison_df = pd.DataFrame(multi_data, index=display_metrics)
-    comparison_df.index.name = "Evaluation Metric"
-
-    section("🔢 Performance Metrics", "Darker blue = higher score.")
-    styled = comparison_df.style.format("{:.2f}%").background_gradient(cmap="Blues", axis=1)
-    st.dataframe(styled, use_container_width=True)
-
-    flat_rows = []
-    for model in sorted_models:
-        metrics = model["metrics"]
-        flat_rows.append({
-            "Model": model["name"], "Accuracy": metrics.get("Accuracy", 0),
-            "Precision": metrics.get("Precision (Weighted)", 0), "Recall": metrics.get("Recall (Weighted)", 0),
-            "Macro-F1": metrics.get("F1 (Macro)", 0), "Weighted-F1": metrics.get("F1 (Weighted)", 0),
-        })
-
-    flat_df = pd.DataFrame(flat_rows)
-    section("📊 Performance Chart", "Taller bar = better. Compare models side by side.")
-    melted = flat_df.melt(id_vars=["Model"], value_vars=display_metrics, var_name="Metric", value_name="Score")
-
-    fig = px.bar(
-        melted, x="Model", y="Score", color="Metric", barmode="group", text="Score",
-        template="plotly_white", color_discrete_sequence=SERIES_COLORS,
-        category_orders={"Model": [m["name"] for m in sorted_models]},
-    )
-    fig.update_traces(
-        texttemplate="%{text:.1f}", textposition="outside", marker_line_width=0,
-        hovertemplate="<b>%{x}</b><br>%{fullData.name}: %{y:.2f}%<extra></extra>",
-    )
-    fig.update_layout(
-        xaxis_title="", yaxis_title="Score (%)",
-        legend=dict(orientation="h", y=1.14, title_text=""),
-        margin=dict(t=90, b=90, l=30, r=20),
-    )
-    fig.update_yaxes(range=[0, 108], showgrid=True, gridcolor="#eeece8")
-    style_fig(fig, 520)
+    flat = pd.DataFrame([{"Model": m["name"], **{d: m["metrics"].get(k, 0) for d, k in zip(disp, keys)}} for m in ms])
+    melted = flat.melt(id_vars=["Model"], value_vars=disp, var_name="Metric", value_name="Score")
+    section("Performance comparison")
+    fig = px.bar(melted, x="Model", y="Score", color="Metric", barmode="group", text="Score",
+                 color_discrete_sequence=METRIC_COLORS, category_orders={"Model": [m["name"] for m in ms], "Metric": disp})
+    fig.update_traces(texttemplate="%{text:.1f}", textposition="outside", marker_cornerradius=8, marker_line_width=0,
+                      hovertemplate="<b>%{x}</b><br>%{fullData.name}: %{y:.2f}%<extra></extra>")
+    style_fig(fig, 540).update_layout(xaxis_title="", yaxis_title="Score (%)", bargap=.25, bargroupgap=.06,
+                                      legend=dict(orientation="h", y=1.14, title=None), margin=dict(t=90, b=90, l=30, r=20))
+    fig.update_yaxes(range=[0, 108])
     with st.container(border=True):
         st.plotly_chart(fig, use_container_width=True)
 
 def show_confusion_matrix(model):
-    """Four-class matrix with row recall, column precision and summary metrics."""
     cm = np.asarray(model["confusion_matrix"], dtype=int)
     n = len(labels)
     if cm.shape != (n, n):
         st.error("Confusion matrix dimensions do not match the configured labels.")
         return
+    rt, ct = cm.sum(axis=1), cm.sum(axis=0)
+    correct, total = int(np.trace(cm)), int(cm.sum())
+    prec = np.divide(np.diag(cm), ct, out=np.zeros(n), where=ct != 0)
+    rec = np.divide(np.diag(cm), rt, out=np.zeros(n), where=rt != 0)
+    f1 = np.divide(2 * prec * rec, prec + rec, out=np.zeros(n), where=(prec + rec) != 0)
+    acc = 100 * correct / total if total else 0.0
+    macro = 100 * float(f1.mean())
+    wtd = 100 * float(np.average(f1, weights=rt)) if total else 0.0
 
-    row_totals = cm.sum(axis=1)
-    col_totals = cm.sum(axis=0)
-    correct = int(np.trace(cm))
-    total = int(cm.sum())
-    wrong = total - correct
-    accuracy = 100 * correct / total if total else 0.0
-    precision = np.divide(np.diag(cm), col_totals, out=np.zeros(n, dtype=float), where=col_totals != 0)
-    recall = np.divide(np.diag(cm), row_totals, out=np.zeros(n, dtype=float), where=row_totals != 0)
-    f1 = np.divide(2 * precision * recall, precision + recall,
-                   out=np.zeros(n, dtype=float), where=(precision + recall) != 0)
-    macro_f1 = 100 * float(f1.mean())
-    weighted_f1 = 100 * float(np.average(f1, weights=row_totals)) if total else 0.0
-
-    short_labels = {
-        "Human Factors": "Human",
-        "Road/Environmental Factors": "Road / Environment",
-        "Unknown": "Unknown",
-        "Vehicle Factors": "Vehicle",
-    }
-    names = [html.escape(short_labels.get(str(label), str(label))) for label in labels]
-    headings = "".join(f'<th class="cm-head">{name}</th>' for name in names)
+    short = {"Human Factors": "Human", "Road/Environmental Factors": "Road / Env.", "Unknown": "Unknown", "Vehicle Factors": "Vehicle"}
+    names = [html.escape(short.get(str(l), str(l))) for l in labels]
+    heads = "".join(f'<th class="h">{x}</th>' for x in names)
     rows = []
-    for i, name in enumerate(names):
+    for i, nm in enumerate(names):
         cells = ""
         for j in range(n):
-            share = cm[i, j] / row_totals[i] if row_totals[i] else 0
-            if i == j:  # correct: blue, darker = higher share of the row
-                bg = f"rgba(42,120,214,{0.14 + 0.62 * share:.2f})"
-                fg = "#ffffff" if share > 0.55 else "#123a6b"
-                cls = "cm-correct"
-            else:       # wrong: warm tint, only visible when it matters
-                bg = f"rgba(224,138,30,{min(0.10 + 1.2 * share, 0.55):.2f})" if cm[i, j] else "#f6f5f2"
-                fg = "#6b4a12"
-                cls = "cm-error"
-            cells += (
-                f'<td class="cm-cell {cls}" style="background:{bg};color:{fg}" '
-                f'title="Actual: {html.escape(str(labels[i]))} | Predicted: {html.escape(str(labels[j]))}">'
-                f'<strong>{cm[i, j]:,}</strong></td>'
-            )
-        rows.append(
-            f'<tr><th class="cm-rowhead">{name}</th>{cells}'
-            f'<td class="cm-stat"><strong>{recall[i] * 100:.1f}%</strong>'
-            f'<small>{cm[i, i]:,} / {row_totals[i]:,} actual</small></td></tr>'
-        )
-    precision_cells = "".join(
-        f'<td class="cm-stat"><strong>{precision[j] * 100:.1f}%</strong>'
-        f'<small>{cm[j, j]:,} / {col_totals[j]:,} predicted</small></td>'
-        for j in range(n)
-    )
-    matrix_html = f"""
-    <html><head><style>
-      * {{box-sizing:border-box}}
-      body {{margin:0;font-family:'Plus Jakarta Sans',Arial,sans-serif;color:{TEXT};background:white}}
-      .cm-wrap {{width:100%;overflow-x:auto;padding:4px 2px 12px}}
-      .cm-title {{font-weight:800;font-size:16px;margin:4px 0 6px}}
-      .cm-subtitle {{font-size:12px;color:{MUTED};margin-bottom:14px}}
-      table {{width:100%;border-collapse:separate;border-spacing:3px;table-layout:fixed;min-width:490px}}
-      th,td {{text-align:center;overflow-wrap:anywhere}}
-      .cm-head {{font-size:11px;color:#4b4f55;font-weight:700;padding:8px 2px}}
-      .cm-rowhead {{font-size:11px;color:#4b4f55;text-align:left;width:90px;padding:6px}}
-      .cm-cell {{height:72px;border-radius:9px}}
-      .cm-cell strong {{font-size:20px}}
-      .cm-stat {{background:{BG_SOFT};border-radius:9px;padding:7px 3px;color:#1b6f66}}
-      .cm-stat strong {{font-size:13px;display:block}}
-      .cm-stat small {{font-size:10px;color:{MUTED};display:block;margin-top:5px}}
-      .cm-axis {{font-size:12px;font-weight:700;text-align:center;color:#4b4f55}}
-      .cm-legend {{font-size:11px;color:{MUTED};margin-top:10px}}
-      .dot {{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}}
-      .cm-summary {{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}}
-      .cm-card {{border:1px solid {BORDER};border-radius:10px;padding:10px 6px;text-align:center;background:white}}
-      .cm-card small {{font-size:10px;color:{MUTED};display:block}}
-      .cm-card strong {{font-size:16px;display:block;margin-top:5px}}
-    </style></head><body>
-      <div class="cm-wrap">
-        <div class="cm-title">{html.escape(str(model['name']))}</div>
-        <div class="cm-subtitle">Actual classes in rows · Predicted classes in columns</div>
-        <div class="cm-axis">Predicted cause →</div>
-        <table aria-label="Confusion matrix with per-class recall and precision">
-          <thead><tr><th class="cm-rowhead">Actual ↓</th>{headings}<th class="cm-head">Recall →</th></tr></thead>
-          <tbody>{''.join(rows)}
-            <tr><th class="cm-rowhead">Precision ↓</th>{precision_cells}<td></td></tr>
-          </tbody>
-        </table>
-        <div class="cm-legend">
-          <span class="dot" style="background:rgba(42,120,214,.6)"></span>Correct (diagonal, darker = more)
-          &nbsp;&nbsp;<span class="dot" style="background:rgba(224,138,30,.45)"></span>Misclassified (orange)</div>
-        <div class="cm-summary">
-          <div class="cm-card"><small>Accuracy</small><strong>{accuracy:.1f}%</strong></div>
-          <div class="cm-card"><small>Macro-F1</small><strong>{macro_f1:.1f}%</strong></div>
-          <div class="cm-card"><small>Weighted-F1</small><strong>{weighted_f1:.1f}%</strong></div>
-          <div class="cm-card"><small>Total samples</small><strong>{total:,}</strong></div>
-          <div class="cm-card"><small>Correct predictions</small><strong>{correct:,}</strong></div>
-          <div class="cm-card"><small>Misclassified</small><strong>{wrong:,}</strong></div>
-        </div>
-      </div>
-    </body></html>"""
+            share = cm[i, j] / rt[i] if rt[i] else 0
+            if i == j:
+                bg, fg = f"rgba(6,182,212,{0.15 + 0.8 * share:.2f})", ("#fff" if share > .55 else "#0e4f5c")
+            else:
+                bg, fg = f"rgba(251,113,133,{min(0.08 + 2.2 * share, 0.85):.2f})", "#7f1d3a"
+            cells += (f'<td class="c" style="background:{bg};color:{fg}" title="Actual: {html.escape(str(labels[i]))} | Predicted: {html.escape(str(labels[j]))}">'
+                      f'<b>{cm[i, j]:,}</b><small>{share * 100:.1f}%</small></td>')
+        rows.append(f'<tr><th class="r">{nm}</th>{cells}<td class="s"><b>{rec[i] * 100:.1f}%</b><small>{cm[i, i]:,} / {rt[i]:,}</small></td></tr>')
+    pcells = "".join(f'<td class="s"><b>{prec[j] * 100:.1f}%</b><small>{cm[j, j]:,} / {ct[j]:,}</small></td>' for j in range(n))
+    stats = [("Accuracy", f"{acc:.1f}%"), ("Macro-F1", f"{macro:.1f}%"), ("Weighted-F1", f"{wtd:.1f}%"),
+             ("Total samples", f"{total:,}"), ("Correct", f"{correct:,}"), ("Misclassified", f"{total - correct:,}")]
+    cards = "".join(f'<div class="k"><small>{a}</small><b>{b}</b></div>' for a, b in stats)
+
+    page = f"""<html><head><style>
+    @import url('{FONT_URL}');
+    *{{box-sizing:border-box}} body{{margin:0;font-family:'DM Sans',sans-serif;color:{INK};background:transparent}}
+    .wrap{{padding:6px 4px 12px;overflow-x:auto}}
+    .t{{font-family:'Sora',sans-serif;font-weight:800;font-size:17px;margin:4px 0 4px}}
+    .sub{{font-size:12px;color:{MUTED};margin-bottom:12px}}
+    table{{width:100%;border-collapse:separate;border-spacing:5px;table-layout:fixed;min-width:500px}}
+    th,td{{text-align:center;overflow-wrap:anywhere}}
+    .h{{font-size:11px;font-weight:700;color:{MUTED};padding:6px 2px}}
+    .r{{font-size:11px;font-weight:700;color:{MUTED};text-align:left;width:84px;padding:4px}}
+    .c{{height:74px;border-radius:14px;transition:transform .15s}} .c:hover{{transform:scale(1.05)}}
+    .c b{{font-family:'Sora',sans-serif;font-size:20px;display:block}} .c small{{font-size:10px;opacity:.85}}
+    .s{{background:#fff;border-radius:12px;padding:8px 3px;box-shadow:0 4px 12px -6px rgba(15,23,42,.25)}}
+    .s b{{font-size:13px;color:#0f766e;display:block}} .s small{{font-size:10px;color:{MUTED};display:block;margin-top:4px}}
+    .lg{{font-size:11px;color:{MUTED};margin-top:10px}} .d{{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 4px 0 0}}
+    .g{{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}}
+    .k{{background:{INK};border-radius:14px;padding:11px 6px;text-align:center}}
+    .k small{{display:block;font-size:10px;color:#94a3b8}} .k b{{display:block;font-family:'Sora',sans-serif;font-size:17px;margin-top:4px;color:#fff}}
+    </style></head><body><div class="wrap">
+    <div class="t">{html.escape(str(model['name']))}</div>
+    <div class="sub">Rows: actual class · Columns: predicted class · Darker cell = larger share of that actual class</div>
+    <table><thead><tr><th class="r">Actual ↓ / Predicted →</th>{heads}<th class="h">Recall</th></tr></thead>
+    <tbody>{''.join(rows)}<tr><th class="r">Precision</th>{pcells}<td></td></tr></tbody></table>
+    <div class="lg"><span class="d" style="background:rgba(6,182,212,.8)"></span>Correct (diagonal)&nbsp;&nbsp;
+    <span class="d" style="background:rgba(251,113,133,.6)"></span>Misclassified</div>
+    <div class="g">{cards}</div></div></body></html>"""
     with st.container(border=True):
-        components.html(matrix_html, height=665, scrolling=True)
-        st.caption("Recall reads across each actual-class row; precision reads down each predicted-class column. "
-                   "Macro-F1 treats all classes equally, while Weighted-F1 accounts for class support.")
+        components.html(page, height=690, scrolling=True)
+        st.caption("Recall reads across each row; precision reads down each column. Macro-F1 treats all classes equally, Weighted-F1 accounts for class support.")
 
 def show_classification_report(model):
-    rows = [{"Cause Category": label, "Precision": model["report"][label]["precision"],
-             "Recall": model["report"][label]["recall"], "F1-Score": model["report"][label]["f1"],
-             "Support": model["report"][label]["support"]} for label in labels]
-    report_df = pd.DataFrame(rows)
-    styled = report_df.style.format({"Precision": "{:.3f}", "Recall": "{:.3f}", "F1-Score": "{:.3f}"}) \
-        .background_gradient(subset=["Precision", "Recall", "F1-Score"], cmap="Blues")
-    st.dataframe(styled, use_container_width=True, hide_index=True)
+    rep = model["report"]
+    rdf = pd.DataFrame([{"Cause Category": l, "Precision": rep[l]["precision"], "Recall": rep[l]["recall"], "F1-Score": rep[l]["f1"], "Support": rep[l]["support"]} for l in labels])
+    st.dataframe(rdf.style.format({"Precision": "{:.3f}", "Recall": "{:.3f}", "F1-Score": "{:.3f}"})
+                 .background_gradient(subset=["Precision", "Recall", "F1-Score"], cmap="YlGnBu"), use_container_width=True, hide_index=True)
 
 def get_xlmr_model(preprocessing, learning_rate):
-    lr_token = "5e5" if learning_rate == "5e-05" else "3e5"
-    matches = [m for m in xlmr_models if m.get("preprocessing") == preprocessing and lr_token in m["id"]]
-    return matches[0] if matches else None
+    tok = "5e5" if learning_rate == "5e-05" else "3e5"
+    return next((m for m in xlmr_models if m.get("preprocessing") == preprocessing and tok in m["id"]), None)
 
-def show_preprocessing_difference(manglish_model, no_manglish_model):
-    if not manglish_model or not no_manglish_model:
+def show_preprocessing_difference(mg, nm):
+    if not mg or not nm:
         st.warning("Missing model results for comparison.")
         return
-    metrics = [("Accuracy", "Accuracy"), ("F1 (Weighted)", "Weighted-F1"), ("F1 (Macro)", "Macro-F1")]
-    cols = st.columns(3)
-    for col, (key, title) in zip(cols, metrics):
-        m_score, nm_score = manglish_model["metrics"][key], no_manglish_model["metrics"][key]
-        col.metric(title, f"{m_score:.2f}%", f"{m_score - nm_score:+.2f} pp")
+    for col, (key, title) in zip(st.columns(3), [("Accuracy", "Accuracy"), ("F1 (Weighted)", "Weighted-F1"), ("F1 (Macro)", "Macro-F1")]):
+        a, b = mg["metrics"][key], nm["metrics"][key]
+        col.metric(title, f"{a:.2f}%", f"{a - b:+.2f} pp")
     st.caption("Values show Manglish performance and the difference relative to No Manglish. Positive values favour Manglish.")
 
-def show_feature_table(data, title, cmap="Blues"):
+def show_feature_table(data, title, cmap="YlGnBu"):
     section(title)
     if data.empty:
         st.info("Feature data is not available.")
         return
-    numeric_cols = data.select_dtypes(include="number").columns.tolist()
-    styled = data.style.background_gradient(subset=numeric_cols, cmap=cmap) if numeric_cols else data.style
+    num = data.select_dtypes(include="number").columns.tolist()
+    styled = data.style.background_gradient(subset=num, cmap=cmap) if num else data.style
     with st.container(border=True):
         st.dataframe(styled, use_container_width=True, hide_index=True, height=380)
 
 # ============================================================
-# HERO BANNER
+# HERO + FILTERS
 # ============================================================
-
-st.markdown(
-    '<div class="hero">'
-    '<h1>🚧 Road Accident Cause Insights</h1>'
-    '<p>What do Malaysians say causes road accidents? This dashboard reads posts from social media '
-    'and sorts them into likely causes, so trends are easy to spot.</p>'
-    '<span class="pill">🐦 X (Twitter)</span><span class="pill">🤖 Reddit</span>'
-    '<span class="pill">📘 Facebook</span><span class="pill">🇲🇾 Malay · English · Manglish</span>'
-    '</div>',
-    unsafe_allow_html=True,
-)
-
-# ============================================================
-# FILTERS
-# ============================================================
+st.markdown(f"""
+<div class="hero">
+  <h1>What really causes road accidents in Malaysia?</h1>
+  <p>Posts from X, Reddit and Facebook, written in English, Malay and Manglish, sorted into causes by machine learning.</p>
+  <span class="pill"><b>{len(df):,}</b> posts analysed</span>
+  <span class="pill"><b>{df['platform'].nunique()}</b> platforms</span>
+  <span class="pill"><b>{len(all_models)}</b> models compared</span>
+  <span class="pill">Best accuracy <b>{best_overall['metrics']['Accuracy']:.1f}%</b></span>
+  <div class="lane"></div>
+</div>
+""", unsafe_allow_html=True)
 
 with st.form("dashboard_filters"):
-    st.markdown("**🎯 Filter the results**")
-    col1, col2 = st.columns(2)
-    with col1:
-        platform_options = sorted(df["platform"].dropna().unique().tolist())
-        selected_platforms = st.multiselect("📱 Platform", options=platform_options, default=platform_options)
-    with col2:
-        category_options = sorted(df["cause_category"].dropna().unique().tolist())
-        selected_categories = st.multiselect("⚠️ Cause category", options=category_options, default=category_options)
-    st.form_submit_button("Apply Filters")
+    section("Filter the data")
+    c1, c2 = st.columns(2)
+    with c1:
+        plat_opts = sorted(df["platform"].dropna().unique().tolist())
+        sel_plat = st.multiselect("Platform", options=plat_opts, default=plat_opts)
+    with c2:
+        cat_opts = sorted(df["cause_category"].dropna().unique().tolist())
+        sel_cat = st.multiselect("Cause category", options=cat_opts, default=cat_opts)
+    st.form_submit_button("Apply filters")
 
-filtered_df = df[df["platform"].isin(selected_platforms) & df["cause_category"].isin(selected_categories)].copy()
-
-# ============================================================
-# MAIN TABS
-# ============================================================
-
-tab_home, tab_features, tab_models = st.tabs(["🏠 Home", "🔍 Textual Features & Data", "📊 Model Performance"])
+filtered_df = df[df["platform"].isin(sel_plat) & df["cause_category"].isin(sel_cat)].copy()
+tab_home, tab_features, tab_models = st.tabs(["Overview", "Textual features & data", "Model performance"])
 
 # ============================================================
-# TAB 1: HOME
+# TAB 1: OVERVIEW
 # ============================================================
-
 with tab_home:
-    if filtered_df.empty:
-        st.info("No posts match the selected filters.")
-    else:
-        top_cause = filtered_df["cause_category"].mode().iloc[0]
-        top_share = 100 * (filtered_df["cause_category"] == top_cause).mean()
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Total posts analysed", f"{len(filtered_df):,}")
+    c2.metric("Platforms covered", filtered_df["platform"].nunique())
+    c3.metric("Top cause", filtered_df["cause_category"].mode().iloc[0] if not filtered_df.empty else "N/A")
+    st.markdown("<br>", unsafe_allow_html=True)
 
-        col1, col2, col3, col4 = st.columns(4)
-        col1.metric("Total Posts Analyzed", f"{len(filtered_df):,}")
-        col2.metric("Platforms Covered", filtered_df["platform"].nunique())
-        col3.metric("Top Cause", top_cause)
-        col4.metric("Share of Top Cause", f"{top_share:.1f}%")
-
-        st.markdown(
-            f'<div class="insight">💡 <b>Quick read:</b> Most posts point to <b>{html.escape(str(top_cause))}</b> '
-            f'({top_share:.1f}% of the {len(filtered_df):,} posts shown).</div>',
-            unsafe_allow_html=True,
-        )
-
-        chart_col1, chart_col2 = st.columns([1.5, 1])
-
-        with chart_col1:
-            section("📊 Cause Category Distribution", "How many posts fall under each cause.")
+    left, right = st.columns([1.5, 1])
+    with left:
+        section("Cause category distribution")
+        if not filtered_df.empty:
             counts = filtered_df["cause_category"].value_counts().reset_index()
             counts.columns = ["Cause Category", "Count"]
-            fig = px.bar(
-                counts, x="Count", y="Cause Category", color="Cause Category", text="Count",
-                orientation="h", template="plotly_white", color_discrete_map=CAUSE_COLORS,
-            )
-            fig.update_layout(showlegend=False, yaxis={"categoryorder": "total ascending", "title": ""},
-                              xaxis_title="Number of posts", margin=dict(l=0, r=10, t=10, b=0))
-            fig.update_traces(marker_line_width=0, textposition="outside", texttemplate="%{text:,}",
-                              hovertemplate="<b>%{y}</b><br>Posts: %{x:,}<extra></extra>")
-            fig.update_xaxes(showgrid=True, gridcolor="#eeece8")
-            style_fig(fig, 380)
+            fig = px.bar(counts, x="Count", y="Cause Category", color="Cause Category", text="Count", orientation="h",
+                         color_discrete_map=CAUSE_COLORS)
+            style_fig(fig, 400).update_layout(showlegend=False, yaxis={"categoryorder": "total ascending", "title": ""}, margin=dict(l=0, r=20, t=10, b=0))
+            fig.update_traces(marker_cornerradius=10, marker_line_width=0, textposition="outside", texttemplate="%{text:,}",
+                              hovertemplate="<b>%{y}</b><br>Count: %{x:,}<extra></extra>")
+            with st.container(border=True):
+                st.plotly_chart(fig, use_container_width=True)
+        else:
+            st.info("No posts match the selected filters.")
+    with right:
+        section("Platform share")
+        if not filtered_df.empty:
+            pc = filtered_df["platform"].value_counts().reset_index()
+            pc.columns = ["Platform", "Count"]
+            fig = px.pie(pc, names="Platform", values="Count", hole=0.62, color_discrete_sequence=[INK, CYAN, AMBER, VIOLET, ROSE])
+            style_fig(fig, 400).update_layout(margin=dict(t=10, b=10, l=0, r=0), legend=dict(orientation="h", y=-0.05))
+            fig.update_traces(textinfo="percent", marker=dict(line=dict(color="white", width=3)), hovertemplate="<b>%{label}</b><br>Count: %{value:,}<extra></extra>")
             with st.container(border=True):
                 st.plotly_chart(fig, use_container_width=True)
 
-        with chart_col2:
-            section("📱 Platform Share", "Where the posts came from.")
-            platform_counts = filtered_df["platform"].value_counts().reset_index()
-            platform_counts.columns = ["Platform", "Count"]
-            fig = px.pie(platform_counts, names="Platform", values="Count", hole=0.58,
-                         color_discrete_sequence=SERIES_COLORS)
-            fig.update_traces(textinfo="percent", marker=dict(line=dict(color="white", width=3)),
-                              hovertemplate="<b>%{label}</b><br>Posts: %{value:,}<extra></extra>")
-            fig.update_layout(margin=dict(t=10, b=10, l=0, r=0), legend=dict(orientation="h", y=-0.08))
-            style_fig(fig, 380)
-            with st.container(border=True):
-                st.plotly_chart(fig, use_container_width=True)
-
-    section("📝 Confirmed Accident Feed",
-            "A scrolling sample of real posts. Hover over the cards to pause.")
-
-    confirmed_df = filtered_df[filtered_df["cause_category"] != "Unknown"]
-    sample_size = min(15, len(confirmed_df))
-
-    if sample_size > 0:
-        sample_df = confirmed_df.sample(n=sample_size, random_state=42)
-        emojis = {"X": "🐦", "X/Twitter": "🐦", "Twitter": "🐦", "Reddit": "🤖", "Facebook": "📘"}
-        cards_html = ""
-
-        for _, row in sample_df.iterrows():
-            platform, cause = str(row.get("platform", "Unknown")), str(row.get("cause_category", "Unknown"))
-            title, content = str(row.get("post_title", "")), str(row.get("text_content", ""))
-            if title.lower() in ("nan", "none"):
-                title = ""
-            emoji = emojis.get(platform, "💬")
-            bg, fg = CAUSE_BADGE.get(cause, ("#eceef0", "#555a60"))
-            accent = CAUSE_COLORS.get(cause, "#9aa0a6")
-            cards_html += f"""
-            <div class="post-card" style="border-top:4px solid {accent}">
-                <div class="post-header">
-                    <b>{emoji} {html.escape(platform)}</b>
-                    <span class="badge" style="background:{bg};color:{fg}">{html.escape(cause)}</span>
-                </div>
-                <div class="post-title">{html.escape(title[:90])}</div>
-                <div class="post-content">{html.escape(content[:250])}{'...' if len(content) > 250 else ''}</div>
-            </div>
-            """
-
-        carousel_html = f"""
-        <html>
-        <head>
-        <style>
-        body {{ margin: 0; font-family: 'Plus Jakarta Sans', Arial, sans-serif; background: transparent; }}
-        .carousel-wrapper {{
-            width: 100%; overflow: hidden;
-            -webkit-mask-image: linear-gradient(to right, transparent, black 3%, black 97%, transparent);
-            mask-image: linear-gradient(to right, transparent, black 3%, black 97%, transparent);
-            padding: 15px 0;
-        }}
-        .track {{ display: flex; gap: 22px; width: max-content; animation: scroll 55s linear infinite; padding-left: 22px; }}
-        .track:hover {{ animation-play-state: paused; }}
-        .post-card {{
-            background: white; border: 1px solid {BORDER}; border-radius: 16px; padding: 22px; width: 370px; flex-shrink: 0;
-            box-shadow: 0 2px 6px rgba(20,20,20,0.05);
-            transition: transform 0.2s ease, box-shadow 0.2s ease; cursor: default;
-        }}
-        .post-card:hover {{ transform: translateY(-4px); box-shadow: 0 12px 22px -10px rgba(42,120,214,0.35); }}
-        .post-header {{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; font-size: 14px; color: {TEXT}; }}
-        .badge {{ padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; }}
-        .post-title {{ font-weight: 700; color: {TEXT}; margin-bottom: 10px; font-size: 15px; line-height: 1.4; }}
-        .post-content {{ color: #4b4f55; line-height: 1.6; font-size: 14px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }}
-        @keyframes scroll {{ from {{ transform: translateX(0); }} to {{ transform: translateX(calc(-50% - 11px)); }} }}
-        </style>
-        </head>
-        <body>
-            <div class="carousel-wrapper">
-                <div class="track">
-                    {cards_html}
-                    {cards_html}
-                </div>
-            </div>
-        </body>
-        </html>
-        """
-        components.html(carousel_html, height=330, scrolling=False)
+    st.markdown("<br>", unsafe_allow_html=True)
+    section("Confirmed accident feed")
+    st.caption("A scrolling selection of real posts. Hover over the cards to pause.")
+    confirmed = filtered_df[filtered_df["cause_category"] != "Unknown"]
+    k = min(15, len(confirmed))
+    if k > 0:
+        sample = confirmed.sample(n=k, random_state=42)
+        emojis = {"X": "🐦", "Twitter": "🐦", "Reddit": "🤖", "Facebook": "📘"}
+        cards = ""
+        for _, r in sample.iterrows():
+            plat, cause = str(r.get("platform", "Unknown")), str(r.get("cause_category", "Unknown"))
+            title, content = str(r.get("post_title", "")), str(r.get("text_content", ""))
+            color = CAUSE_COLORS.get(cause, CYAN)
+            cards += f"""<div class="post-card" style="--c:{color}">
+              <div class="post-header"><b>{emojis.get(plat, '💬')} {html.escape(plat)}</b><span class="badge" style="--c:{color}">{html.escape(cause)}</span></div>
+              <div class="post-title">{html.escape(title[:90])}</div>
+              <div class="post-content">{html.escape(content[:250])}{'...' if len(content) > 250 else ''}</div></div>"""
+        components.html(f"""<html><head><style>
+        @import url('{FONT_URL}');
+        body{{margin:0;font-family:'DM Sans',sans-serif;background:transparent}}
+        .wrap{{width:100%;overflow:hidden;padding:16px 0 24px;-webkit-mask-image:linear-gradient(to right,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(to right,transparent,#000 4%,#000 96%,transparent)}}
+        .track{{display:flex;gap:22px;width:max-content;animation:scroll 50s linear infinite;padding-left:22px}}
+        .track:hover{{animation-play-state:paused}}
+        .post-card{{width:380px;flex-shrink:0;background:rgba(255,255,255,.9);border:1px solid #fff;border-top:5px solid var(--c);border-radius:20px;padding:22px;
+          box-shadow:0 18px 36px -18px rgba(15,23,42,.3);transition:transform .2s}}
+        .post-card:hover{{transform:translateY(-5px)}}
+        .post-header{{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;color:{INK}}}
+        .badge{{background:color-mix(in srgb,var(--c) 18%,white);color:{INK};padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700}}
+        .post-title{{font-family:'Sora',sans-serif;font-weight:700;color:{INK};margin-bottom:10px;font-size:15px;line-height:1.4}}
+        .post-content{{color:{SLATE};line-height:1.6;font-size:14px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}}
+        @keyframes scroll{{to{{transform:translateX(calc(-50% - 11px))}}}}
+        @media (prefers-reduced-motion:reduce){{.track{{animation:none}}}}
+        </style></head><body><div class="wrap"><div class="track">{cards}{cards}</div></div></body></html>""", height=340, scrolling=False)
     else:
         st.info("No confirmed accident posts available.")
 
 # ============================================================
-# TAB 2: TEXTUAL FEATURES & DATA
+# TAB 2: TEXTUAL FEATURES
 # ============================================================
-
 with tab_features:
-    section("🛠️ Preprocessing Impact (Objective 2)",
-            "How many posts needed Manglish clean-up before the models could read them.")
-    col1, col2 = st.columns(2)
-    with col1:
-        st.metric("Records Changed by Normalization", "68.25%", "11,022 of 16,150 records", delta_color="normal")
-    with col2:
-        st.metric("Records Unchanged", "31.75%", "5,128 of 16,150 records", delta_color="off")
+    section("Preprocessing impact (Objective 2)")
+    c1, c2 = st.columns(2)
+    c1.metric("Records changed by normalization", "68.25%", "11,022 of 16,150 records", delta_color="normal")
+    c2.metric("Records unchanged", "31.75%", "5,128 of 16,150 records", delta_color="off")
+    st.caption("Share of posts that needed Manglish handling and standardization before model training.")
+    st.markdown("<br>", unsafe_allow_html=True)
 
-    section("🔄 Manglish Normalization Examples",
-            "Informal Malay + English text (left) is turned into standard wording (right).")
-
+    section("Manglish normalization examples")
+    st.caption("Informal text mixing English and Malay, turned into standard terms for machine learning.")
     if df_norm is not None and not df_norm.empty:
-        changed_df = df_norm[df_norm["normalization_changed"] == True].copy()
-        changed_df["cleaned_text"] = changed_df["cleaned_text"].astype(str).str.strip()
-        unique_df = changed_df.drop_duplicates(subset=["cleaned_text"])
-        display_df = unique_df[["cleaned_text", "normalized_text"]].rename(columns={
-            "cleaned_text": "Before Normalization (Manglish)",
-            "normalized_text": "After Normalization (Standardized)",
-        })
+        ch = df_norm[df_norm["normalization_changed"] == True].copy()
+        ch["cleaned_text"] = ch["cleaned_text"].astype(str).str.strip()
+        display_df = ch.drop_duplicates(subset=["cleaned_text"])[["cleaned_text", "normalized_text"]].rename(
+            columns={"cleaned_text": "Before Normalization (Manglish)", "normalized_text": "After Normalization (Standardized)"})
         top_examples = display_df.head(10).to_dict(orient="records")
     else:
         top_examples = [
@@ -692,173 +425,145 @@ with tab_features:
             {"Before Normalization (Manglish)": "tayar burst kat highway lepastu jam teruk", "After Normalization (Standardized)": "tayar pecah di lebuh raya lepas itu sesak teruk"},
             {"Before Normalization (Manglish)": "dia drive mmg laju gila mcm nak fly", "After Normalization (Standardized)": "dia pandu memang laju sangat macam hendak terbang"},
             {"Before Normalization (Manglish)": "traffic light merah dia still jalan", "After Normalization (Standardized)": "lampu isyarat merah dia masih jalan"},
-            {"Before Normalization (Manglish)": "moto parking tepi jalan kena langgar dgn car", "After Normalization (Standardized)": "motosikal letak kenderaan di tepi jalan kena langgar dengan kereta"},
             {"Before Normalization (Manglish)": "lorry tu overload then block the whole road", "After Normalization (Standardized)": "lori itu muatan berlebihan kemudian sekat seluruh jalan"},
-            {"Before Normalization (Manglish)": "bawak kereta langgar divider", "After Normalization (Standardized)": "bawa kereta melanggar pembahagi jalan"},
             {"Before Normalization (Manglish)": "takdan nk elak motor tu laju sgt", "After Normalization (Standardized)": "tidak sempat hendak elak motosikal itu laju sangat"},
         ]
         display_df = pd.DataFrame(top_examples)
 
-    table_html = ("<table class='manglish-table'><thead><tr><th>❌ Before (Mixed Manglish)</th>"
-                  "<th>✅ After (Standardized)</th></tr></thead><tbody>")
+    tbl = "<table class='manglish-table'><thead><tr><th>Before (mixed Manglish)</th><th>After (standardized)</th></tr></thead><tbody>"
     for row in top_examples:
-        before = str(row["Before Normalization (Manglish)"])
-        after = str(row["After Normalization (Standardized)"])
-        table_html += f"<tr><td>{html.escape(before)}</td><td>{html.escape(after)}</td></tr>"
-    table_html += "</tbody></table>"
-    st.markdown(table_html, unsafe_allow_html=True)
-
+        tbl += f"<tr><td>{html.escape(str(row['Before Normalization (Manglish)']))}</td><td>{html.escape(str(row['After Normalization (Standardized)']))}</td></tr>"
+    st.markdown(tbl + "</tbody></table>", unsafe_allow_html=True)
     if df_norm is not None and not df_norm.empty and len(display_df) > 10:
-        with st.expander("View Full Normalization Log"):
+        with st.expander("View full normalization log"):
             st.dataframe(display_df.iloc[10:], use_container_width=True, hide_index=True)
 
-    section("📊 Dataset Distribution Overview", "How the labelled data is spread across causes and platforms.")
-    col1, col2 = st.columns(2)
-    with col1:
-        show_feature_table(feature_data["platform_counts"], "📱 Class Counts by Platform")
-    with col2:
-        show_feature_table(feature_data["class_counts"], "🏷️ Overall Class Counts")
-
-    section("🔠 Extracted Textual Features (Manglish Content)", "Words that most strongly signal each cause.")
-    col1, col2 = st.columns(2)
-    with col1:
-        show_feature_table(feature_data["keywords"], "🔑 Top Keywords per Class", "Greens")
-    with col2:
-        show_feature_table(feature_data["tfidf"], "📈 Top TF-IDF Terms per Class", "Greens")
+    st.markdown("<br>", unsafe_allow_html=True)
+    section("Dataset distribution overview")
+    c1, c2 = st.columns(2)
+    with c1: show_feature_table(feature_data["platform_counts"], "Class counts by platform")
+    with c2: show_feature_table(feature_data["class_counts"], "Overall class counts")
+    st.markdown("<br>", unsafe_allow_html=True)
+    section("Extracted textual features (Manglish content)")
+    c1, c2 = st.columns(2)
+    with c1: show_feature_table(feature_data["keywords"], "Top keywords per class", "GnBu")
+    with c2: show_feature_table(feature_data["tfidf"], "Top TF-IDF terms per class", "GnBu")
 
 # ============================================================
 # TAB 3: MODEL PERFORMANCE
 # ============================================================
-
 with tab_models:
-    section("🏆 Best Performing Model Overall", "Chosen by test accuracy.")
+    section("Best performing model overall")
     with st.container(border=True):
-        col1, col2 = st.columns([1, 2])
-        with col1:
-            st.markdown(f"<h3 style='color:{PRIMARY}; margin-top:0;'>{best_overall['name']}</h3>", unsafe_allow_html=True)
-            st.caption(f"Family: {best_overall['family']} | Preprocessing: {best_overall.get('preprocessing', 'N/A')}")
-            m1, m2 = st.columns(2)
-            m1.metric("Accuracy", f"{best_overall['metrics']['Accuracy']:.2f}%")
-            m2.metric("Weighted-F1", f"{best_overall['metrics']['F1 (Weighted)']:.2f}%")
-            m3, m4 = st.columns(2)
-            m3.metric("Macro-F1", f"{best_overall['metrics']['F1 (Macro)']:.2f}%")
-            m4.metric("Recall", f"{best_overall['metrics']['Recall (Weighted)']:.2f}%")
-        with col2:
-            st.markdown("**📊 Per-Class Breakdown**")
+        c1, c2 = st.columns([1, 2])
+        with c1:
+            st.markdown(f"<h3 style='margin-top:0'>{html.escape(best_overall['name'])}</h3>", unsafe_allow_html=True)
+            st.caption(f"{best_overall['family']} · Preprocessing: {best_overall.get('preprocessing', 'N/A')}")
+            a, b = st.columns(2)
+            a.metric("Accuracy", f"{best_overall['metrics']['Accuracy']:.2f}%")
+            b.metric("Weighted-F1", f"{best_overall['metrics']['F1 (Weighted)']:.2f}%")
+            a, b = st.columns(2)
+            a.metric("Macro-F1", f"{best_overall['metrics']['F1 (Macro)']:.2f}%")
+            b.metric("Recall", f"{best_overall['metrics']['Recall (Weighted)']:.2f}%")
+        with c2:
+            st.markdown("#### Per-class breakdown")
             show_classification_report(best_overall)
+    st.caption("Best model is chosen by test accuracy. Also check Macro-F1, because the classes are imbalanced.")
+    st.markdown("<br>", unsafe_allow_html=True)
 
-    st.caption("Macro-F1 should also be considered because the dataset contains imbalanced classes.")
+    view = st.radio("Comparison view", ["Random Forest Comparison", "Deep Learning Comparison", "Manglish vs No Manglish", "All Models Benchmark"], horizontal=True)
+    st.markdown("<br>", unsafe_allow_html=True)
 
-    comparison_view = st.radio(
-        "Select Comparison View",
-        ["Random Forest Comparison", "Deep Learning Comparison", "Manglish vs No Manglish", "All Models Benchmark"],
-        horizontal=True,
-    )
-    st.markdown("<hr>", unsafe_allow_html=True)
-
-    if comparison_view == "Random Forest Comparison":
-        section("🌲 Random Forest: Baseline and Tuned Models")
+    if view == "Random Forest Comparison":
+        section("Random Forest: baseline and tuned models")
         show_comparison(rf_models)
-        section("🔍 Detailed Analysis")
-        selected_rf = st.selectbox("Select Random Forest Model for Matrix & Report", [m["name"] for m in rf_models])
-        chosen_rf = next(m for m in rf_models if m["name"] == selected_rf)
-        col1, col2 = st.columns([1, 1])
-        with col1:
-            show_confusion_matrix(chosen_rf)
-        with col2:
+        section("Detailed analysis")
+        name = st.selectbox("Select Random Forest model", [m["name"] for m in rf_models])
+        m = next(x for x in rf_models if x["name"] == name)
+        c1, c2 = st.columns(2)
+        with c1: show_confusion_matrix(m)
+        with c2:
             with st.container(border=True):
-                st.markdown("**📊 Classification Report**")
-                show_classification_report(chosen_rf)
-                if "hyperparameters" in chosen_rf:
-                    st.markdown("**⚙️ Hyperparameters**")
-                    st.json(chosen_rf["hyperparameters"])
+                st.markdown("#### Classification report")
+                show_classification_report(m)
+                if "hyperparameters" in m:
+                    st.markdown("#### Hyperparameters")
+                    st.json(m["hyperparameters"])
 
-    elif comparison_view == "Deep Learning Comparison":
-        section("🧠 XLM-RoBERTa Hyperparameter Comparison",
-                "Four experiments: learning rates 3e-05 and 5e-05, with and without Manglish normalization.")
+    elif view == "Deep Learning Comparison":
+        section("XLM-RoBERTa hyperparameter comparison")
+        st.caption("Four experiments: learning rates 3e-05 and 5e-05, with and without Manglish normalization.")
         show_comparison(xlmr_models)
-        section("⚙️ Hyperparameter Settings")
-        hyperparameter_rows = [{"Model": model["name"], "Preprocessing": model.get("preprocessing", "N/A"),
-                                "Learning Rate": "5e-05" if "5e5" in model["id"] else "3e-05",
-                                "Epochs": 6, "Batch Size": 16, "Gradient Accumulation": 8,
-                                "Effective Batch Size": 128} for model in xlmr_models]
+        section("Hyperparameter settings")
+        hp = [{"Model": m["name"], "Preprocessing": m.get("preprocessing", "N/A"), "Learning Rate": "5e-05" if "5e5" in m["id"] else "3e-05",
+               "Epochs": 6, "Batch Size": 16, "Gradient Accumulation": 8, "Effective Batch Size": 128} for m in xlmr_models]
         with st.container(border=True):
-            st.dataframe(pd.DataFrame(hyperparameter_rows), use_container_width=True, hide_index=True)
-        section("🔍 Detailed Confusion Matrices")
-        preprocessing_choice = st.radio("Select Preprocessing Variant", ["Manglish", "No Manglish"],
-                                        horizontal=True, key="xlmr_preprocessing")
-        model_3e5 = get_xlmr_model(preprocessing_choice, "3e-05")
-        model_5e5 = get_xlmr_model(preprocessing_choice, "5e-05")
-        col1, col2 = st.columns(2)
-        with col1:
-            if model_3e5: show_confusion_matrix(model_3e5)
-        with col2:
-            if model_5e5: show_confusion_matrix(model_5e5)
+            st.dataframe(pd.DataFrame(hp), use_container_width=True, hide_index=True)
+        section("Detailed confusion matrices")
+        prep = st.radio("Preprocessing variant", ["Manglish", "No Manglish"], horizontal=True, key="xlmr_preprocessing")
+        c1, c2 = st.columns(2)
+        m3, m5 = get_xlmr_model(prep, "3e-05"), get_xlmr_model(prep, "5e-05")
+        with c1:
+            if m3: show_confusion_matrix(m3)
+        with c2:
+            if m5: show_confusion_matrix(m5)
 
-    elif comparison_view == "Manglish vs No Manglish":
-        section("🛠️ Manglish Normalization Impact",
-                "Same model settings, with and without Manglish normalization.")
-        model_family = st.radio("Choose Model Family", ["Random Forest", "XLM-RoBERTa"], horizontal=True)
-
-        if model_family == "Random Forest":
-            tuned_models = [m for m in rf_models if "Tuned" in m["name"]]
-            show_comparison(tuned_models)
-            manglish_rf = next((m for m in tuned_models if m.get("preprocessing") == "Manglish"), None)
-            no_manglish_rf = next((m for m in tuned_models if m.get("preprocessing") == "No Manglish"), None)
-            section("📈 Performance Difference")
-            show_preprocessing_difference(manglish_rf, no_manglish_rf)
-            section("🔍 Detailed Analysis")
-            selected_rf = st.selectbox("Select Model Matrix", [m["name"] for m in tuned_models])
-            chosen_rf = next(m for m in tuned_models if m["name"] == selected_rf)
-            col1, col2 = st.columns(2)
-            with col1:
-                show_confusion_matrix(chosen_rf)
-            with col2:
+    elif view == "Manglish vs No Manglish":
+        section("Manglish normalization impact")
+        st.caption("Same model settings, with and without Manglish normalization.")
+        fam = st.radio("Model family", ["Random Forest", "XLM-RoBERTa"], horizontal=True)
+        if fam == "Random Forest":
+            tuned = [m for m in rf_models if "Tuned" in m["name"]]
+            show_comparison(tuned)
+            section("Performance difference")
+            show_preprocessing_difference(next((m for m in tuned if m.get("preprocessing") == "Manglish"), None),
+                                          next((m for m in tuned if m.get("preprocessing") == "No Manglish"), None))
+            section("Detailed analysis")
+            name = st.selectbox("Select model", [m["name"] for m in tuned])
+            m = next(x for x in tuned if x["name"] == name)
+            c1, c2 = st.columns(2)
+            with c1: show_confusion_matrix(m)
+            with c2:
                 with st.container(border=True):
-                    st.markdown("**📊 Classification Report**")
-                    show_classification_report(chosen_rf)
+                    st.markdown("#### Classification report")
+                    show_classification_report(m)
         else:
-            learning_rate = st.selectbox("Select Learning Rate", ["5e-05", "3e-05"])
-            manglish_model = get_xlmr_model("Manglish", learning_rate)
-            no_manglish_model = get_xlmr_model("No Manglish", learning_rate)
-            selected_models = [m for m in [manglish_model, no_manglish_model] if m is not None]
-            show_comparison(selected_models)
-            section("📈 Performance Difference")
-            show_preprocessing_difference(manglish_model, no_manglish_model)
-            section("🔍 Confusion Matrix Comparison")
-            col1, col2 = st.columns(2)
-            with col1:
-                if manglish_model: show_confusion_matrix(manglish_model)
-            with col2:
-                if no_manglish_model: show_confusion_matrix(no_manglish_model)
-            section("📊 Classification Reports")
-            col1, col2 = st.columns(2)
-            with col1:
-                if manglish_model:
-                    with st.container(border=True): show_classification_report(manglish_model)
-            with col2:
-                if no_manglish_model:
-                    with st.container(border=True): show_classification_report(no_manglish_model)
+            lr = st.selectbox("Learning rate", ["5e-05", "3e-05"])
+            mg, nm = get_xlmr_model("Manglish", lr), get_xlmr_model("No Manglish", lr)
+            show_comparison([m for m in [mg, nm] if m])
+            section("Performance difference")
+            show_preprocessing_difference(mg, nm)
+            section("Confusion matrix comparison")
+            c1, c2 = st.columns(2)
+            with c1:
+                if mg: show_confusion_matrix(mg)
+            with c2:
+                if nm: show_confusion_matrix(nm)
+            section("Classification reports")
+            c1, c2 = st.columns(2)
+            with c1:
+                if mg:
+                    with st.container(border=True): show_classification_report(mg)
+            with c2:
+                if nm:
+                    with st.container(border=True): show_classification_report(nm)
 
     else:
-        section("🏆 Overall Benchmark: Random Forest vs XLM-RoBERTa")
+        section("Overall benchmark: Random Forest vs XLM-RoBERTa")
         show_comparison(all_models)
-        section("🥇 Best Model by Evaluation Metric")
-        metric_names = ["Accuracy", "Precision (Weighted)", "Recall (Weighted)", "F1 (Macro)", "F1 (Weighted)"]
-        best_rows = []
-        for metric in metric_names:
-            winner = max(all_models, key=lambda m: m["metrics"][metric])
-            best_rows.append({"Metric": metric, "Best Model": winner["name"], "Score (%)": winner["metrics"][metric]})
+        section("Best model by evaluation metric")
+        rows = []
+        for metric in ["Accuracy", "Precision (Weighted)", "Recall (Weighted)", "F1 (Macro)", "F1 (Weighted)"]:
+            w = max(all_models, key=lambda m: m["metrics"][metric])
+            rows.append({"Metric": metric, "Best Model": w["name"], "Score (%)": w["metrics"][metric]})
         with st.container(border=True):
-            st.dataframe(pd.DataFrame(best_rows).style.format({"Score (%)": "{:.2f}%"}),
-                         use_container_width=True, hide_index=True)
-        section("🔍 Deep Dive: Any Model")
-        selected_model = st.selectbox("Select Model to Inspect", [m["name"] for m in all_models])
-        chosen_model = next(m for m in all_models if m["name"] == selected_model)
-        col1, col2 = st.columns([1.2, 1])
-        with col1:
-            show_confusion_matrix(chosen_model)
-        with col2:
+            st.dataframe(pd.DataFrame(rows).style.format({"Score (%)": "{:.2f}%"}), use_container_width=True, hide_index=True)
+        section("Deep dive: any model")
+        name = st.selectbox("Select model to inspect", [m["name"] for m in all_models])
+        m = next(x for x in all_models if x["name"] == name)
+        c1, c2 = st.columns([1.2, 1])
+        with c1: show_confusion_matrix(m)
+        with c2:
             with st.container(border=True):
-                st.markdown("**📊 Per-Class Performance**")
-                show_classification_report(chosen_model)
+                st.markdown("#### Per-class performance")
+                show_classification_report(m)
