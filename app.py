@@ -473,7 +473,7 @@ with tab_home:
                 st.plotly_chart(fig, use_container_width=True)
 
     st.markdown("<br>", unsafe_allow_html=True)
-    section("Confirmed accident feed")
+    section("Sample post of accident feed")
     st.caption("A scrolling selection of real posts. Hover over the cards to pause.")
     confirmed = filtered_df[filtered_df["cause_category"] != "Unknown"]
     k = min(15, len(confirmed))
