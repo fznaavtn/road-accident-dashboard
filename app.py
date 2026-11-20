@@ -219,7 +219,10 @@ except Exception as e:
 feature_data = load_feature_data()
 df_norm = load_normalization_data()
 labels = model_data["labels"]
-all_models = model_data["models"]
+all_models = [
+    m for m in model_data["models"]
+    if m.get("preprocessing") != "No Manglish" and "No Manglish" not in m.get("name", "")
+]
 rf_models = [m for m in all_models if m["family"] == "Random Forest"]
 xlmr_models = [m for m in all_models if m["family"] == "XLM-RoBERTa"]
 best_overall = max(all_models, key=lambda m: m["metrics"]["Accuracy"])
@@ -601,16 +604,15 @@ with tab_models:
 
     elif view == "Deep Learning Comparison":
         section("XLM-RoBERTa hyperparameter comparison")
-        st.caption("Four experiments: learning rates 3e-05 and 5e-05, with and without Manglish normalization.")
+        st.caption("Manglish XLM-RoBERTa experiments across learning rates 3e-05 and 5e-05.")
         show_comparison(xlmr_models)
         section("Hyperparameter settings")
         hp = [{"Model": m["name"], "Preprocessing": m.get("preprocessing", "N/A"), "Learning Rate": "5e-05" if "5e5" in m["id"] else "3e-05",
                "Epochs": 6, "Batch Size": 16, "Gradient Accumulation": 8, "Effective Batch Size": 128} for m in xlmr_models]
         pretty_table(pd.DataFrame(hp), bars=False)
         section("Detailed confusion matrices")
-        prep = st.radio("Preprocessing variant", ["Manglish", "No Manglish"], horizontal=True, key="xlmr_preprocessing")
         c1, c2 = st.columns(2)
-        m3, m5 = get_xlmr_model(prep, "3e-05"), get_xlmr_model(prep, "5e-05")
+        m3, m5 = get_xlmr_model("Manglish", "3e-05"), get_xlmr_model("Manglish", "5e-05")
         with c1:
             if m3: show_confusion_matrix(m3)
         with c2:
