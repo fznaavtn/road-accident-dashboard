@@ -593,12 +593,16 @@ with tab_models:
                     st.json(m["hyperparameters"])
 
     elif view == "Deep Learning Comparison":
-        section("XLM-RoBERTa: hyperparameter comparison")
-        st.caption("XLM-RoBERTa experiments across learning rates 3e-05 and 5e-05.")
-        show_comparison(xlmr_models)
+        section("XLM-RoBERTa hyperparameter comparison")
+        st.caption("XLM-RoBERTa experiments ordered by learning rate: 3e-05 first, then 5e-05.")
+        ordered_xlmr = sorted(
+            xlmr_models,
+            key=lambda m: (0 if "3e5" in m["id"] else (1 if "5e5" in m["id"] else 2), m.get("slot", 99))
+        )
+        show_comparison(ordered_xlmr)
         section("Detailed analysis")
-        name = st.selectbox("Select XLM-RoBERTa model", [m["name"] for m in xlmr_models])
-        m = next(x for x in xlmr_models if x["name"] == name)
+        name = st.selectbox("Select XLM-RoBERTa model", [m["name"] for m in ordered_xlmr])
+        m = next(x for x in ordered_xlmr if x["name"] == name)
         c1, c2 = st.columns(2)
         with c1:
             show_confusion_matrix(m)
@@ -607,7 +611,7 @@ with tab_models:
                 st.markdown("#### Classification report")
                 show_classification_report(m)
                 st.markdown("#### Hyperparameters")
-                lr_val = 5e-05 if "5e5" in m["id"] else 3e-05
+                lr_val = 3e-05 if "3e5" in m["id"] else 5e-05
                 hp_m = {
                     "learning_rate": lr_val,
                     "epochs": 6,
