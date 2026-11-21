@@ -593,20 +593,30 @@ with tab_models:
                     st.json(m["hyperparameters"])
 
     elif view == "Deep Learning Comparison":
-        section("XLM-RoBERTa hyperparameter comparison")
+        section("XLM-RoBERTa: hyperparameter comparison")
         st.caption("XLM-RoBERTa experiments across learning rates 3e-05 and 5e-05.")
         show_comparison(xlmr_models)
-        section("Hyperparameter settings")
-        hp = [{"Model": m["name"], "Preprocessing": m.get("preprocessing", "N/A"), "Learning Rate": "5e-05" if "5e5" in m["id"] else "3e-05",
-               "Epochs": 6, "Batch Size": 16, "Gradient Accumulation": 8, "Effective Batch Size": 128} for m in xlmr_models]
-        pretty_table(pd.DataFrame(hp), bars=False)
-        section("Detailed confusion matrices")
+        section("Detailed analysis")
+        name = st.selectbox("Select XLM-RoBERTa model", [m["name"] for m in xlmr_models])
+        m = next(x for x in xlmr_models if x["name"] == name)
         c1, c2 = st.columns(2)
-        m3, m5 = get_xlmr_model("Manglish", "3e-05"), get_xlmr_model("Manglish", "5e-05")
         with c1:
-            if m3: show_confusion_matrix(m3)
+            show_confusion_matrix(m)
         with c2:
-            if m5: show_confusion_matrix(m5)
+            with st.container(border=True):
+                st.markdown("#### Classification report")
+                show_classification_report(m)
+                st.markdown("#### Hyperparameters")
+                lr_val = 5e-05 if "5e5" in m["id"] else 3e-05
+                hp_m = {
+                    "learning_rate": lr_val,
+                    "epochs": 6,
+                    "batch_size": 16,
+                    "gradient_accumulation": 8,
+                    "effective_batch_size": 128,
+                    "preprocessing": m.get("preprocessing", "N/A"),
+                }
+                st.json(hp_m)
 
     else:
         section("Overall benchmark: Random Forest vs XLM-RoBERTa")
