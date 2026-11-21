@@ -189,6 +189,9 @@ div[role="radiogroup"] > label {{ transition: all .2s ease; }}
 # ============================================================
 # DATA LOADING
 # ============================================================
+def clean_model_name(name):
+    return name.replace("— Manglish", "").replace("- Manglish", "").replace("(Manglish)", "").strip(" —-")
+
 @st.cache_data
 def load_predictions():
     return pd.read_pickle(DATA_DIR / "final_predictions.pkl")
@@ -196,7 +199,10 @@ def load_predictions():
 @st.cache_data
 def load_model_data():
     with open(DATA_DIR / "model_results.json", "r", encoding="utf-8") as f:
-        return json.load(f)
+        data = json.load(f)
+    for m in data.get("models", []):
+        m["name"] = clean_model_name(m.get("name", ""))
+    return data
 
 @st.cache_data
 def load_feature_data():
@@ -288,14 +294,7 @@ def show_comparison(models):
         st.warning("No model results available.")
         return
 
-    def sort_key(m):
-        name, prep = m.get("name", ""), m.get("preprocessing", "")
-        if not prep:
-            prep = "No Manglish" if "No Manglish" in name else ("Manglish" if "Manglish" in name else "Z_Other")
-        base = name.replace("No Manglish", "").replace("Manglish", "").replace("—", "").replace("-", "").strip(" ()")
-        return (m.get("family", ""), base, prep)
-
-    ms = sorted(models, key=sort_key)
+    ms = sorted(models, key=lambda m: (m.get("family", ""), m.get("slot", 99), m.get("name", "")))
     disp = ["Accuracy", "Precision", "Recall", "Macro-F1", "Weighted-F1"]
     keys = ["Accuracy", "Precision (Weighted)", "Recall (Weighted)", "F1 (Macro)", "F1 (Weighted)"]
     mt = pd.DataFrame([{"Model": m["name"], "Family": m.get("family", "Model"), **{d: m["metrics"].get(k, 0) for d, k in zip(disp, keys)}} for m in ms])
@@ -393,15 +392,6 @@ def show_classification_report(model):
 def get_xlmr_model(preprocessing, learning_rate):
     tok = "5e5" if learning_rate == "5e-05" else "3e5"
     return next((m for m in xlmr_models if m.get("preprocessing") == preprocessing and tok in m["id"]), None)
-
-def show_preprocessing_difference(mg, nm):
-    if not mg or not nm:
-        st.warning("Missing model results for comparison.")
-        return
-    for col, (key, title) in zip(st.columns(3), [("Accuracy", "Accuracy"), ("F1 (Weighted)", "Weighted-F1"), ("F1 (Macro)", "Macro-F1")]):
-        a, b = mg["metrics"][key], nm["metrics"][key]
-        col.metric(title, f"{a:.2f}%", f"{a - b:+.2f} pp")
-    st.caption("Values show Manglish performance and the difference relative to No Manglish. Positive values favour Manglish.")
 
 def show_feature_table(data, title, cmap="YlGnBu"):
     section(title)
@@ -583,7 +573,7 @@ with tab_models:
     st.caption("Best model is chosen by test accuracy. Also check Macro-F1, because the classes are imbalanced.")
     st.markdown("<br>", unsafe_allow_html=True)
 
-    view = st.radio("Comparison view", ["Random Forest Comparison", "Deep Learning Comparison", "Manglish vs No Manglish", "All Models Benchmark"], horizontal=True)
+    view = st.radio("Comparison view", ["Random Forest Comparison", "Deep Learning Comparison", "All Models Benchmark"], horizontal=True)
     st.markdown("<br>", unsafe_allow_html=True)
 
     if view == "Random Forest Comparison":
@@ -604,7 +594,7 @@ with tab_models:
 
     elif view == "Deep Learning Comparison":
         section("XLM-RoBERTa hyperparameter comparison")
-        st.caption("Manglish XLM-RoBERTa experiments across learning rates 3e-05 and 5e-05.")
+        st.caption("XLM-RoBERTa experiments across learning rates 3e-05 and 5e-05.")
         show_comparison(xlmr_models)
         section("Hyperparameter settings")
         hp = [{"Model": m["name"], "Preprocessing": m.get("preprocessing", "N/A"), "Learning Rate": "5e-05" if "5e5" in m["id"] else "3e-05",
@@ -617,46 +607,6 @@ with tab_models:
             if m3: show_confusion_matrix(m3)
         with c2:
             if m5: show_confusion_matrix(m5)
-
-    elif view == "Manglish vs No Manglish":
-        section("Manglish normalization impact")
-        st.caption("Same model settings, with and without Manglish normalization.")
-        fam = st.radio("Model family", ["Random Forest", "XLM-RoBERTa"], horizontal=True)
-        if fam == "Random Forest":
-            tuned = [m for m in rf_models if "Tuned" in m["name"]]
-            show_comparison(tuned)
-            section("Performance difference")
-            show_preprocessing_difference(next((m for m in tuned if m.get("preprocessing") == "Manglish"), None),
-                                          next((m for m in tuned if m.get("preprocessing") == "No Manglish"), None))
-            section("Detailed analysis")
-            name = st.selectbox("Select model", [m["name"] for m in tuned])
-            m = next(x for x in tuned if x["name"] == name)
-            c1, c2 = st.columns(2)
-            with c1: show_confusion_matrix(m)
-            with c2:
-                with st.container(border=True):
-                    st.markdown("#### Classification report")
-                    show_classification_report(m)
-        else:
-            lr = st.selectbox("Learning rate", ["5e-05", "3e-05"])
-            mg, nm = get_xlmr_model("Manglish", lr), get_xlmr_model("No Manglish", lr)
-            show_comparison([m for m in [mg, nm] if m])
-            section("Performance difference")
-            show_preprocessing_difference(mg, nm)
-            section("Confusion matrix comparison")
-            c1, c2 = st.columns(2)
-            with c1:
-                if mg: show_confusion_matrix(mg)
-            with c2:
-                if nm: show_confusion_matrix(nm)
-            section("Classification reports")
-            c1, c2 = st.columns(2)
-            with c1:
-                if mg:
-                    with st.container(border=True): show_classification_report(mg)
-            with c2:
-                if nm:
-                    with st.container(border=True): show_classification_report(nm)
 
     else:
         section("Overall benchmark: Random Forest vs XLM-RoBERTa")
