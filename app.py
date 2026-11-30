@@ -286,11 +286,12 @@ def style_fig(fig, height=None):
     fig.update_yaxes(showline=False, zeroline=False, gridcolor="rgba(15,23,42,.07)")
     return fig
 
-def pretty_table(data, bars=None, fmt=None, best=None, height=None):
+def pretty_table(data, bars=None, fmt=None, best=None, height=None, no_bar_cols=None):
     """Styled HTML table. bars: dict col->(lo,hi) | None = auto for numeric cols | False = none."""
     fmt, best = fmt or {}, best or []
+    no_bar_set = set(no_bar_cols or [])
     data = data.reset_index(drop=True)
-    num = [c for c in data.columns if pd.api.types.is_numeric_dtype(data[c])]
+    num = [c for c in data.columns if pd.api.types.is_numeric_dtype(data[c]) and c not in no_bar_set]
     if bars is None:
         bars = {c: (0, float(data[c].max()) or 1.0) for c in num}
     elif bars is False:
@@ -300,6 +301,13 @@ def pretty_table(data, bars=None, fmt=None, best=None, height=None):
     def cell(col, i, v):
         if pd.isna(v):
             return "<td>—</td>"
+        if col in no_bar_set:
+            f = fmt.get(col)
+            try:
+                t = f.format(v) if f else (f"{int(v):,}" if float(v).is_integer() else f"{v:,.3f}")
+            except Exception:
+                t = str(v)
+            return f'<td style="text-align:right;font-weight:700;color:{INK}">{html.escape(t)}</td>'
         if col in num:
             f = fmt.get(col)
             try:
@@ -326,6 +334,65 @@ def pretty_table(data, bars=None, fmt=None, best=None, height=None):
     body = "".join("<tr>" + "".join(cell(c, i, row[c]) for c in data.columns) + "</tr>" for i, row in data.iterrows())
     h = f"max-height:{height}px;" if height else ""
     st.markdown(f'<div class="pt-wrap" style="{h}"><table class="pt"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>', unsafe_allow_html=True)
+
+def show_merged_keywords_table(kw_df, selected_cause="All Causes", height=380):
+    section("Top keywords per cause")
+    if kw_df is None or kw_df.empty:
+        st.info("Feature data is not available.")
+        return
+
+    df_k = kw_df.copy()
+    cause_col = df_k.columns[0]
+    kw_col = df_k.columns[1] if len(df_k.columns) > 1 else None
+    cnt_col = df_k.columns[2] if len(df_k.columns) > 2 else None
+
+    df_k[cause_col] = df_k[cause_col].map(normalize_label)
+    if selected_cause != "All Causes":
+        df_k = df_k[df_k[cause_col] == selected_cause]
+
+    if df_k.empty:
+        st.info("No keywords match the selected cause.")
+        return
+
+    max_cnt = 1.0
+    if cnt_col and pd.api.types.is_numeric_dtype(df_k[cnt_col]) and df_k[cnt_col].notna().any():
+        max_cnt = float(df_k[cnt_col].max()) or 1.0
+
+    grouped = list(df_k.groupby(cause_col, sort=False))
+    rows_html = []
+
+    for cause_name, grp in grouped:
+        dot_color = CAUSE_COLORS.get(str(cause_name), CYAN)
+        span = len(grp)
+        for idx, (_, r) in enumerate(grp.iterrows()):
+            tr_parts = []
+            if idx == 0:
+                tr_parts.append(
+                    f'<td rowspan="{span}" style="vertical-align:top;padding-top:16px;font-weight:700;color:{INK};border-right:1px solid #f1f5f9">'
+                    f'<span class="dot" style="background:{dot_color}"></span>{html.escape(str(cause_name))}</td>'
+                )
+            if kw_col:
+                tr_parts.append(f"<td>{html.escape(str(r[kw_col]))}</td>")
+            if cnt_col:
+                v = r[cnt_col]
+                if pd.notna(v) and pd.api.types.is_numeric_dtype(df_k[cnt_col]):
+                    w = max(0.0, min(100.0, 100.0 * float(v) / max_cnt))
+                    lbl = f"{int(v):,}" if float(v).is_integer() else f"{float(v):,.2f}"
+                    tr_parts.append(
+                        f'<td><div class="bar"><i style="width:{w:.1f}%"></i><b>{html.escape(lbl)}</b></div></td>'
+                    )
+                else:
+                    tr_parts.append(f"<td>{html.escape(str(v))}</td>")
+            rows_html.append("<tr>" + "".join(tr_parts) + "</tr>")
+
+    headers = [cause_col] + ([kw_col] if kw_col else []) + ([cnt_col] if cnt_col else [])
+    head_html = "".join(f"<th>{html.escape(str(h))}</th>" for h in headers)
+    h_style = f"max-height:{height}px;" if height else ""
+    st.markdown(
+        f'<div class="pt-wrap" style="{h_style}"><table class="pt"><thead><tr>{head_html}</tr></thead>'
+        f'<tbody>{"".join(rows_html)}</tbody></table></div>',
+        unsafe_allow_html=True,
+    )
 
 def show_comparison(models):
     if not models:
@@ -441,7 +508,7 @@ def show_feature_table(data, title, cmap="YlGnBu"):
     if data.empty:
         st.info("Feature data is not available.")
         return
-    pretty_table(data, height=380)
+    pretty_table(data, height=380, no_bar_cols=["Rank"])
 
 # ============================================================
 # HERO + FILTERS
@@ -589,11 +656,21 @@ with tab_features:
     c1, c2 = st.columns(2)
     with c1: show_feature_table(feature_data["platform_counts"], "Post counts by platform")
     with c2: show_feature_table(feature_data["class_counts"], "Overall post counts by cause")
+
     st.markdown("<br>", unsafe_allow_html=True)
     section("Extracted textual features (Manglish content)")
+    kw_causes = ["All Causes"]
+    if not feature_data["keywords"].empty:
+        first_c = feature_data["keywords"].columns[0]
+        uniq_c = [normalize_label(x) for x in feature_data["keywords"][first_c].dropna().unique().tolist()]
+        kw_causes += list(dict.fromkeys(uniq_c))
+    chosen_kw_cause = st.selectbox("Filter keywords by accident cause", options=kw_causes, key="kw_cause_filter")
+
     c1, c2 = st.columns(2)
-    with c1: show_feature_table(feature_data["keywords"], "Top keywords per cause", "GnBu")
-    with c2: show_feature_table(feature_data["tfidf"], "Top terms per cause", "GnBu")
+    with c1:
+        show_merged_keywords_table(feature_data["keywords"], selected_cause=chosen_kw_cause, height=380)
+    with c2:
+        show_feature_table(feature_data["tfidf"], "Top terms per cause", "GnBu")
 
 # ============================================================
 # TAB 3: MODEL PERFORMANCE
