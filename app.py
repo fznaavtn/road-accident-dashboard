@@ -260,8 +260,8 @@ def load_feature_data():
 
 @st.cache_data
 def load_normalization_data():
-    p = DATA_DIR / "normalization_comparison.csv"
-    return pd.read_csv(p) if p.exists() else None
+    p = DATA_DIR / "normalization_comparison.xlsx"
+    return pd.read_excel(p) if p.exists() else None
 
 try:
     df = load_predictions()
