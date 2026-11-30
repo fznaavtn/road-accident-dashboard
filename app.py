@@ -676,16 +676,16 @@ with tab_features:
     if norm_ready:
         # Match curated examples by exact text pairs, not workbook row order.
         selected_pairs = [
-            ('kemalangan highway sp bertam sahabat saya mohon sedekahkan al fatihah', 'kemalangan lebuh raya sp bertam sahabat saya mohon sedekahkan al fatihah'),
-            ('ada lagi yg tidak faham perbezaan antara tidak sengaja menekan accelerator pedal accidentally drunk', 'ada lagi yang tidak faham perbezaan antara tidak sengaja menekan accelerator pedal accidentally mabuk'),
-            ('area seberang jaya jadi apa plak dah driver ni mabuk ka', 'kawasan seberang jaya jadi apa plak dah driver ni mabuk ka'),
+            ('dia tak brake dia ke kanan terus', 'dia tidak brek dia ke kanan terus'),
+            ('tak jaga jarak bila kereta depan dah eksiden tak cukup jarak nak elak pastu panik', 'tidak jaga jarak bila kereta depan dah kemalangan tidak cukup jarak hendak elak pastu panik'),
+            ('tak berbaloi menghadap jem harini sebab dia accident masuk longkang', 'tidak berbaloi menghadap kesesakan harini sebab dia kemalangan masuk longkang'),
             ('will motor blame car in emergency lane hmm', 'will motosikal blame car in emergency lane hmm'),
-            ('only in malaysia where the accident happened at opposite highway lanes and our side is jam', 'only in malaysia where the kemalangan happened at opposite lebuh raya lanes and our side is jam'),
+            ('tak guna gak kalau diorang boleh bawak keta sambil mabuk ingat diorang kesah ke pasal lesen kereta', 'tidak guna juga kalau diorang boleh bawa kereta sambil mabuk ingat diorang kesah ke sebab lesen kereta'),
             ('real accident also look like ai jalan lurus pon boleh eksiden', 'real kemalangan also look like ai jalan lurus pon boleh kemalangan'),
             ('tolong la bagi hukuman berat kat driver yg mcm ni membahayakan nyawa orang lain', 'tolong la bagi hukuman berat dekat driver yang macam ni membahayakan nyawa orang lain'),
-            ('tak berbaloi menghadap jem harini sebab dia accident masuk longkang', 'tidak berbaloi menghadap kesesakan harini sebab dia kemalangan masuk longkang'),
+            ('week in week out asyik ada kemalangan langgar stationary vehicle kat plus highway pls be careful gais', 'week in week out asyik ada kemalangan langgar stationary vehicle kat plus highway pls be careful gais'),
             ('pompuan kalau bawak kete abis lebar jalan die sapu buat racing line', 'pompuan kalau bawa kereta abis lebar jalan die sapu buat racing line'),
-            ('i m freee ye bro teringat aku masa mula2 baru nk belajar tunggang motor time tu aku form 4', 'i m free ye bro teringat aku masa mula2 baru hendak belajar tunggang motosikal time tu aku form 4'),
+            ('yg wanita mabuk accident semalam dapat sehari je penjara undang2 cam gampang', 'yang wanita mabuk kemalangan semalam dapat sehari sahaja penjara undang2 macam gampang'),
         ]
         available_pairs = set(valid_norm.loc[changed_mask, ["cleaned_text", "normalized_text"]].itertuples(index=False, name=None))
         examples = [pair for pair in selected_pairs if pair in available_pairs]
