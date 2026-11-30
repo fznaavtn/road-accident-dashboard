@@ -432,12 +432,12 @@ def show_comparison(models):
     disp = ["Accuracy", "Precision", "Recall", "Macro-F1", "Weighted-F1"]
     keys = ["Accuracy", "Precision (Weighted)", "Recall (Weighted)", "F1 (Macro)", "F1 (Weighted)"]
     mt = pd.DataFrame([{"Model": m["name"], "Family": m.get("family", "Model"), **{d: m["metrics"].get(k, np.nan) for d, k in zip(disp, keys)}} for m in ms])
-    section("Performance metrics")
+    section("Performance Metrics")
     pretty_table(mt, bars={d: (0, 100) for d in disp}, fmt={d: "{:.2f}%" for d in disp}, best=disp)
 
     flat = pd.DataFrame([{"Model": m["name"], **{d: m["metrics"].get(k, np.nan) for d, k in zip(disp, keys)}} for m in ms])
     melted = flat.melt(id_vars=["Model"], value_vars=disp, var_name="Metric", value_name="Score")
-    section("Performance comparison")
+    section("Performance Comparison")
     fig = px.bar(melted, x="Model", y="Score", color="Metric", barmode="group", text="Score",
                  color_discrete_sequence=METRIC_COLORS, category_orders={"Model": [m["name"] for m in ms], "Metric": disp})
     fig.update_traces(texttemplate="%{text:.1f}", textposition="outside", marker_cornerradius=8, marker_line_width=0,
@@ -663,10 +663,6 @@ with tab_features:
     c1.metric("Records changed by normalization", f"{norm_rate:.2f}%", f"{norm_changed:,} of {norm_total:,} records", delta_color="off")
     c2.metric("Records unchanged", f"{unchanged_rate:.2f}%", f"{norm_unchanged:,} of {norm_total:,} records", delta_color="off")
     st.caption("Change rate measures text differences, not normalization correctness or classification improvement.")
-    if not norm_ready:
-        st.caption("Counts from previously reported study results; normalization workbook unavailable or missing required columns.")
-    else:
-        st.caption("Computed from paired non-missing cleaned and normalized text in the saved workbook.")
     st.markdown("<br>", unsafe_allow_html=True)
 
     section("Selected Normalization Examples")
@@ -734,7 +730,7 @@ with tab_features:
 
     st.caption("Keyword and TF-IDF rankings describe textual patterns associated with dataset labels; they do not establish actual accident causes or predictive feature importance.")
     st.markdown("<br>", unsafe_allow_html=True)
-    section("Feature representation (Objective 3)")
+    section("Feature Representation")
     c1, c2 = st.columns(2)
     with c1:
         with st.container(border=True):
@@ -748,8 +744,6 @@ with tab_features:
             st.caption("Contextual multilingual representation")
             st.metric("Maximum sequence length", "128 tokens")
             st.write("The pretrained tokenizer encodes subwords; the transformer learns context-sensitive representations for classification.")
-    st.caption("Normalization can consolidate variants into shared terms. Feature rankings alone do not measure improvement in feature quality.")
-    st.markdown("<br>", unsafe_allow_html=True)
     section("Dataset label validation")
     c1, c2, c3 = st.columns(3)
     c1.metric("Manually reviewed records", "250")
@@ -761,12 +755,12 @@ with tab_features:
 # TAB 3: MODEL PERFORMANCE
 # ============================================================
 with tab_models:
-    section("Best performing model overall")
+    section("Best Performing Model Overall")
     with st.container(border=True):
         c1, c2 = st.columns([1, 2])
         with c1:
             st.markdown(f"<h3 style='margin-top:0'>{html.escape(best_overall['name'])}</h3>", unsafe_allow_html=True)
-            st.caption(f"{best_overall['family']} · Text setup: {clean_model_name(best_overall.get('preprocessing', 'Standard'))}")
+            st.caption(f"{best_overall['family']} {clean_model_name(best_overall.get('preprocessing', 'Standard'))}")
             a, b = st.columns(2)
             a.metric("Accuracy", f"{best_overall['metrics']['Accuracy']:.2f}%")
             b.metric("Weighted-F1", f"{best_overall['metrics']['F1 (Weighted)']:.2f}%")
@@ -836,25 +830,24 @@ with tab_models:
                     {"Setting": "Batch Size", "Value": "16"},
                     {"Setting": "Gradient Accumulation Steps", "Value": "8"},
                     {"Setting": "Effective Batch Size", "Value": "128"},
-                    {"Setting": "Text Standardization", "Value": clean_model_name(m.get("preprocessing", "Standard"))},
                 ]
                 pretty_table(pd.DataFrame(cfg_rows), bars=False)
 
     else:
         section("Overall Benchmark: Random Forest vs XLM-RoBERTa")
         show_comparison(all_models)
-        section("Best model by evaluation metric")
+        section("Best Model by Evaluation Metric")
         rows = []
         for metric in ["Accuracy", "Precision (Weighted)", "Recall (Weighted)", "F1 (Macro)", "F1 (Weighted)"]:
             w = max(all_models, key=lambda m: m["metrics"][metric])
             rows.append({"Metric": metric, "Best Model": w["name"], "Score (%)": w["metrics"][metric]})
         pretty_table(pd.DataFrame(rows), bars={"Score (%)": (0, 100)}, fmt={"Score (%)": "{:.2f}%"})
-        section("Deep dive: any model")
+        section("Deep Dive: Any Model")
         name = st.selectbox("Select model to inspect", [m["name"] for m in all_models])
         m = next(x for x in all_models if x["name"] == name)
         c1, c2 = st.columns([1.2, 1])
         with c1: show_confusion_matrix(m)
         with c2:
             with st.container(border=True):
-                st.markdown("#### Per-cause performance")
+                st.markdown("#### Per-cause Performance")
                 show_classification_report(m)
