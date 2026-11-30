@@ -582,7 +582,7 @@ with tab_home:
 
     left, right = st.columns([1.5, 1])
     with left:
-        section("Reported accident cause distribution")
+        section("Reported Accident Cause Distribution")
         if not filtered_df.empty:
             counts = filtered_df["accident_cause"].value_counts().reset_index()
             counts.columns = ["Accident Cause", "Post Count"]
@@ -596,7 +596,7 @@ with tab_home:
         else:
             st.info("No posts match the selected filters.")
     with right:
-        section("Platform share")
+        section("Platform Share")
         if not filtered_df.empty:
             pc = filtered_df["platform"].value_counts().reset_index()
             pc.columns = ["Platform", "Post Count"]
@@ -607,7 +607,7 @@ with tab_home:
                 st.plotly_chart(fig, use_container_width=True)
 
     st.markdown("<br>", unsafe_allow_html=True)
-    section("Sample accident-related posts")
+    section("Sample Accident-related Posts")
     st.caption("A scrolling selection of categorized posts. Categories describe reported information, not verified crash causes. Hover to pause.")
     confirmed = filtered_df[filtered_df["accident_cause"] != "Unclassified"]
     k = min(15, len(confirmed))
@@ -649,10 +649,10 @@ with tab_home:
 # ============================================================
 with tab_features:
     section("Multilingual Preprocessing Workflow")
-    steps = [("01 · Text cleaning", "Remove noise from social media text."),
+    steps = [("01 · Text Cleaning", "Remove noise from social media text."),
              ("02 · Normalization", "Custom Manglish dictionary and Malaya NLP."),
              ("03 · Tokenization", "Split text into tokens."),
-             ("04 · Stopword removal", "Context-aware removal of unnecessary words.")]
+             ("04 · Stopword Removal", "Context-aware removal of unnecessary words.")]
     for col, (heading, detail) in zip(st.columns(4), steps):
         with col:
             with st.container(border=True):
@@ -668,7 +668,6 @@ with tab_features:
         st.caption("Counts from previously reported study results; normalization workbook unavailable or missing required columns.")
     else:
         st.caption("Computed from paired non-missing cleaned and normalized text in the saved workbook.")
-    st.markdown(f'<div class="pt"><div class="bar" style="height:18px;background:#94a3b8"><i style="width:{norm_rate:.4f}%;background:{CYAN}"></i></div></div>', unsafe_allow_html=True)
     st.markdown("<br>", unsafe_allow_html=True)
 
     section("Selected Normalization Examples")
@@ -715,7 +714,7 @@ with tab_features:
         st.info("Actual examples require data/normalization_comparison.xlsx with cleaned_text and normalized_text columns.")
 
     st.markdown("<br>", unsafe_allow_html=True)
-    section("Dataset distribution overview")
+    section("Dataset Distribution Overview")
     c1, c2 = st.columns(2)
     with c1: show_feature_table(feature_data["platform_counts"], "Post counts by platform")
     with c2: show_feature_table(feature_data["class_counts"], "Overall post counts by cause")
@@ -764,7 +763,6 @@ with tab_features:
 # TAB 3: MODEL PERFORMANCE
 # ============================================================
 with tab_models:
-    st.caption("Objective 3: classification performance against dataset test labels. Similar scores do not establish improved normalization or feature quality.")
     section("Best performing model overall")
     with st.container(border=True):
         c1, c2 = st.columns([1, 2])
@@ -778,7 +776,7 @@ with tab_models:
             a.metric("Macro-F1", f"{best_overall['metrics']['F1 (Macro)']:.2f}%")
             b.metric("Recall", f"{best_overall['metrics']['Recall (Weighted)']:.2f}%")
         with c2:
-            st.markdown("#### Per-cause breakdown")
+            st.markdown("#### Per-cause Breakdown")
             show_classification_report(best_overall)
     st.caption("Best model is chosen by test accuracy. Also check Macro-F1, because the accident categories are imbalanced.")
     st.markdown("<br>", unsafe_allow_html=True)
@@ -791,19 +789,19 @@ with tab_models:
     elif view == "Deep Learning Comparison" and not xlmr_models:
         st.info("No XLM-RoBERTa results available.")
     elif view == "Random Forest Comparison":
-        section("Random Forest: baseline and tuned models")
+        section("Random Forest: Baseline and Tuned Models")
         show_comparison(rf_models)
-        section("Detailed analysis")
+        section("Detailed Analysis")
         name = st.selectbox("Select Random Forest model", [m["name"] for m in rf_models])
         m = next(x for x in rf_models if x["name"] == name)
         c1, c2 = st.columns(2)
         with c1: show_confusion_matrix(m)
         with c2:
             with st.container(border=True):
-                st.markdown("#### Per-cause report")
+                st.markdown("#### Per-cause Report")
                 show_classification_report(m)
                 if "hyperparameters" in m:
-                    st.markdown("#### Model configuration")
+                    st.markdown("#### Model Configuration")
                     hp = m["hyperparameters"]
                     cfg_rows = [
                         {"Setting": "Number of Trees", "Value": str(hp.get("n_estimators", "Default"))},
@@ -815,7 +813,7 @@ with tab_models:
                     pretty_table(pd.DataFrame(cfg_rows), bars=False)
 
     elif view == "Deep Learning Comparison":
-        section("XLM-RoBERTa hyperparameter comparison")
+        section("XLM-RoBERTa Hyperparameter Comparison")
         st.caption("XLM-RoBERTa experiments ordered by learning rate: 3e-05 first, then 5e-05.")
         ordered_xlmr = sorted(
             xlmr_models,
@@ -830,9 +828,9 @@ with tab_models:
             show_confusion_matrix(m)
         with c2:
             with st.container(border=True):
-                st.markdown("#### Per-cause report")
+                st.markdown("#### Per-cause Report")
                 show_classification_report(m)
-                st.markdown("#### Model configuration")
+                st.markdown("#### Model Configuration")
                 lr_val = "3e-05" if "3e5" in m.get("id", "") else ("5e-05" if "5e5" in m.get("id", "") else "Not specified")
                 cfg_rows = [
                     {"Setting": "Learning Rate", "Value": lr_val},
@@ -845,7 +843,7 @@ with tab_models:
                 pretty_table(pd.DataFrame(cfg_rows), bars=False)
 
     elif view == "Manglish vs No-Manglish":
-        section("Random Forest: normalization comparison")
+        section("Random Forest: Normalization comparison")
         st.caption("Saved experiments with and without Manglish normalization. Compare matched model configurations; differences are descriptive, not a significance test.")
         def setup_type(m):
             value = (str(m.get("preprocessing", "")) + " " + m["name"]).lower().replace("-", " ").replace("_", " ")
