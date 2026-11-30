@@ -5,6 +5,7 @@ import plotly.express as px
 import numpy as np
 import json
 import html
+import re
 from difflib import SequenceMatcher
 from pathlib import Path
 
@@ -191,7 +192,11 @@ div[role="radiogroup"] > label {{ transition: all .2s ease; }}
 # DATA LOADING & CLEANING
 # ============================================================
 def clean_model_name(name):
-    return str(name).strip()
+    cleaned = re.sub(r"\s*[\(\[]?\s*(?:no[_\s-]*manglish|with[_\s-]*manglish|manglish)\s*[\)\]]?\s*", " ", str(name), flags=re.IGNORECASE)
+    cleaned = re.sub(r"\s*[—–\-|:]+\s*$", "", cleaned)
+    cleaned = re.sub(r"^\s*[—–\-|:]+\s*", "", cleaned)
+    cleaned = re.sub(r"\s*[—–\-|:]+\s*[—–\-|:]+\s*", " — ", cleaned)
+    return re.sub(r"\s{2,}", " ", cleaned).strip()
 
 def normalize_label(val):
     s = str(val).strip()
@@ -242,9 +247,6 @@ def load_model_data():
     data["labels"] = [normalize_label(l) for l in data.get("labels", [])]
     for m in data.get("models", []):
         m["name"] = clean_model_name(m.get("name", ""))
-        setup = str(m.get("preprocessing", "")).strip()
-        if setup and setup.lower() not in m["name"].lower():
-            m["name"] += f" — {setup}"
         if "report" in m and isinstance(m["report"], dict):
             m["report"] = {normalize_label(k): v for k, v in m["report"].items()}
     return data
@@ -281,9 +283,11 @@ if not all_models:
 # Keep experiment names unique for charts and model selectors.
 seen_names = set()
 for i, m in enumerate(all_models):
-    base = m["name"]
+    base = clean_model_name(m["name"])
     if base in seen_names:
         m["name"] = f"{base} [{i + 1}]"
+    else:
+        m["name"] = base
     seen_names.add(m["name"])
 
 norm_ready = df_norm is not None and not df_norm.empty and {"cleaned_text", "normalized_text"}.issubset(df_norm.columns)
@@ -353,11 +357,6 @@ def pretty_table(data, bars=None, fmt=None, best=None, height=None, no_bar_cols=
         sv = normalize_label(v)
         if sv in CAUSE_COLORS:
             return f'<td><span class="dot" style="background:{CAUSE_COLORS[sv]}"></span>{html.escape(sv)}</td>'
-        if sv in ("Manglish", "No Manglish"):
-            return f'<td><span class="chip {"n" if sv.startswith("No") else "m"}" style="margin-left:0">{sv}</span></td>'
-        if " — " in sv and sv.rsplit(" — ", 1)[1] in ("Manglish", "No Manglish"):
-            base, tag = sv.rsplit(" — ", 1)
-            return f'<td>{html.escape(base)}<span class="chip {"n" if tag.startswith("No") else "m"}">{tag}</span></td>'
         return f"<td>{html.escape(sv)}</td>"
 
     head = "".join(f"<th>{html.escape(normalize_label(c))}</th>" for c in data.columns)
@@ -673,7 +672,6 @@ with tab_features:
     section("Selected Normalization Examples")
     st.caption("Selected actual examples illustrating language variations. Bold words show changes; these examples are not a representative assessment of normalization accuracy.")
     if norm_ready:
-        # Match curated examples by exact text pairs, not workbook row order.
         selected_pairs = [
             ('dia tak brake dia ke kanan terus', 'dia tidak brek dia ke kanan terus'),
             ('tak jaga jarak bila kereta depan dah eksiden tak cukup jarak nak elak pastu panik', 'tidak jaga jarak bila kereta depan dah kemalangan tidak cukup jarak hendak elak pastu panik'),
@@ -768,7 +766,7 @@ with tab_models:
         c1, c2 = st.columns([1, 2])
         with c1:
             st.markdown(f"<h3 style='margin-top:0'>{html.escape(best_overall['name'])}</h3>", unsafe_allow_html=True)
-            st.caption(f"{best_overall['family']} · Text setup: {best_overall.get('preprocessing', 'Standard')}")
+            st.caption(f"{best_overall['family']} · Text setup: {clean_model_name(best_overall.get('preprocessing', 'Standard'))}")
             a, b = st.columns(2)
             a.metric("Accuracy", f"{best_overall['metrics']['Accuracy']:.2f}%")
             b.metric("Weighted-F1", f"{best_overall['metrics']['F1 (Weighted)']:.2f}%")
@@ -781,7 +779,7 @@ with tab_models:
     st.caption("Best model is chosen by test accuracy. Also check Macro-F1, because the accident categories are imbalanced.")
     st.markdown("<br>", unsafe_allow_html=True)
 
-    view = st.radio("Comparison view", ["Random Forest Comparison", "Deep Learning Comparison", "All Models Benchmark", "Manglish vs No-Manglish"], horizontal=True)
+    view = st.radio("Comparison view", ["Random Forest Comparison", "Deep Learning Comparison", "All Models Benchmark"], horizontal=True)
     st.markdown("<br>", unsafe_allow_html=True)
 
     if view == "Random Forest Comparison" and not rf_models:
@@ -838,27 +836,12 @@ with tab_models:
                     {"Setting": "Batch Size", "Value": "16"},
                     {"Setting": "Gradient Accumulation Steps", "Value": "8"},
                     {"Setting": "Effective Batch Size", "Value": "128"},
-                    {"Setting": "Text Standardization", "Value": m.get("preprocessing", "Standard")},
+                    {"Setting": "Text Standardization", "Value": clean_model_name(m.get("preprocessing", "Standard"))},
                 ]
                 pretty_table(pd.DataFrame(cfg_rows), bars=False)
 
-    elif view == "Manglish vs No-Manglish":
-        section("Random Forest: Normalization comparison")
-        st.caption("Saved experiments with and without Manglish normalization. Compare matched model configurations; differences are descriptive, not a significance test.")
-        def setup_type(m):
-            value = (str(m.get("preprocessing", "")) + " " + m["name"]).lower().replace("-", " ").replace("_", " ")
-            if "no manglish" in value or "without manglish" in value:
-                return "No Manglish"
-            if "manglish" in value:
-                return "Manglish"
-            return None
-        comparison = [m for m in rf_models if setup_type(m)]
-        if {setup_type(m) for m in comparison} == {"Manglish", "No Manglish"}:
-            show_comparison(comparison)
-        else:
-            st.info("Both preprocessing variants must be present in model_results.json to display this comparison.")
     else:
-        section("Overall benchmark: Random Forest vs XLM-RoBERTa")
+        section("Overall Benchmark: Random Forest vs XLM-RoBERTa")
         show_comparison(all_models)
         section("Best model by evaluation metric")
         rows = []
