@@ -544,7 +544,7 @@ def show_feature_table(data, title, cmap="YlGnBu"):
 # ============================================================
 st.markdown(f"""
 <div class="hero">
-  <h1>Understanding Malaysian Road Accident Discussions</h1>
+  <h1>Malaysian Road Accident Cause Analysis</h1>
   <p>Multilingual text preprocessing, textual feature representation and classification of reported road accident causes from X, Reddit and Facebook.</p>
   <span class="pill"><b>{len(df):,}</b> posts analysed</span>
   <span class="pill"><b>{df['platform'].nunique()}</b> platforms</span>
@@ -647,7 +647,7 @@ with tab_home:
 # TAB 2: TEXTUAL FEATURES
 # ============================================================
 with tab_features:
-    section("Multilingual preprocessing workflow (Objective 2)")
+    section("Multilingual preprocessing workflow")
     steps = [("01 · Text cleaning", "Remove noise from social media text."),
              ("02 · Normalization", "Custom Manglish dictionary and Malaya NLP."),
              ("03 · Tokenization", "Split text into tokens."),
@@ -658,7 +658,7 @@ with tab_features:
                 st.markdown(f"**{heading}**")
                 st.caption(detail)
     st.caption("Random Forest preprocessing pipeline; XLM-RoBERTa uses its own subword tokenizer and contextual encoder.")
-    section("Normalization change analysis (Objective 3)")
+    section("Normalization change analysis")
     c1, c2 = st.columns(2)
     c1.metric("Records changed by normalization", f"{norm_rate:.2f}%", f"{norm_changed:,} of {norm_total:,} records", delta_color="off")
     c2.metric("Records unchanged", f"{unchanged_rate:.2f}%", f"{norm_unchanged:,} of {norm_total:,} records", delta_color="off")
@@ -695,7 +695,7 @@ with tab_features:
     with c2: show_feature_table(feature_data["class_counts"], "Overall post counts by cause")
 
     st.markdown("<br>", unsafe_allow_html=True)
-    section("Textual feature identification (Objective 1)")
+    section("Textual feature identification")
     kw_causes = ["All Causes"]
     if not feature_data["keywords"].empty:
         first_c = feature_data["keywords"].columns[0]
