@@ -5,6 +5,7 @@ import plotly.express as px
 import numpy as np
 import json
 import html
+from difflib import SequenceMatcher
 from pathlib import Path
 
 st.set_page_config(page_title="Road Accident Cause Dashboard", page_icon="🚧", layout="wide", initial_sidebar_state="collapsed")
@@ -544,7 +545,7 @@ def show_feature_table(data, title, cmap="YlGnBu"):
 # ============================================================
 st.markdown(f"""
 <div class="hero">
-  <h1>Malaysian Road Accident Cause Analysis</h1>
+  <h1>Understanding Malaysian Road Accident Discussions</h1>
   <p>Multilingual text preprocessing, textual feature representation and classification of reported road accident causes from X, Reddit and Facebook.</p>
   <span class="pill"><b>{len(df):,}</b> posts analysed</span>
   <span class="pill"><b>{df['platform'].nunique()}</b> platforms</span>
@@ -647,7 +648,7 @@ with tab_home:
 # TAB 2: TEXTUAL FEATURES
 # ============================================================
 with tab_features:
-    section("Multilingual preprocessing workflow")
+    section("Multilingual preprocessing workflow (Objective 2)")
     steps = [("01 · Text cleaning", "Remove noise from social media text."),
              ("02 · Normalization", "Custom Manglish dictionary and Malaya NLP."),
              ("03 · Tokenization", "Split text into tokens."),
@@ -658,7 +659,7 @@ with tab_features:
                 st.markdown(f"**{heading}**")
                 st.caption(detail)
     st.caption("Random Forest preprocessing pipeline; XLM-RoBERTa uses its own subword tokenizer and contextual encoder.")
-    section("Normalization change analysis")
+    section("Normalization change analysis (Objective 3)")
     c1, c2 = st.columns(2)
     c1.metric("Records changed by normalization", f"{norm_rate:.2f}%", f"{norm_changed:,} of {norm_total:,} records", delta_color="off")
     c2.metric("Records unchanged", f"{unchanged_rate:.2f}%", f"{norm_unchanged:,} of {norm_total:,} records", delta_color="off")
@@ -670,21 +671,46 @@ with tab_features:
     st.markdown(f'<div class="pt"><div class="bar" style="height:18px;background:#94a3b8"><i style="width:{norm_rate:.4f}%;background:{CYAN}"></i></div></div>', unsafe_allow_html=True)
     st.markdown("<br>", unsafe_allow_html=True)
 
-    section("Before and after normalization")
-    st.caption("Observed text transformations from the saved normalization log; changes are not independently validated for correctness.")
+    section("Selected normalization examples")
+    st.caption("Selected actual examples illustrating language variations. Bold words show changes; these examples are not a representative assessment of normalization accuracy.")
     if norm_ready:
-        display_df = valid_norm.loc[changed_mask, ["cleaned_text", "normalized_text"]].drop_duplicates().rename(
-            columns={"cleaned_text": "Before Normalization", "normalized_text": "After Normalization"})
-        tbl = "<table class='manglish-table'><thead><tr><th>Before normalization</th><th>After normalization</th></tr></thead><tbody>"
-        for row in display_df.head(10).to_dict(orient="records"):
-            tbl += f"<tr><td>{html.escape(str(row['Before Normalization']))}</td><td>{html.escape(str(row['After Normalization']))}</td></tr>"
-        if display_df.empty:
-            st.info("No changed text pairs found.")
-        else:
+        # Match curated examples by exact text pairs, not workbook row order.
+        selected_pairs = [
+            ('kemalangan highway sp bertam sahabat saya mohon sedekahkan al fatihah', 'kemalangan lebuh raya sp bertam sahabat saya mohon sedekahkan al fatihah'),
+            ('ada lagi yg tidak faham perbezaan antara tidak sengaja menekan accelerator pedal accidentally drunk', 'ada lagi yang tidak faham perbezaan antara tidak sengaja menekan accelerator pedal accidentally mabuk'),
+            ('area seberang jaya jadi apa plak dah driver ni mabuk ka', 'kawasan seberang jaya jadi apa plak dah driver ni mabuk ka'),
+            ('will motor blame car in emergency lane hmm', 'will motosikal blame car in emergency lane hmm'),
+            ('only in malaysia where the accident happened at opposite highway lanes and our side is jam', 'only in malaysia where the kemalangan happened at opposite lebuh raya lanes and our side is jam'),
+            ('real accident also look like ai jalan lurus pon boleh eksiden', 'real kemalangan also look like ai jalan lurus pon boleh kemalangan'),
+            ('tolong la bagi hukuman berat kat driver yg mcm ni membahayakan nyawa orang lain', 'tolong la bagi hukuman berat dekat driver yang macam ni membahayakan nyawa orang lain'),
+            ('tak berbaloi menghadap jem harini sebab dia accident masuk longkang', 'tidak berbaloi menghadap kesesakan harini sebab dia kemalangan masuk longkang'),
+            ('pompuan kalau bawak kete abis lebar jalan die sapu buat racing line', 'pompuan kalau bawa kereta abis lebar jalan die sapu buat racing line'),
+            ('i m freee ye bro teringat aku masa mula2 baru nk belajar tunggang motor time tu aku form 4', 'i m free ye bro teringat aku masa mula2 baru hendak belajar tunggang motosikal time tu aku form 4'),
+        ]
+        available_pairs = set(valid_norm.loc[changed_mask, ["cleaned_text", "normalized_text"]].itertuples(index=False, name=None))
+        examples = [pair for pair in selected_pairs if pair in available_pairs]
+
+        def highlight_changes(before, after):
+            left, right = before.split(), after.split()
+            left_html, right_html = [], []
+            for tag, i, j, k, l in SequenceMatcher(None, left, right, autojunk=False).get_opcodes():
+                a = html.escape(" ".join(left[i:j]))
+                b = html.escape(" ".join(right[k:l]))
+                if tag != "equal":
+                    a = f"<strong>{a}</strong>" if a else ""
+                    b = f"<strong>{b}</strong>" if b else ""
+                if a: left_html.append(a)
+                if b: right_html.append(b)
+            return " ".join(left_html), " ".join(right_html)
+
+        if examples:
+            tbl = "<table class='manglish-table'><thead><tr><th>Before Normalization</th><th>After Normalization</th></tr></thead><tbody>"
+            for before, after in examples:
+                left, right = highlight_changes(before, after)
+                tbl += f"<tr><td>{left}</td><td>{right}</td></tr>"
             st.markdown(tbl + "</tbody></table>", unsafe_allow_html=True)
-            with st.expander("View normalization log"):
-                pretty_table(display_df.head(200), height=420, bars=False)
-                st.download_button("Download all changed text pairs", display_df.to_csv(index=False).encode("utf-8-sig"), "normalization_changes.csv", "text/csv")
+        else:
+            st.info("The selected examples were not found in the current workbook.")
     else:
         st.info("Actual examples require data/normalization_comparison.xlsx with cleaned_text and normalized_text columns.")
 
@@ -695,7 +721,7 @@ with tab_features:
     with c2: show_feature_table(feature_data["class_counts"], "Overall post counts by cause")
 
     st.markdown("<br>", unsafe_allow_html=True)
-    section("Textual feature identification")
+    section("Textual feature identification (Objective 1)")
     kw_causes = ["All Causes"]
     if not feature_data["keywords"].empty:
         first_c = feature_data["keywords"].columns[0]
