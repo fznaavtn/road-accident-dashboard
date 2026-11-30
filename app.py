@@ -190,7 +190,7 @@ div[role="radiogroup"] > label {{ transition: all .2s ease; }}
 # DATA LOADING & CLEANING
 # ============================================================
 def clean_model_name(name):
-    return name.replace("— Manglish", "").replace("- Manglish", "").replace("(Manglish)", "").strip(" —-")
+    return str(name).strip()
 
 def normalize_label(val):
     s = str(val).strip()
@@ -241,6 +241,9 @@ def load_model_data():
     data["labels"] = [normalize_label(l) for l in data.get("labels", [])]
     for m in data.get("models", []):
         m["name"] = clean_model_name(m.get("name", ""))
+        setup = str(m.get("preprocessing", "")).strip()
+        if setup and setup.lower() not in m["name"].lower():
+            m["name"] += f" — {setup}"
         if "report" in m and isinstance(m["report"], dict):
             m["report"] = {normalize_label(k): v for k, v in m["report"].items()}
     return data
@@ -270,10 +273,29 @@ except Exception as e:
 feature_data = load_feature_data()
 df_norm = load_normalization_data()
 labels = model_data["labels"]
-all_models = [
-    m for m in model_data["models"]
-    if m.get("preprocessing") != "No Manglish" and "No Manglish" not in m.get("name", "")
-]
+all_models = model_data.get("models", [])
+if not all_models:
+    st.error("No saved model results are available.")
+    st.stop()
+# Keep experiment names unique for charts and model selectors.
+seen_names = set()
+for i, m in enumerate(all_models):
+    base = m["name"]
+    if base in seen_names:
+        m["name"] = f"{base} [{i + 1}]"
+    seen_names.add(m["name"])
+
+norm_ready = df_norm is not None and not df_norm.empty and {"cleaned_text", "normalized_text"}.issubset(df_norm.columns)
+if norm_ready:
+    valid_norm = df_norm.dropna(subset=["cleaned_text", "normalized_text"]).copy()
+    changed_mask = valid_norm["cleaned_text"].astype(str).ne(valid_norm["normalized_text"].astype(str))
+    norm_total = len(valid_norm)
+    norm_changed = int(changed_mask.sum())
+else:
+    norm_total, norm_changed = 16150, 11022
+norm_unchanged = norm_total - norm_changed
+norm_rate = 100 * norm_changed / norm_total if norm_total else 0
+unchanged_rate = 100 * norm_unchanged / norm_total if norm_total else 0
 rf_models = [m for m in all_models if m["family"] == "Random Forest"]
 xlmr_models = [m for m in all_models if m["family"] == "XLM-RoBERTa"]
 best_overall = max(all_models, key=lambda m: m["metrics"]["Accuracy"])
@@ -409,11 +431,11 @@ def show_comparison(models):
     ms = sorted(models, key=lambda m: (m.get("family", ""), m.get("slot", 99), m.get("name", "")))
     disp = ["Accuracy", "Precision", "Recall", "Macro-F1", "Weighted-F1"]
     keys = ["Accuracy", "Precision (Weighted)", "Recall (Weighted)", "F1 (Macro)", "F1 (Weighted)"]
-    mt = pd.DataFrame([{"Model": m["name"], "Family": m.get("family", "Model"), **{d: m["metrics"].get(k, 0) for d, k in zip(disp, keys)}} for m in ms])
+    mt = pd.DataFrame([{"Model": m["name"], "Family": m.get("family", "Model"), **{d: m["metrics"].get(k, np.nan) for d, k in zip(disp, keys)}} for m in ms])
     section("Performance metrics")
     pretty_table(mt, bars={d: (0, 100) for d in disp}, fmt={d: "{:.2f}%" for d in disp}, best=disp)
 
-    flat = pd.DataFrame([{"Model": m["name"], **{d: m["metrics"].get(k, 0) for d, k in zip(disp, keys)}} for m in ms])
+    flat = pd.DataFrame([{"Model": m["name"], **{d: m["metrics"].get(k, np.nan) for d, k in zip(disp, keys)}} for m in ms])
     melted = flat.melt(id_vars=["Model"], value_vars=disp, var_name="Metric", value_name="Score")
     section("Performance comparison")
     fig = px.bar(melted, x="Model", y="Score", color="Metric", barmode="group", text="Score",
@@ -522,12 +544,12 @@ def show_feature_table(data, title, cmap="YlGnBu"):
 # ============================================================
 st.markdown(f"""
 <div class="hero">
-  <h1>What really causes road accidents in Malaysia?</h1>
-  <p>Posts from X, Reddit and Facebook, written in English, Malay and Manglish, sorted into causes by machine learning.</p>
+  <h1>Understanding Malaysian Road Accident Discussions</h1>
+  <p>Multilingual text preprocessing, textual feature representation and classification of reported road accident causes from X, Reddit and Facebook.</p>
   <span class="pill"><b>{len(df):,}</b> posts analysed</span>
   <span class="pill"><b>{df['platform'].nunique()}</b> platforms</span>
-  <span class="pill"><b>{len(all_models)}</b> models compared</span>
-  <span class="pill">Best accuracy <b>{best_overall['metrics']['Accuracy']:.1f}%</b></span>
+  <span class="pill"><b>{len(labels)}</b> categories</span>
+  <span class="pill">Normalization change rate <b>{norm_rate:.2f}%</b></span>
   <div class="lane"></div>
 </div>
 """, unsafe_allow_html=True)
@@ -544,21 +566,22 @@ with st.form("dashboard_filters"):
     st.form_submit_button("Apply filters")
 
 filtered_df = df[df["platform"].isin(sel_plat) & df["accident_cause"].isin(sel_cat)].copy()
-tab_home, tab_features, tab_models = st.tabs(["Overview", "Textual features & data", "Model performance"])
+tab_home, tab_features, tab_models = st.tabs(["Overview", "Multilingual Preprocessing & Features", "Model Evaluation"])
 
 # ============================================================
 # TAB 1: OVERVIEW
 # ============================================================
 with tab_home:
+    st.caption("Overview filters apply to this tab only. Other tabs show full-dataset research results.")
     c1, c2, c3 = st.columns(3)
     c1.metric("Total posts analysed", f"{len(filtered_df):,}")
     c2.metric("Platforms covered", filtered_df["platform"].nunique())
-    c3.metric("Top cause", filtered_df["accident_cause"].mode().iloc[0] if not filtered_df.empty else "Unclassified")
+    c3.metric("Most frequent category", filtered_df["accident_cause"].mode().iloc[0] if not filtered_df.empty else "Unclassified")
     st.markdown("<br>", unsafe_allow_html=True)
 
     left, right = st.columns([1.5, 1])
     with left:
-        section("Accident cause distribution")
+        section("Reported accident cause distribution")
         if not filtered_df.empty:
             counts = filtered_df["accident_cause"].value_counts().reset_index()
             counts.columns = ["Accident Cause", "Post Count"]
@@ -583,8 +606,8 @@ with tab_home:
                 st.plotly_chart(fig, use_container_width=True)
 
     st.markdown("<br>", unsafe_allow_html=True)
-    section("Sample post of accident feed")
-    st.caption("A scrolling selection of real posts. Hover over the cards to pause.")
+    section("Sample accident-related posts")
+    st.caption("A scrolling selection of categorized posts. Categories describe reported information, not verified crash causes. Hover to pause.")
     confirmed = filtered_df[filtered_df["accident_cause"] != "Unclassified"]
     k = min(15, len(confirmed))
     if k > 0:
@@ -624,39 +647,46 @@ with tab_home:
 # TAB 2: TEXTUAL FEATURES
 # ============================================================
 with tab_features:
-    section("Preprocessing impact (Objective 2)")
+    section("Multilingual preprocessing workflow (Objective 2)")
+    steps = [("01 · Text cleaning", "Remove noise from social media text."),
+             ("02 · Normalization", "Custom Manglish dictionary and Malaya NLP."),
+             ("03 · Tokenization", "Split text into tokens."),
+             ("04 · Stopword removal", "Context-aware removal of unnecessary words.")]
+    for col, (heading, detail) in zip(st.columns(4), steps):
+        with col:
+            with st.container(border=True):
+                st.markdown(f"**{heading}**")
+                st.caption(detail)
+    st.caption("Random Forest preprocessing pipeline; XLM-RoBERTa uses its own subword tokenizer and contextual encoder.")
+    section("Normalization change analysis (Objective 3)")
     c1, c2 = st.columns(2)
-    c1.metric("Records changed by normalization", "68.25%", "11,022 of 16,150 records", delta_color="normal")
-    c2.metric("Records unchanged", "31.75%", "5,128 of 16,150 records", delta_color="off")
-    st.caption("Share of posts that needed Manglish handling and standardization before model training.")
+    c1.metric("Records changed by normalization", f"{norm_rate:.2f}%", f"{norm_changed:,} of {norm_total:,} records", delta_color="off")
+    c2.metric("Records unchanged", f"{unchanged_rate:.2f}%", f"{norm_unchanged:,} of {norm_total:,} records", delta_color="off")
+    st.caption("Change rate measures text differences, not normalization correctness or classification improvement.")
+    if not norm_ready:
+        st.caption("Counts from previously reported study results; normalization workbook unavailable or missing required columns.")
+    else:
+        st.caption("Computed from paired non-missing cleaned and normalized text in the saved workbook.")
+    st.markdown(f'<div class="pt"><div class="bar" style="height:18px;background:#94a3b8"><i style="width:{norm_rate:.4f}%;background:{CYAN}"></i></div></div>', unsafe_allow_html=True)
     st.markdown("<br>", unsafe_allow_html=True)
 
-    section("Manglish normalization examples")
-    st.caption("Informal text mixing English and Malay, turned into standard terms for analysis.")
-    if df_norm is not None and not df_norm.empty:
-        ch = df_norm[df_norm["normalization_changed"] == True].copy()
-        ch["cleaned_text"] = ch["cleaned_text"].astype(str).str.strip()
-        display_df = ch.drop_duplicates(subset=["cleaned_text"])[["cleaned_text", "normalized_text"]].rename(
-            columns={"cleaned_text": "Before Normalization (Manglish)", "normalized_text": "After Normalization (Standardized)"})
-        top_examples = display_df.head(10).to_dict(orient="records")
+    section("Before and after normalization")
+    st.caption("Observed text transformations from the saved normalization log; changes are not independently validated for correctness.")
+    if norm_ready:
+        display_df = valid_norm.loc[changed_mask, ["cleaned_text", "normalized_text"]].drop_duplicates().rename(
+            columns={"cleaned_text": "Before Normalization", "normalized_text": "After Normalization"})
+        tbl = "<table class='manglish-table'><thead><tr><th>Before normalization</th><th>After normalization</th></tr></thead><tbody>"
+        for row in display_df.head(10).to_dict(orient="records"):
+            tbl += f"<tr><td>{html.escape(str(row['Before Normalization']))}</td><td>{html.escape(str(row['After Normalization']))}</td></tr>"
+        if display_df.empty:
+            st.info("No changed text pairs found.")
+        else:
+            st.markdown(tbl + "</tbody></table>", unsafe_allow_html=True)
+            with st.expander("View normalization log"):
+                pretty_table(display_df.head(200), height=420, bars=False)
+                st.download_button("Download all changed text pairs", display_df.to_csv(index=False).encode("utf-8-sig"), "normalization_changes.csv", "text/csv")
     else:
-        top_examples = [
-            {"Before Normalization (Manglish)": "accident sbb break tak function", "After Normalization (Standardized)": "kemalangan sebab brek tidak berfungsi"},
-            {"Before Normalization (Manglish)": "tayar burst kat highway lepastu jam teruk", "After Normalization (Standardized)": "tayar pecah di lebuh raya lepas itu sesak teruk"},
-            {"Before Normalization (Manglish)": "dia drive mmg laju gila mcm nak fly", "After Normalization (Standardized)": "dia pandu memang laju sangat macam hendak terbang"},
-            {"Before Normalization (Manglish)": "traffic light merah dia still jalan", "After Normalization (Standardized)": "lampu isyarat merah dia masih jalan"},
-            {"Before Normalization (Manglish)": "lorry tu overload then block the whole road", "After Normalization (Standardized)": "lori itu muatan berlebihan kemudian sekat seluruh jalan"},
-            {"Before Normalization (Manglish)": "takdan nk elak motor tu laju sgt", "After Normalization (Standardized)": "tidak sempat hendak elak motosikal itu laju sangat"},
-        ]
-        display_df = pd.DataFrame(top_examples)
-
-    tbl = "<table class='manglish-table'><thead><tr><th>Before (mixed Manglish)</th><th>After (standardized)</th></tr></thead><tbody>"
-    for row in top_examples:
-        tbl += f"<tr><td>{html.escape(str(row['Before Normalization (Manglish)']))}</td><td>{html.escape(str(row['After Normalization (Standardized)']))}</td></tr>"
-    st.markdown(tbl + "</tbody></table>", unsafe_allow_html=True)
-    if df_norm is not None and not df_norm.empty and len(display_df) > 10:
-        with st.expander("View full normalization log"):
-            pretty_table(display_df.iloc[10:], height=420)
+        st.info("Actual examples require data/normalization_comparison.xlsx with cleaned_text and normalized_text columns.")
 
     st.markdown("<br>", unsafe_allow_html=True)
     section("Dataset distribution overview")
@@ -665,7 +695,7 @@ with tab_features:
     with c2: show_feature_table(feature_data["class_counts"], "Overall post counts by cause")
 
     st.markdown("<br>", unsafe_allow_html=True)
-    section("Extracted textual features (Manglish content)")
+    section("Textual feature identification (Objective 1)")
     kw_causes = ["All Causes"]
     if not feature_data["keywords"].empty:
         first_c = feature_data["keywords"].columns[0]
@@ -677,12 +707,38 @@ with tab_features:
         chosen_kw_cause = st.selectbox("Filter keywords by Accident Cause", options=kw_causes, key="kw_cause_filter")
         show_merged_keywords_table(feature_data["keywords"], selected_cause=chosen_kw_cause, height=380)
     with c2:
-        show_feature_table(feature_data["tfidf"], "Top terms per cause", "GnBu")
+        show_feature_table(feature_data["tfidf"], "Top TF-IDF terms per cause", "GnBu")
+
+    st.caption("Keyword and TF-IDF rankings describe textual patterns associated with dataset labels; they do not establish actual accident causes or predictive feature importance.")
+    st.markdown("<br>", unsafe_allow_html=True)
+    section("Feature representation (Objective 3)")
+    c1, c2 = st.columns(2)
+    with c1:
+        with st.container(border=True):
+            st.markdown("#### TF-IDF · Random Forest")
+            st.caption("Statistical text representation")
+            st.metric("Maximum vocabulary size", "5,000")
+            st.write("Unigrams and bigrams are extracted and weighted numerically. Vocabulary is restricted by corpus term frequency, not a separate supervised feature selection algorithm.")
+    with c2:
+        with st.container(border=True):
+            st.markdown("#### XLM-RoBERTa")
+            st.caption("Contextual multilingual representation")
+            st.metric("Maximum sequence length", "128 tokens")
+            st.write("The pretrained tokenizer encodes subwords; the transformer learns context-sensitive representations for classification.")
+    st.caption("Normalization can consolidate variants into shared terms. Feature rankings alone do not measure improvement in feature quality.")
+    st.markdown("<br>", unsafe_allow_html=True)
+    section("Dataset label validation")
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Manually reviewed records", "250")
+    c2.metric("Raw agreement", "78%")
+    c3.metric("Cohen's Kappa", "0.629")
+    st.caption("Reported study results: substantial label agreement. This evaluates category labels, not normalization correctness.")
 
 # ============================================================
 # TAB 3: MODEL PERFORMANCE
 # ============================================================
 with tab_models:
+    st.caption("Objective 3: classification performance against dataset test labels. Similar scores do not establish improved normalization or feature quality.")
     section("Best performing model overall")
     with st.container(border=True):
         c1, c2 = st.columns([1, 2])
@@ -701,10 +757,14 @@ with tab_models:
     st.caption("Best model is chosen by test accuracy. Also check Macro-F1, because the accident categories are imbalanced.")
     st.markdown("<br>", unsafe_allow_html=True)
 
-    view = st.radio("Comparison view", ["Random Forest Comparison", "Deep Learning Comparison", "All Models Benchmark"], horizontal=True)
+    view = st.radio("Comparison view", ["Random Forest Comparison", "Deep Learning Comparison", "All Models Benchmark", "Manglish vs No-Manglish"], horizontal=True)
     st.markdown("<br>", unsafe_allow_html=True)
 
-    if view == "Random Forest Comparison":
+    if view == "Random Forest Comparison" and not rf_models:
+        st.info("No Random Forest results available.")
+    elif view == "Deep Learning Comparison" and not xlmr_models:
+        st.info("No XLM-RoBERTa results available.")
+    elif view == "Random Forest Comparison":
         section("Random Forest: baseline and tuned models")
         show_comparison(rf_models)
         section("Detailed analysis")
@@ -747,7 +807,7 @@ with tab_models:
                 st.markdown("#### Per-cause report")
                 show_classification_report(m)
                 st.markdown("#### Model configuration")
-                lr_val = "3e-05" if "3e5" in m["id"] else "5e-05"
+                lr_val = "3e-05" if "3e5" in m.get("id", "") else ("5e-05" if "5e5" in m.get("id", "") else "Not specified")
                 cfg_rows = [
                     {"Setting": "Learning Rate", "Value": lr_val},
                     {"Setting": "Training Epochs", "Value": "6"},
@@ -758,6 +818,21 @@ with tab_models:
                 ]
                 pretty_table(pd.DataFrame(cfg_rows), bars=False)
 
+    elif view == "Manglish vs No-Manglish":
+        section("Random Forest: normalization comparison")
+        st.caption("Saved experiments with and without Manglish normalization. Compare matched model configurations; differences are descriptive, not a significance test.")
+        def setup_type(m):
+            value = (str(m.get("preprocessing", "")) + " " + m["name"]).lower().replace("-", " ").replace("_", " ")
+            if "no manglish" in value or "without manglish" in value:
+                return "No Manglish"
+            if "manglish" in value:
+                return "Manglish"
+            return None
+        comparison = [m for m in rf_models if setup_type(m)]
+        if {setup_type(m) for m in comparison} == {"Manglish", "No Manglish"}:
+            show_comparison(comparison)
+        else:
+            st.info("Both preprocessing variants must be present in model_results.json to display this comparison.")
     else:
         section("Overall benchmark: Random Forest vs XLM-RoBERTa")
         show_comparison(all_models)
