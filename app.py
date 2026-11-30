@@ -648,7 +648,7 @@ with tab_home:
 # TAB 2: TEXTUAL FEATURES
 # ============================================================
 with tab_features:
-    section("Multilingual preprocessing workflow (Objective 2)")
+    section("Multilingual Preprocessing Workflow")
     steps = [("01 · Text cleaning", "Remove noise from social media text."),
              ("02 · Normalization", "Custom Manglish dictionary and Malaya NLP."),
              ("03 · Tokenization", "Split text into tokens."),
@@ -659,7 +659,7 @@ with tab_features:
                 st.markdown(f"**{heading}**")
                 st.caption(detail)
     st.caption("Random Forest preprocessing pipeline; XLM-RoBERTa uses its own subword tokenizer and contextual encoder.")
-    section("Normalization change analysis (Objective 3)")
+    section("Normalization Change Analysis")
     c1, c2 = st.columns(2)
     c1.metric("Records changed by normalization", f"{norm_rate:.2f}%", f"{norm_changed:,} of {norm_total:,} records", delta_color="off")
     c2.metric("Records unchanged", f"{unchanged_rate:.2f}%", f"{norm_unchanged:,} of {norm_total:,} records", delta_color="off")
@@ -671,7 +671,7 @@ with tab_features:
     st.markdown(f'<div class="pt"><div class="bar" style="height:18px;background:#94a3b8"><i style="width:{norm_rate:.4f}%;background:{CYAN}"></i></div></div>', unsafe_allow_html=True)
     st.markdown("<br>", unsafe_allow_html=True)
 
-    section("Selected normalization examples")
+    section("Selected Normalization Examples")
     st.caption("Selected actual examples illustrating language variations. Bold words show changes; these examples are not a representative assessment of normalization accuracy.")
     if norm_ready:
         # Match curated examples by exact text pairs, not workbook row order.
@@ -721,7 +721,7 @@ with tab_features:
     with c2: show_feature_table(feature_data["class_counts"], "Overall post counts by cause")
 
     st.markdown("<br>", unsafe_allow_html=True)
-    section("Textual feature identification (Objective 1)")
+    section("Textual Feature Identification")
     kw_causes = ["All Causes"]
     if not feature_data["keywords"].empty:
         first_c = feature_data["keywords"].columns[0]
