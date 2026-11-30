@@ -194,7 +194,9 @@ def clean_model_name(name):
 
 def normalize_label(val):
     s = str(val).strip()
-    return "Unclassified" if s.lower() == "unknown" else s
+    if s.lower() == "unknown":
+        return "Unclassified"
+    return s
 
 def clean_table_columns(df_in):
     if df_in is None or df_in.empty:
@@ -202,6 +204,8 @@ def clean_table_columns(df_in):
     out = df_in.copy()
     rename_map = {
         "cause_category": "Accident Cause",
+        "Cause Category": "Accident Cause",
+        "cause": "Accident Cause",
         "platform": "Platform",
         "count": "Post Count",
         "term": "Term",
@@ -212,8 +216,9 @@ def clean_table_columns(df_in):
         "normalized_text": "Standardized Text",
     }
     out = out.rename(columns={k: v for k, v in rename_map.items() if k in out.columns})
+    out.columns = [normalize_label(c) for c in out.columns]
     for col in out.select_dtypes(include=["object", "string"]).columns:
-        out[col] = out[col].map(lambda x: normalize_label(x) if str(x).strip().lower() == "unknown" else x)
+        out[col] = out[col].map(normalize_label)
     return out
 
 @st.cache_data
@@ -221,6 +226,8 @@ def load_predictions():
     d = pd.read_pickle(DATA_DIR / "final_predictions.pkl")
     if "cause_category" in d.columns:
         d["accident_cause"] = d["cause_category"].map(normalize_label)
+    elif "Cause Category" in d.columns:
+        d["accident_cause"] = d["Cause Category"].map(normalize_label)
     else:
         d["accident_cause"] = "Unclassified"
     if "platform" in d.columns:
@@ -320,7 +327,7 @@ def pretty_table(data, bars=None, fmt=None, best=None, height=None, no_bar_cols=
                 top = " top" if tops.get(col) == i else ""
                 return f'<td><div class="bar{top}"><i style="width:{w:.1f}%"></i><b>{html.escape(t)}</b></div></td>'
             return f'<td style="text-align:right">{html.escape(t)}</td>'
-        sv = str(v)
+        sv = normalize_label(v)
         if sv in CAUSE_COLORS:
             return f'<td><span class="dot" style="background:{CAUSE_COLORS[sv]}"></span>{html.escape(sv)}</td>'
         if sv in ("Manglish", "No Manglish"):
@@ -330,7 +337,7 @@ def pretty_table(data, bars=None, fmt=None, best=None, height=None, no_bar_cols=
             return f'<td>{html.escape(base)}<span class="chip {"n" if tag.startswith("No") else "m"}">{tag}</span></td>'
         return f"<td>{html.escape(sv)}</td>"
 
-    head = "".join(f"<th>{html.escape(str(c))}</th>" for c in data.columns)
+    head = "".join(f"<th>{html.escape(normalize_label(c))}</th>" for c in data.columns)
     body = "".join("<tr>" + "".join(cell(c, i, row[c]) for c in data.columns) + "</tr>" for i, row in data.iterrows())
     h = f"max-height:{height}px;" if height else ""
     st.markdown(f'<div class="pt-wrap" style="{h}"><table class="pt"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>', unsafe_allow_html=True)
@@ -372,7 +379,7 @@ def show_merged_keywords_table(kw_df, selected_cause="All Causes", height=380):
                     f'<span class="dot" style="background:{dot_color}"></span>{html.escape(str(cause_name))}</td>'
                 )
             if kw_col:
-                tr_parts.append(f"<td>{html.escape(str(r[kw_col]))}</td>")
+                tr_parts.append(f"<td>{html.escape(normalize_label(r[kw_col]))}</td>")
             if cnt_col:
                 v = r[cnt_col]
                 if pd.notna(v) and pd.api.types.is_numeric_dtype(df_k[cnt_col]):
@@ -382,10 +389,10 @@ def show_merged_keywords_table(kw_df, selected_cause="All Causes", height=380):
                         f'<td><div class="bar"><i style="width:{w:.1f}%"></i><b>{html.escape(lbl)}</b></div></td>'
                     )
                 else:
-                    tr_parts.append(f"<td>{html.escape(str(v))}</td>")
+                    tr_parts.append(f"<td>{html.escape(normalize_label(v))}</td>")
             rows_html.append("<tr>" + "".join(tr_parts) + "</tr>")
 
-    headers = [cause_col] + ([kw_col] if kw_col else []) + ([cnt_col] if cnt_col else [])
+    headers = ["Accident Cause"] + ([kw_col] if kw_col else []) + ([cnt_col] if cnt_col else [])
     head_html = "".join(f"<th>{html.escape(str(h))}</th>" for h in headers)
     h_style = f"max-height:{height}px;" if height else ""
     st.markdown(
@@ -435,7 +442,7 @@ def show_confusion_matrix(model):
     wtd = 100 * float(np.average(f1, weights=rt)) if total else 0.0
 
     short = {"Human Factors": "Human", "Road/Environmental Factors": "Road / Env.", "Unclassified": "Unclassified", "Vehicle Factors": "Vehicle"}
-    names = [html.escape(short.get(str(l), str(l))) for l in labels]
+    names = [html.escape(short.get(normalize_label(l), normalize_label(l))) for l in labels]
     heads = "".join(f'<th class="h">{x}</th>' for x in names)
     rows = []
     for i, nm in enumerate(names):
@@ -446,7 +453,7 @@ def show_confusion_matrix(model):
                 bg, fg = f"rgba(6,182,212,{0.15 + 0.8 * share:.2f})", ("#fff" if share > .55 else "#0e4f5c")
             else:
                 bg, fg = f"rgba(251,113,133,{min(0.08 + 2.2 * share, 0.85):.2f})", "#7f1d3a"
-            cells += (f'<td class="c" style="background:{bg};color:{fg};animation-delay:{(i * n + j) * 0.05:.2f}s" title="Actual: {html.escape(str(labels[i]))} | Predicted: {html.escape(str(labels[j]))}">'
+            cells += (f'<td class="c" style="background:{bg};color:{fg};animation-delay:{(i * n + j) * 0.05:.2f}s" title="Actual: {html.escape(normalize_label(labels[i]))} | Predicted: {html.escape(normalize_label(labels[j]))}">'
                       f'<b>{cm[i, j]:,}</b><small>{share * 100:.1f}%</small></td>')
         rows.append(f'<tr><th class="r">{nm}</th>{cells}<td class="s"><b>{rec[i] * 100:.1f}%</b><small>{cm[i, i]:,} / {rt[i]:,}</small></td></tr>')
     pcells = "".join(f'<td class="s"><b>{prec[j] * 100:.1f}%</b><small>{cm[j, j]:,} / {ct[j]:,}</small></td>' for j in range(n))
@@ -492,7 +499,7 @@ def show_classification_report(model):
     rep = model["report"]
     rdf = pd.DataFrame([
         {
-            "Accident Cause": l,
+            "Accident Cause": normalize_label(l),
             "Precision": rep[l]["precision"],
             "Recall": rep[l]["recall"],
             "F1-Score": rep[l]["f1"],
@@ -533,7 +540,7 @@ with st.form("dashboard_filters"):
         sel_plat = st.multiselect("Platform", options=plat_opts, default=plat_opts)
     with c2:
         cat_opts = sorted(df["accident_cause"].dropna().unique().tolist())
-        sel_cat = st.multiselect("Accident cause", options=cat_opts, default=cat_opts)
+        sel_cat = st.multiselect("Accident Cause", options=cat_opts, default=cat_opts)
     st.form_submit_button("Apply filters")
 
 filtered_df = df[df["platform"].isin(sel_plat) & df["accident_cause"].isin(sel_cat)].copy()
@@ -587,7 +594,7 @@ with tab_home:
         for _, r in sample.iterrows():
             plat = normalize_label(r.get("platform", "Unclassified"))
             cause = normalize_label(r.get("accident_cause", "Unclassified"))
-            title, content = str(r.get("post_title", "")), str(r.get("text_content", ""))
+            title, content = normalize_label(r.get("post_title", "")), normalize_label(r.get("text_content", ""))
             color = CAUSE_COLORS.get(cause, CYAN)
             cards += f"""<div class="post-card" style="--c:{color}">
               <div class="post-header"><b>{emojis.get(plat, '💬')} {html.escape(plat)}</b><span class="badge" style="--c:{color}">{html.escape(cause)}</span></div>
@@ -664,10 +671,10 @@ with tab_features:
         first_c = feature_data["keywords"].columns[0]
         uniq_c = [normalize_label(x) for x in feature_data["keywords"][first_c].dropna().unique().tolist()]
         kw_causes += list(dict.fromkeys(uniq_c))
-    chosen_kw_cause = st.selectbox("Filter keywords by accident cause", options=kw_causes, key="kw_cause_filter")
 
     c1, c2 = st.columns(2)
     with c1:
+        chosen_kw_cause = st.selectbox("Filter keywords by Accident Cause", options=kw_causes, key="kw_cause_filter")
         show_merged_keywords_table(feature_data["keywords"], selected_cause=chosen_kw_cause, height=380)
     with c2:
         show_feature_table(feature_data["tfidf"], "Top terms per cause", "GnBu")
