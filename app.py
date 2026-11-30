@@ -15,7 +15,7 @@ DATA_DIR = Path(__file__).resolve().parent / "data"
 # ============================================================
 INK, SLATE, MUTED = "#0f172a", "#334155", "#64748b"
 AMBER, CYAN, VIOLET, ROSE = "#ff9f1c", "#06b6d4", "#8b5cf6", "#fb7185"
-CAUSE_COLORS = {"Human Factors": AMBER, "Road/Environmental Factors": CYAN, "Vehicle Factors": VIOLET, "Unknown": "#94a3b8"}
+CAUSE_COLORS = {"Human Factors": AMBER, "Road/Environmental Factors": CYAN, "Vehicle Factors": VIOLET, "Unclassified": "#94a3b8"}
 METRIC_COLORS = [INK, CYAN, VIOLET, AMBER, ROSE]
 FONT_URL = "https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap"
 
@@ -187,28 +187,66 @@ div[role="radiogroup"] > label {{ transition: all .2s ease; }}
 """, unsafe_allow_html=True)
 
 # ============================================================
-# DATA LOADING
+# DATA LOADING & CLEANING
 # ============================================================
 def clean_model_name(name):
     return name.replace("— Manglish", "").replace("- Manglish", "").replace("(Manglish)", "").strip(" —-")
 
+def normalize_label(val):
+    s = str(val).strip()
+    return "Unclassified" if s.lower() == "unknown" else s
+
+def clean_table_columns(df_in):
+    if df_in is None or df_in.empty:
+        return pd.DataFrame()
+    out = df_in.copy()
+    rename_map = {
+        "cause_category": "Accident Cause",
+        "platform": "Platform",
+        "count": "Post Count",
+        "term": "Term",
+        "keyword": "Keyword",
+        "score": "Score",
+        "tfidf_score": "TF-IDF Score",
+        "cleaned_text": "Original Text",
+        "normalized_text": "Standardized Text",
+    }
+    out = out.rename(columns={k: v for k, v in rename_map.items() if k in out.columns})
+    for col in out.select_dtypes(include=["object", "string"]).columns:
+        out[col] = out[col].map(lambda x: normalize_label(x) if str(x).strip().lower() == "unknown" else x)
+    return out
+
 @st.cache_data
 def load_predictions():
-    return pd.read_pickle(DATA_DIR / "final_predictions.pkl")
+    d = pd.read_pickle(DATA_DIR / "final_predictions.pkl")
+    if "cause_category" in d.columns:
+        d["accident_cause"] = d["cause_category"].map(normalize_label)
+    else:
+        d["accident_cause"] = "Unclassified"
+    if "platform" in d.columns:
+        d["platform"] = d["platform"].map(normalize_label)
+    return d
 
 @st.cache_data
 def load_model_data():
     with open(DATA_DIR / "model_results.json", "r", encoding="utf-8") as f:
         data = json.load(f)
+    data["labels"] = [normalize_label(l) for l in data.get("labels", [])]
     for m in data.get("models", []):
         m["name"] = clean_model_name(m.get("name", ""))
+        if "report" in m and isinstance(m["report"], dict):
+            m["report"] = {normalize_label(k): v for k, v in m["report"].items()}
     return data
 
 @st.cache_data
 def load_feature_data():
-    files = {"tfidf": "top_tfidf_terms_per_class.csv", "keywords": "top_keywords_per_class.csv",
-             "platform_counts": "class_counts_by_platform.csv", "class_counts": "class_counts.csv"}
-    return {k: (pd.read_csv(DATA_DIR / v) if (DATA_DIR / v).exists() else pd.DataFrame()) for k, v in files.items()}
+    files = {
+        "tfidf": "top_tfidf_terms_per_class.csv",
+        "keywords": "top_keywords_per_class.csv",
+        "platform_counts": "class_counts_by_platform.csv",
+        "class_counts": "class_counts.csv",
+    }
+    return {k: (clean_table_columns(pd.read_csv(DATA_DIR / v)) if (DATA_DIR / v).exists() else pd.DataFrame()) for k, v in files.items()}
 
 @st.cache_data
 def load_normalization_data():
@@ -318,7 +356,7 @@ def show_confusion_matrix(model):
     cm = np.asarray(model["confusion_matrix"], dtype=int)
     n = len(labels)
     if cm.shape != (n, n):
-        st.error("Confusion matrix dimensions do not match the configured labels.")
+        st.error("Confusion matrix dimensions do not match the configured categories.")
         return
     rt, ct = cm.sum(axis=1), cm.sum(axis=0)
     correct, total = int(np.trace(cm)), int(cm.sum())
@@ -329,7 +367,7 @@ def show_confusion_matrix(model):
     macro = 100 * float(f1.mean())
     wtd = 100 * float(np.average(f1, weights=rt)) if total else 0.0
 
-    short = {"Human Factors": "Human", "Road/Environmental Factors": "Road / Env.", "Unknown": "Unknown", "Vehicle Factors": "Vehicle"}
+    short = {"Human Factors": "Human", "Road/Environmental Factors": "Road / Env.", "Unclassified": "Unclassified", "Vehicle Factors": "Vehicle"}
     names = [html.escape(short.get(str(l), str(l))) for l in labels]
     heads = "".join(f'<th class="h">{x}</th>' for x in names)
     rows = []
@@ -373,7 +411,7 @@ def show_confusion_matrix(model):
     .k small{{display:block;font-size:10px;color:#94a3b8}} .k b{{display:block;font-family:'Sora',sans-serif;font-size:17px;margin-top:4px;color:#fff}}
     </style></head><body><div class="wrap">
     <div class="t">{html.escape(str(model['name']))}</div>
-    <div class="sub">Rows: actual class · Columns: predicted class · Darker cell = larger share of that actual class</div>
+    <div class="sub">Rows: actual category · Columns: predicted category · Darker cell = larger share of that actual category</div>
     <table><thead><tr><th class="r">Actual ↓ / Predicted →</th>{heads}<th class="h">Recall</th></tr></thead>
     <tbody>{''.join(rows)}<tr><th class="r">Precision</th>{pcells}<td></td></tr></tbody></table>
     <div class="lg"><span class="d" style="background:rgba(6,182,212,.8)"></span>Correct (diagonal)&nbsp;&nbsp;
@@ -381,17 +419,22 @@ def show_confusion_matrix(model):
     <div class="g">{cards}</div></div></body></html>"""
     with st.container(border=True):
         components.html(page, height=690, scrolling=True)
-        st.caption("Recall reads across each row; precision reads down each column. Macro-F1 treats all classes equally, Weighted-F1 accounts for class support.")
+        st.caption("Recall reads across each row; precision reads down each column. Macro-F1 treats all categories equally, Weighted-F1 accounts for category counts.")
 
 def show_classification_report(model):
     rep = model["report"]
-    rdf = pd.DataFrame([{"Cause Category": l, "Precision": rep[l]["precision"], "Recall": rep[l]["recall"], "F1-Score": rep[l]["f1"], "Support": rep[l]["support"]} for l in labels])
+    rdf = pd.DataFrame([
+        {
+            "Accident Cause": l,
+            "Precision": rep[l]["precision"],
+            "Recall": rep[l]["recall"],
+            "F1-Score": rep[l]["f1"],
+            "Sample Count": rep[l]["support"],
+        }
+        for l in labels if l in rep
+    ])
     pretty_table(rdf, bars={"Precision": (0, 1), "Recall": (0, 1), "F1-Score": (0, 1)},
-                 fmt={"Precision": "{:.3f}", "Recall": "{:.3f}", "F1-Score": "{:.3f}", "Support": "{:,}"})
-
-def get_xlmr_model(preprocessing, learning_rate):
-    tok = "5e5" if learning_rate == "5e-05" else "3e5"
-    return next((m for m in xlmr_models if m.get("preprocessing") == preprocessing and tok in m["id"]), None)
+                 fmt={"Precision": "{:.3f}", "Recall": "{:.3f}", "F1-Score": "{:.3f}", "Sample Count": "{:,}"})
 
 def show_feature_table(data, title, cmap="YlGnBu"):
     section(title)
@@ -422,11 +465,11 @@ with st.form("dashboard_filters"):
         plat_opts = sorted(df["platform"].dropna().unique().tolist())
         sel_plat = st.multiselect("Platform", options=plat_opts, default=plat_opts)
     with c2:
-        cat_opts = sorted(df["cause_category"].dropna().unique().tolist())
-        sel_cat = st.multiselect("Cause category", options=cat_opts, default=cat_opts)
+        cat_opts = sorted(df["accident_cause"].dropna().unique().tolist())
+        sel_cat = st.multiselect("Accident cause", options=cat_opts, default=cat_opts)
     st.form_submit_button("Apply filters")
 
-filtered_df = df[df["platform"].isin(sel_plat) & df["cause_category"].isin(sel_cat)].copy()
+filtered_df = df[df["platform"].isin(sel_plat) & df["accident_cause"].isin(sel_cat)].copy()
 tab_home, tab_features, tab_models = st.tabs(["Overview", "Textual features & data", "Model performance"])
 
 # ============================================================
@@ -436,20 +479,20 @@ with tab_home:
     c1, c2, c3 = st.columns(3)
     c1.metric("Total posts analysed", f"{len(filtered_df):,}")
     c2.metric("Platforms covered", filtered_df["platform"].nunique())
-    c3.metric("Top cause", filtered_df["cause_category"].mode().iloc[0] if not filtered_df.empty else "N/A")
+    c3.metric("Top cause", filtered_df["accident_cause"].mode().iloc[0] if not filtered_df.empty else "Unclassified")
     st.markdown("<br>", unsafe_allow_html=True)
 
     left, right = st.columns([1.5, 1])
     with left:
-        section("Cause category distribution")
+        section("Accident cause distribution")
         if not filtered_df.empty:
-            counts = filtered_df["cause_category"].value_counts().reset_index()
-            counts.columns = ["Cause Category", "Count"]
-            fig = px.bar(counts, x="Count", y="Cause Category", color="Cause Category", text="Count", orientation="h",
+            counts = filtered_df["accident_cause"].value_counts().reset_index()
+            counts.columns = ["Accident Cause", "Post Count"]
+            fig = px.bar(counts, x="Post Count", y="Accident Cause", color="Accident Cause", text="Post Count", orientation="h",
                          color_discrete_map=CAUSE_COLORS)
             style_fig(fig, 400).update_layout(showlegend=False, yaxis={"categoryorder": "total ascending", "title": ""}, margin=dict(l=0, r=20, t=10, b=0))
             fig.update_traces(marker_cornerradius=10, marker_line_width=0, textposition="outside", texttemplate="%{text:,}",
-                              hovertemplate="<b>%{y}</b><br>Count: %{x:,}<extra></extra>")
+                              hovertemplate="<b>%{y}</b><br>Posts: %{x:,}<extra></extra>")
             with st.container(border=True):
                 st.plotly_chart(fig, use_container_width=True)
         else:
@@ -458,24 +501,25 @@ with tab_home:
         section("Platform share")
         if not filtered_df.empty:
             pc = filtered_df["platform"].value_counts().reset_index()
-            pc.columns = ["Platform", "Count"]
-            fig = px.pie(pc, names="Platform", values="Count", hole=0.62, color_discrete_sequence=[INK, CYAN, AMBER, VIOLET, ROSE])
+            pc.columns = ["Platform", "Post Count"]
+            fig = px.pie(pc, names="Platform", values="Post Count", hole=0.62, color_discrete_sequence=[INK, CYAN, AMBER, VIOLET, ROSE])
             style_fig(fig, 400).update_layout(margin=dict(t=10, b=10, l=0, r=0), legend=dict(orientation="h", y=-0.05))
-            fig.update_traces(textinfo="percent", marker=dict(line=dict(color="white", width=3)), hovertemplate="<b>%{label}</b><br>Count: %{value:,}<extra></extra>")
+            fig.update_traces(textinfo="percent", marker=dict(line=dict(color="white", width=3)), hovertemplate="<b>%{label}</b><br>Posts: %{value:,}<extra></extra>")
             with st.container(border=True):
                 st.plotly_chart(fig, use_container_width=True)
 
     st.markdown("<br>", unsafe_allow_html=True)
     section("Sample post of accident feed")
     st.caption("A scrolling selection of real posts. Hover over the cards to pause.")
-    confirmed = filtered_df[filtered_df["cause_category"] != "Unknown"]
+    confirmed = filtered_df[filtered_df["accident_cause"] != "Unclassified"]
     k = min(15, len(confirmed))
     if k > 0:
         sample = confirmed.sample(n=k, random_state=42)
         emojis = {"X": "🐦", "Twitter": "🐦", "Reddit": "🤖", "Facebook": "📘"}
         cards = ""
         for _, r in sample.iterrows():
-            plat, cause = str(r.get("platform", "Unknown")), str(r.get("cause_category", "Unknown"))
+            plat = normalize_label(r.get("platform", "Unclassified"))
+            cause = normalize_label(r.get("accident_cause", "Unclassified"))
             title, content = str(r.get("post_title", "")), str(r.get("text_content", ""))
             color = CAUSE_COLORS.get(cause, CYAN)
             cards += f"""<div class="post-card" style="--c:{color}">
@@ -500,7 +544,7 @@ with tab_home:
         @media (prefers-reduced-motion:reduce){{.track{{animation:none}}}}
         </style></head><body><div class="wrap"><div class="track">{cards}{cards}</div></div></body></html>""", height=340, scrolling=False)
     else:
-        st.info("No confirmed accident posts available.")
+        st.info("No classified accident posts available.")
 
 # ============================================================
 # TAB 2: TEXTUAL FEATURES
@@ -514,7 +558,7 @@ with tab_features:
     st.markdown("<br>", unsafe_allow_html=True)
 
     section("Manglish normalization examples")
-    st.caption("Informal text mixing English and Malay, turned into standard terms for machine learning.")
+    st.caption("Informal text mixing English and Malay, turned into standard terms for analysis.")
     if df_norm is not None and not df_norm.empty:
         ch = df_norm[df_norm["normalization_changed"] == True].copy()
         ch["cleaned_text"] = ch["cleaned_text"].astype(str).str.strip()
@@ -543,13 +587,13 @@ with tab_features:
     st.markdown("<br>", unsafe_allow_html=True)
     section("Dataset distribution overview")
     c1, c2 = st.columns(2)
-    with c1: show_feature_table(feature_data["platform_counts"], "Class counts by platform")
-    with c2: show_feature_table(feature_data["class_counts"], "Overall class counts")
+    with c1: show_feature_table(feature_data["platform_counts"], "Post counts by platform")
+    with c2: show_feature_table(feature_data["class_counts"], "Overall post counts by cause")
     st.markdown("<br>", unsafe_allow_html=True)
     section("Extracted textual features (Manglish content)")
     c1, c2 = st.columns(2)
-    with c1: show_feature_table(feature_data["keywords"], "Top keywords per class", "GnBu")
-    with c2: show_feature_table(feature_data["tfidf"], "Top TF-IDF terms per class", "GnBu")
+    with c1: show_feature_table(feature_data["keywords"], "Top keywords per cause", "GnBu")
+    with c2: show_feature_table(feature_data["tfidf"], "Top terms per cause", "GnBu")
 
 # ============================================================
 # TAB 3: MODEL PERFORMANCE
@@ -560,7 +604,7 @@ with tab_models:
         c1, c2 = st.columns([1, 2])
         with c1:
             st.markdown(f"<h3 style='margin-top:0'>{html.escape(best_overall['name'])}</h3>", unsafe_allow_html=True)
-            st.caption(f"{best_overall['family']} · Preprocessing: {best_overall.get('preprocessing', 'N/A')}")
+            st.caption(f"{best_overall['family']} · Text setup: {best_overall.get('preprocessing', 'Standard')}")
             a, b = st.columns(2)
             a.metric("Accuracy", f"{best_overall['metrics']['Accuracy']:.2f}%")
             b.metric("Weighted-F1", f"{best_overall['metrics']['F1 (Weighted)']:.2f}%")
@@ -568,9 +612,9 @@ with tab_models:
             a.metric("Macro-F1", f"{best_overall['metrics']['F1 (Macro)']:.2f}%")
             b.metric("Recall", f"{best_overall['metrics']['Recall (Weighted)']:.2f}%")
         with c2:
-            st.markdown("#### Per-class breakdown")
+            st.markdown("#### Per-cause breakdown")
             show_classification_report(best_overall)
-    st.caption("Best model is chosen by test accuracy. Also check Macro-F1, because the classes are imbalanced.")
+    st.caption("Best model is chosen by test accuracy. Also check Macro-F1, because the accident categories are imbalanced.")
     st.markdown("<br>", unsafe_allow_html=True)
 
     view = st.radio("Comparison view", ["Random Forest Comparison", "Deep Learning Comparison", "All Models Benchmark"], horizontal=True)
@@ -586,11 +630,19 @@ with tab_models:
         with c1: show_confusion_matrix(m)
         with c2:
             with st.container(border=True):
-                st.markdown("#### Classification report")
+                st.markdown("#### Per-cause report")
                 show_classification_report(m)
                 if "hyperparameters" in m:
-                    st.markdown("#### Hyperparameters")
-                    st.json(m["hyperparameters"])
+                    st.markdown("#### Model configuration")
+                    hp = m["hyperparameters"]
+                    cfg_rows = [
+                        {"Setting": "Number of Trees", "Value": str(hp.get("n_estimators", "Default"))},
+                        {"Setting": "Maximum Depth", "Value": str(hp.get("max_depth", "Unlimited"))},
+                        {"Setting": "Minimum Split Samples", "Value": str(hp.get("min_samples_split", "Default"))},
+                        {"Setting": "Minimum Leaf Samples", "Value": str(hp.get("min_samples_leaf", "Default"))},
+                        {"Setting": "Bootstrap Sampling", "Value": "Yes" if hp.get("bootstrap", True) else "No"},
+                    ]
+                    pretty_table(pd.DataFrame(cfg_rows), bars=False)
 
     elif view == "Deep Learning Comparison":
         section("XLM-RoBERTa hyperparameter comparison")
@@ -608,19 +660,19 @@ with tab_models:
             show_confusion_matrix(m)
         with c2:
             with st.container(border=True):
-                st.markdown("#### Classification report")
+                st.markdown("#### Per-cause report")
                 show_classification_report(m)
-                st.markdown("#### Hyperparameters")
-                lr_val = 3e-05 if "3e5" in m["id"] else 5e-05
-                hp_m = {
-                    "learning_rate": lr_val,
-                    "epochs": 6,
-                    "batch_size": 16,
-                    "gradient_accumulation": 8,
-                    "effective_batch_size": 128,
-                    "preprocessing": m.get("preprocessing", "N/A"),
-                }
-                st.json(hp_m)
+                st.markdown("#### Model configuration")
+                lr_val = "3e-05" if "3e5" in m["id"] else "5e-05"
+                cfg_rows = [
+                    {"Setting": "Learning Rate", "Value": lr_val},
+                    {"Setting": "Training Epochs", "Value": "6"},
+                    {"Setting": "Batch Size", "Value": "16"},
+                    {"Setting": "Gradient Accumulation Steps", "Value": "8"},
+                    {"Setting": "Effective Batch Size", "Value": "128"},
+                    {"Setting": "Text Standardization", "Value": m.get("preprocessing", "Standard")},
+                ]
+                pretty_table(pd.DataFrame(cfg_rows), bars=False)
 
     else:
         section("Overall benchmark: Random Forest vs XLM-RoBERTa")
@@ -638,5 +690,5 @@ with tab_models:
         with c1: show_confusion_matrix(m)
         with c2:
             with st.container(border=True):
-                st.markdown("#### Per-class performance")
+                st.markdown("#### Per-cause performance")
                 show_classification_report(m)
