@@ -659,7 +659,7 @@ with tab_features:
                 st.caption(detail)
     st.caption("Random Forest preprocessing pipeline; XLM-RoBERTa uses its own subword tokenizer and contextual encoder.")
     section("Normalization Change Analysis")
-    left_norm, right_norm = st.columns([1.3, 1])
+    left_norm, right_norm = st.columns([1.25, 1], vertical_alignment="center")
     with left_norm:
         c1, c2 = st.columns(2)
         c1.metric("Records changed by normalization", f"{norm_rate:.2f}%", f"{norm_changed:,} of {norm_total:,} records", delta_color="off")
@@ -674,21 +674,40 @@ with tab_features:
             norm_df,
             names="Status",
             values="Records",
-            hole=0.62,
+            hole=0.68,
             color="Status",
-            color_discrete_map={"Changed": CYAN, "Unchanged": "#cbd5e1"},
+            color_discrete_map={"Changed": CYAN, "Unchanged": "#e2e8f0"},
         )
-        style_fig(fig_norm, 250).update_layout(
-            margin=dict(t=10, b=10, l=0, r=0),
-            legend=dict(orientation="h", y=-0.08, title=None),
+        style_fig(fig_norm, 220).update_layout(
+            margin=dict(t=12, b=36, l=10, r=10),
+            legend=dict(
+                orientation="h",
+                yanchor="bottom",
+                y=-0.22,
+                xanchor="center",
+                x=0.5,
+                title=None,
+                font=dict(size=12, color=SLATE),
+            ),
+            annotations=[
+                dict(
+                    text=f"<b style='font-size:20px;color:{INK}'>{norm_rate:.1f}%</b><br><span style='font-size:11px;color:{MUTED}'>Changed</span>",
+                    x=0.5,
+                    y=0.5,
+                    font=dict(family="Sora, sans-serif"),
+                    showarrow=False,
+                )
+            ],
         )
         fig_norm.update_traces(
-            textinfo="percent",
-            marker=dict(line=dict(color="white", width=3)),
-            hovertemplate="<b>%{label}</b><br>Records: %{value:,}<extra></extra>",
+            sort=False,
+            textinfo="none",
+            pull=[0.04, 0],
+            marker=dict(line=dict(color="#ffffff", width=3)),
+            hovertemplate="<b>%{label}</b><br>Records: %{value:,} (%{percent})<extra></extra>",
         )
         with st.container(border=True):
-            st.plotly_chart(fig_norm, use_container_width=True)
+            st.plotly_chart(fig_norm, use_container_width=True, config={"displayModeBar": False})
     st.markdown("<br>", unsafe_allow_html=True)
 
     section("Selected Normalization Examples")
