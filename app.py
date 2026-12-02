@@ -659,57 +659,81 @@ with tab_features:
                 st.caption(detail)
     st.caption("Random Forest preprocessing pipeline; XLM-RoBERTa uses its own subword tokenizer and contextual encoder.")
     section("Normalization Change Analysis")
-    left_norm, right_norm = st.columns([1.25, 1], vertical_alignment="center")
-    with left_norm:
-        c1, c2 = st.columns(2)
-        c1.metric("Records changed by normalization", f"{norm_rate:.2f}%", f"{norm_changed:,} of {norm_total:,} records", delta_color="off")
-        c2.metric("Records unchanged", f"{unchanged_rate:.2f}%", f"{norm_unchanged:,} of {norm_total:,} records", delta_color="off")
-        st.caption("Change rate measures text differences, not normalization correctness or classification improvement.")
-    with right_norm:
-        norm_df = pd.DataFrame({
-            "Status": ["Changed", "Unchanged"],
-            "Records": [norm_changed, norm_unchanged],
-        })
-        fig_norm = px.pie(
-            norm_df,
-            names="Status",
-            values="Records",
-            hole=0.68,
-            color="Status",
-            color_discrete_map={"Changed": CYAN, "Unchanged": "#e2e8f0"},
-        )
-        style_fig(fig_norm, 220).update_layout(
-            margin=dict(t=12, b=36, l=10, r=10),
-            legend=dict(
-                orientation="h",
-                yanchor="bottom",
-                y=-0.22,
-                xanchor="center",
-                x=0.5,
-                title=None,
-                font=dict(size=12, color=SLATE),
-            ),
-            annotations=[
-                dict(
-                    text=f"<b style='font-size:20px;color:{INK}'>{norm_rate:.1f}%</b><br><span style='font-size:11px;color:{MUTED}'>Changed</span>",
-                    x=0.5,
-                    y=0.5,
-                    font=dict(family="Sora, sans-serif"),
-                    showarrow=False,
-                )
-            ],
-        )
-        fig_norm.update_traces(
-            sort=False,
-            textinfo="none",
-            pull=[0.04, 0],
-            marker=dict(line=dict(color="#ffffff", width=3)),
-            hovertemplate="<b>%{label}</b><br>Records: %{value:,} (%{percent})<extra></extra>",
-        )
-        with st.container(border=True):
+    with st.container(border=True):
+        c_chart, c_stats = st.columns([1.15, 1], vertical_alignment="center")
+        with c_chart:
+            norm_df = pd.DataFrame({
+                "Status": ["Changed", "Unchanged"],
+                "Records": [norm_changed, norm_unchanged],
+            })
+            fig_norm = px.pie(
+                norm_df,
+                names="Status",
+                values="Records",
+                hole=0.68,
+                color="Status",
+                color_discrete_map={"Changed": "#0d9488", "Unchanged": "#d1d5db"},
+            )
+            style_fig(fig_norm, 260).update_layout(
+                showlegend=False,
+                margin=dict(t=12, b=12, l=12, r=12),
+                annotations=[
+                    dict(
+                        text=(
+                            f"<b style='font-size:28px;color:{INK}'>{norm_total:,}</b>"
+                            f"<br><span style='font-size:13px;color:{MUTED}'>Total records</span>"
+                        ),
+                        x=0.5,
+                        y=0.5,
+                        font=dict(family="Sora, sans-serif"),
+                        showarrow=False,
+                    )
+                ],
+            )
+            fig_norm.update_traces(
+                sort=False,
+                direction="clockwise",
+                rotation=0,
+                textinfo="none",
+                marker=dict(line=dict(color="#ffffff", width=0)),
+                hovertemplate="<b>%{label}</b><br>Records: %{value:,} (%{percent})<extra></extra>",
+            )
             st.plotly_chart(fig_norm, use_container_width=True, config={"displayModeBar": False})
-    st.markdown("<br>", unsafe_allow_html=True)
 
+        with c_stats:
+            st.markdown(
+                f"""
+                <div style="display:flex;flex-direction:column;gap:22px;padding:8px 12px;">
+                  <div>
+                    <div style="display:flex;align-items:center;gap:8px;font-size:15px;color:{SLATE};font-weight:500;">
+                      <span style="width:11px;height:11px;border-radius:50%;background:#0d9488;display:inline-block;"></span>
+                      Changed
+                    </div>
+                    <div style="font-family:'Sora',sans-serif;font-size:32px;font-weight:800;color:#0f766e;line-height:1.15;margin-top:4px;">
+                      {norm_rate:.2f}%
+                    </div>
+                    <div style="font-size:14px;color:{MUTED};margin-top:2px;">
+                      {norm_changed:,} records
+                    </div>
+                  </div>
+                  <div>
+                    <div style="display:flex;align-items:center;gap:8px;font-size:15px;color:{SLATE};font-weight:500;">
+                      <span style="width:11px;height:11px;border-radius:50%;background:#94a3b8;display:inline-block;"></span>
+                      Unchanged
+                    </div>
+                    <div style="font-family:'Sora',sans-serif;font-size:32px;font-weight:800;color:{INK};line-height:1.15;margin-top:4px;">
+                      {unchanged_rate:.2f}%
+                    </div>
+                    <div style="font-size:14px;color:{MUTED};margin-top:2px;">
+                      {norm_unchanged:,} records
+                    </div>
+                  </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+    st.caption("Change rate measures text differences, not normalization correctness or classification improvement.")
+    st.markdown("<br>", unsafe_allow_html=True)
     section("Selected Normalization Examples")
     st.caption("Selected actual examples illustrating language variations. Bold words show changes; these examples are not a representative assessment of normalization accuracy.")
     if norm_ready:
