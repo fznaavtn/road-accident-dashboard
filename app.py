@@ -669,22 +669,22 @@ with tab_features:
   html, body {{
     margin: 0;
     padding: 0;
-    background: transparent;
+    background: transparent !important;
     font-family: 'DM Sans', sans-serif;
     color: {INK};
   }}
   .card {{
     position: relative;
-    background: rgba(255, 255, 255, 0.88);
-    border: 1px solid #ffffff;
-    border-radius: 22px;
-    padding: 24px 28px;
-    box-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.20);
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0;
+    padding: 12px 20px;
+    box-shadow: none !important;
   }}
   .hover-bar {{
     position: absolute;
-    top: 14px;
-    right: 16px;
+    top: 8px;
+    right: 12px;
     display: inline-flex;
     align-items: center;
     gap: 2px;
@@ -889,20 +889,13 @@ with tab_features:
     document.getElementById("downloadCardPng").addEventListener("click", () => {{
       const scale = 2;
       const w = 760;
-      const h = 340;
+      const h = 320;
       const canvas = document.createElement("canvas");
       canvas.width = w * scale;
       canvas.height = h * scale;
       const ctx = canvas.getContext("2d");
       ctx.scale(scale, scale);
-
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.roundRect(0, 0, w, h, 24);
-      ctx.fill();
-      ctx.strokeStyle = "#e2e8f0";
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
+      ctx.clearRect(0, 0, w, h);
 
       const cx = 205;
       const cy = h / 2;
@@ -937,38 +930,38 @@ with tab_features:
       ctx.textAlign = "left";
 
       ctx.beginPath();
-      ctx.arc(sx + 6, 98, 6, 0, Math.PI * 2);
+      ctx.arc(sx + 6, 88, 6, 0, Math.PI * 2);
       ctx.fillStyle = "{CYAN}";
       ctx.fill();
 
       ctx.fillStyle = "{SLATE}";
       ctx.font = "500 16px 'DM Sans', sans-serif";
-      ctx.fillText("Changed", sx + 22, 103);
+      ctx.fillText("Changed", sx + 22, 93);
 
       ctx.fillStyle = "#0e7490";
       ctx.font = "800 34px Sora, sans-serif";
-      ctx.fillText(rateText, sx, 144);
+      ctx.fillText(rateText, sx, 134);
 
       ctx.fillStyle = "{MUTED}";
       ctx.font = "400 15px 'DM Sans', sans-serif";
-      ctx.fillText(`${{changedVal.toLocaleString()}} records`, sx, 168);
+      ctx.fillText(`${{changedVal.toLocaleString()}} records`, sx, 158);
 
       ctx.beginPath();
-      ctx.arc(sx + 6, 208, 6, 0, Math.PI * 2);
+      ctx.arc(sx + 6, 198, 6, 0, Math.PI * 2);
       ctx.fillStyle = "#94a3b8";
       ctx.fill();
 
       ctx.fillStyle = "{SLATE}";
       ctx.font = "500 16px 'DM Sans', sans-serif";
-      ctx.fillText("Unchanged", sx + 22, 213);
+      ctx.fillText("Unchanged", sx + 22, 203);
 
       ctx.fillStyle = "{INK}";
       ctx.font = "800 34px Sora, sans-serif";
-      ctx.fillText(unchangedText, sx, 254);
+      ctx.fillText(unchangedText, sx, 244);
 
       ctx.fillStyle = "{MUTED}";
       ctx.font = "400 15px 'DM Sans', sans-serif";
-      ctx.fillText(`${{unchangedVal.toLocaleString()}} records`, sx, 278);
+      ctx.fillText(`${{unchangedVal.toLocaleString()}} records`, sx, 268);
 
       const link = document.createElement("a");
       link.download = "normalization_change_analysis.png";
@@ -979,7 +972,7 @@ with tab_features:
 </body>
 </html>
 """
-    components.html(norm_card_html, height=325, scrolling=False)
+    components.html(norm_card_html, height=300, scrolling=False)
     st.caption("Change rate measures text differences, not normalization correctness or classification improvement.")
     st.markdown("<br>", unsafe_allow_html=True)
 
