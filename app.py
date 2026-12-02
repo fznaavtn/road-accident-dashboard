@@ -762,8 +762,6 @@ with tab_features:
                 mime="image/png",
                 key="download_norm_donut_png",
             )
-        except Exception:
-            st.caption("Use the camera icon on the chart to save PNG.")
     with cap_col:
         st.caption("Change rate measures text differences, not normalization correctness or classification improvement.")
     st.markdown("<br>", unsafe_allow_html=True)
