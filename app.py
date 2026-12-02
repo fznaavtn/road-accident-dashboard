@@ -659,113 +659,324 @@ with tab_features:
                 st.caption(detail)
     st.caption("Random Forest preprocessing pipeline; XLM-RoBERTa uses its own subword tokenizer and contextual encoder.")
     section("Normalization Change Analysis")
-    with st.container(border=True):
-        c_chart, c_stats = st.columns([1.15, 1], vertical_alignment="center")
-        with c_chart:
-            norm_df = pd.DataFrame({
-                "Status": ["Changed", "Unchanged"],
-                "Records": [norm_changed, norm_unchanged],
-            })
-            fig_norm = px.pie(
-                norm_df,
-                names="Status",
-                values="Records",
-                hole=0.68,
-                color="Status",
-                color_discrete_map={"Changed": CYAN, "Unchanged": "#cbd5e1"},
-            )
-            style_fig(fig_norm, 260).update_layout(
-                showlegend=False,
-                margin=dict(t=12, b=12, l=12, r=12),
-                annotations=[
-                    dict(
-                        text=(
-                            f"<b style='font-size:28px;color:{INK}'>{norm_total:,}</b>"
-                            f"<br><span style='font-size:13px;color:{MUTED}'>Total records</span>"
-                        ),
-                        x=0.5,
-                        y=0.5,
-                        font=dict(family="Sora, sans-serif"),
-                        showarrow=False,
-                    )
-                ],
-            )
-            fig_norm.update_traces(
-                sort=False,
-                direction="clockwise",
-                rotation=0,
-                textinfo="none",
-                marker=dict(line=dict(color="#ffffff", width=0)),
-                hovertemplate="<b>%{label}</b><br>Records: %{value:,} (%{percent})<extra></extra>",
-            )
-            st.plotly_chart(
-                fig_norm,
-                use_container_width=True,
-                config={
-                    "displayModeBar": True,
-                    "displaylogo": False,
-                    "modeBarButtonsToRemove": [
-                        "zoom2d", "pan2d", "select2d", "lasso2d",
-                        "zoomIn2d", "zoomOut2d", "autoScale2d", "resetScale2d",
-                    ],
-                    "toImageButtonOptions": {
-                        "format": "png",
-                        "filename": "normalization_change_analysis",
-                        "height": 520,
-                        "width": 640,
-                        "scale": 2,
-                    },
-                },
-            )
+    norm_card_html = f"""<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @import url('{FONT_URL}');
+  * {{ box-sizing: border-box; }}
+  html, body {{
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    font-family: 'DM Sans', sans-serif;
+    color: {INK};
+  }}
+  .card {{
+    position: relative;
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid #ffffff;
+    border-radius: 22px;
+    padding: 22px 26px 20px;
+    box-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.20);
+  }}
+  .top-row {{
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 4px;
+  }}
+  .dl-btn {{
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    color: {INK};
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 6px 16px -10px rgba(15, 23, 42, 0.35);
+    transition: all 0.18s ease;
+  }}
+  .dl-btn:hover {{
+    background: {INK};
+    color: #ffffff;
+    border-color: {INK};
+    transform: translateY(-1px);
+  }}
+  .grid {{
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    align-items: center;
+    gap: 20px;
+  }}
+  .donut-box {{
+    position: relative;
+    width: 100%;
+    max-width: 280px;
+    height: 250px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }}
+  .donut-center {{
+    position: absolute;
+    text-align: center;
+    pointer-events: none;
+  }}
+  .donut-center b {{
+    display: block;
+    font-family: 'Sora', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    color: {INK};
+    line-height: 1.15;
+  }}
+  .donut-center span {{
+    display: block;
+    font-size: 13px;
+    color: {MUTED};
+    margin-top: 2px;
+  }}
+  .stats {{
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    padding: 6px 12px;
+  }}
+  .stat-label {{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    color: {SLATE};
+    font-weight: 500;
+  }}
+  .dot {{
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    display: inline-block;
+  }}
+  .pct-changed {{
+    font-family: 'Sora', sans-serif;
+    font-size: 32px;
+    font-weight: 800;
+    color: #0e7490;
+    line-height: 1.15;
+    margin-top: 4px;
+  }}
+  .pct-unchanged {{
+    font-family: 'Sora', sans-serif;
+    font-size: 32px;
+    font-weight: 800;
+    color: {INK};
+    line-height: 1.15;
+    margin-top: 4px;
+  }}
+  .sub-cnt {{
+    font-size: 14px;
+    color: {MUTED};
+    margin-top: 2px;
+  }}
+  @media (max-width: 640px) {{
+    .grid {{ grid-template-columns: 1fr; }}
+  }}
+</style>
+</head>
+<body>
+  <div class="card" id="normExportCard">
+    <div class="top-row">
+      <button class="dl-btn" id="downloadCardPng" type="button" title="Download full summary card as PNG">
+        ⬇ Download PNG
+      </button>
+    </div>
+    <div class="grid">
+      <div class="donut-box">
+        <svg id="donutSvg" width="230" height="230" viewBox="0 0 230 230">
+          <g id="donutSlices" transform="translate(115, 115)"></g>
+        </svg>
+        <div class="donut-center">
+          <b>{norm_total:,}</b>
+          <span>Total records</span>
+        </div>
+      </div>
+      <div class="stats">
+        <div>
+          <div class="stat-label">
+            <span class="dot" style="background:{CYAN};"></span>
+            Changed
+          </div>
+          <div class="pct-changed">{norm_rate:.2f}%</div>
+          <div class="sub-cnt">{norm_changed:,} records</div>
+        </div>
+        <div>
+          <div class="stat-label">
+            <span class="dot" style="background:#94a3b8;"></span>
+            Unchanged
+          </div>
+          <div class="pct-unchanged">{unchanged_rate:.2f}%</div>
+          <div class="sub-cnt">{norm_unchanged:,} records</div>
+        </div>
+      </div>
+    </div>
+  </div>
 
-        with c_stats:
-            st.markdown(
-                f"""
-                <div style="display:flex;flex-direction:column;gap:22px;padding:8px 12px;">
-                  <div>
-                    <div style="display:flex;align-items:center;gap:8px;font-size:15px;color:{SLATE};font-weight:500;">
-                      <span style="width:11px;height:11px;border-radius:50%;background:{CYAN};display:inline-block;"></span>
-                      Changed
-                    </div>
-                    <div style="font-family:'Sora',sans-serif;font-size:32px;font-weight:800;color:#0e7490;line-height:1.15;margin-top:4px;">
-                      {norm_rate:.2f}%
-                    </div>
-                    <div style="font-size:14px;color:{MUTED};margin-top:2px;">
-                      {norm_changed:,} records
-                    </div>
-                  </div>
-                  <div>
-                    <div style="display:flex;align-items:center;gap:8px;font-size:15px;color:{SLATE};font-weight:500;">
-                      <span style="width:11px;height:11px;border-radius:50%;background:#94a3b8;display:inline-block;"></span>
-                      Unchanged
-                    </div>
-                    <div style="font-family:'Sora',sans-serif;font-size:32px;font-weight:800;color:{INK};line-height:1.15;margin-top:4px;">
-                      {unchanged_rate:.2f}%
-                    </div>
-                    <div style="font-size:14px;color:{MUTED};margin-top:2px;">
-                      {norm_unchanged:,} records
-                    </div>
-                  </div>
-                </div>
-                """,
-                unsafe_allow_html=True,
-            )
+  <script>
+    const totalVal = {norm_total};
+    const changedVal = {norm_changed};
+    const unchangedVal = {norm_unchanged};
+    const rateText = "{norm_rate:.2f}%";
+    const unchangedText = "{unchanged_rate:.2f}%";
 
-    btn_col, cap_col = st.columns([1, 3.5], vertical_alignment="center")
-    with btn_col:
-        try:
-            png_bytes = fig_norm.to_image(format="png", width=800, height=560, scale=2)
-            st.download_button(
-                label="Download PNG",
-                data=png_bytes,
-                file_name="normalization_change_analysis.png",
-                mime="image/png",
-                key="download_norm_donut_png",
-            )
-        except Exception:
-            pass
-    with cap_col:
-        st.caption("Change rate measures text differences, not normalization correctness or classification improvement.")
+    const rOuter = 104;
+    const rInner = 70;
+    const g = document.getElementById("donutSlices");
+
+    function polarToCartesian(r, angleDeg) {{
+      const rad = (angleDeg - 90) * Math.PI / 180.0;
+      return {{ x: r * Math.cos(rad), y: r * Math.sin(rad) }};
+    }}
+
+    function donutArcPath(rIn, rOut, startDeg, endDeg) {{
+      if (endDeg - startDeg >= 359.99) endDeg = startDeg + 359.99;
+      const largeArc = (endDeg - startDeg) > 180 ? 1 : 0;
+      const p1 = polarToCartesian(rOut, startDeg);
+      const p2 = polarToCartesian(rOut, endDeg);
+      const p3 = polarToCartesian(rIn, endDeg);
+      const p4 = polarToCartesian(rIn, startDeg);
+      return [
+        `M ${{p1.x.toFixed(2)}} ${{p1.y.toFixed(2)}}`,
+        `A ${{rOut}} ${{rOut}} 0 ${{largeArc}} 1 ${{p2.x.toFixed(2)}} ${{p2.y.toFixed(2)}}`,
+        `L ${{p3.x.toFixed(2)}} ${{p3.y.toFixed(2)}}`,
+        `A ${{rIn}} ${{rIn}} 0 ${{largeArc}} 0 ${{p4.x.toFixed(2)}} ${{p4.y.toFixed(2)}}`,
+        "Z"
+      ].join(" ");
+    }}
+
+    const changedAngle = totalVal > 0 ? (changedVal / totalVal) * 360 : 0;
+    const slices = [
+      {{ start: 0, end: changedAngle, fill: "{CYAN}" }},
+      {{ start: changedAngle, end: 360, fill: "#cbd5e1" }},
+    ];
+
+    slices.forEach(s => {{
+      if (s.end > s.start) {{
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", donutArcPath(rInner, rOuter, s.start, s.end));
+        path.setAttribute("fill", s.fill);
+        g.appendChild(path);
+      }}
+    }});
+
+    document.getElementById("downloadCardPng").addEventListener("click", () => {{
+      const scale = 2;
+      const w = 760;
+      const h = 340;
+      const canvas = document.createElement("canvas");
+      canvas.width = w * scale;
+      canvas.height = h * scale;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(scale, scale);
+
+      // Card background
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.roundRect(0, 0, w, h, 24);
+      ctx.fill();
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Draw donut on canvas
+      const cx = 205;
+      const cy = h / 2;
+      const outerR = 108;
+      const innerR = 72;
+      const startRad = -Math.PI / 2;
+      const splitRad = startRad + (changedAngle * Math.PI) / 180;
+
+      // Changed arc
+      ctx.beginPath();
+      ctx.arc(cx, cy, outerR, startRad, splitRad, false);
+      ctx.arc(cx, cy, innerR, splitRad, startRad, true);
+      ctx.closePath();
+      ctx.fillStyle = "{CYAN}";
+      ctx.fill();
+
+      // Unchanged arc
+      ctx.beginPath();
+      ctx.arc(cx, cy, outerR, splitRad, startRad + Math.PI * 2, false);
+      ctx.arc(cx, cy, innerR, startRad + Math.PI * 2, splitRad, true);
+      ctx.closePath();
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fill();
+
+      // Center text
+      ctx.textAlign = "center";
+      ctx.fillStyle = "{INK}";
+      ctx.font = "800 30px Sora, sans-serif";
+      ctx.fillText(totalVal.toLocaleString(), cx, cy - 2);
+      ctx.fillStyle = "{MUTED}";
+      ctx.font = "500 14px 'DM Sans', sans-serif";
+      ctx.fillText("Total records", cx, cy + 22);
+
+      // Right stats block
+      const sx = 405;
+      ctx.textAlign = "left";
+
+      // Changed stat
+      ctx.beginPath();
+      ctx.arc(sx + 6, 98, 6, 0, Math.PI * 2);
+      ctx.fillStyle = "{CYAN}";
+      ctx.fill();
+
+      ctx.fillStyle = "{SLATE}";
+      ctx.font = "500 16px 'DM Sans', sans-serif";
+      ctx.fillText("Changed", sx + 22, 103);
+
+      ctx.fillStyle = "#0e7490";
+      ctx.font = "800 34px Sora, sans-serif";
+      ctx.fillText(rateText, sx, 144);
+
+      ctx.fillStyle = "{MUTED}";
+      ctx.font = "400 15px 'DM Sans', sans-serif";
+      ctx.fillText(`${{changedVal.toLocaleString()}} records`, sx, 168);
+
+      // Unchanged stat
+      ctx.beginPath();
+      ctx.arc(sx + 6, 208, 6, 0, Math.PI * 2);
+      ctx.fillStyle = "#94a3b8";
+      ctx.fill();
+
+      ctx.fillStyle = "{SLATE}";
+      ctx.font = "500 16px 'DM Sans', sans-serif";
+      ctx.fillText("Unchanged", sx + 22, 213);
+
+      ctx.fillStyle = "{INK}";
+      ctx.font = "800 34px Sora, sans-serif";
+      ctx.fillText(unchangedText, sx, 254);
+
+      ctx.fillStyle = "{MUTED}";
+      ctx.font = "400 15px 'DM Sans', sans-serif";
+      ctx.fillText(`${{unchangedVal.toLocaleString()}} records`, sx, 278);
+
+      const link = document.createElement("a");
+      link.download = "normalization_change_analysis.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    }});
+  </script>
+</body>
+</html>
+"""
+    components.html(norm_card_html, height=345, scrolling=False)
+    st.caption("Change rate measures text differences, not normalization correctness or classification improvement.")
     st.markdown("<br>", unsafe_allow_html=True)
 
     section("Selected Normalization Examples")
