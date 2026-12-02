@@ -672,7 +672,7 @@ with tab_features:
                 values="Records",
                 hole=0.68,
                 color="Status",
-                color_discrete_map={"Changed": "#0d9488", "Unchanged": "#d1d5db"},
+                color_discrete_map={"Changed": CYAN, "Unchanged": "#cbd5e1"},
             )
             style_fig(fig_norm, 260).update_layout(
                 showlegend=False,
@@ -698,7 +698,25 @@ with tab_features:
                 marker=dict(line=dict(color="#ffffff", width=0)),
                 hovertemplate="<b>%{label}</b><br>Records: %{value:,} (%{percent})<extra></extra>",
             )
-            st.plotly_chart(fig_norm, use_container_width=True, config={"displayModeBar": False})
+            st.plotly_chart(
+                fig_norm,
+                use_container_width=True,
+                config={
+                    "displayModeBar": True,
+                    "displaylogo": False,
+                    "modeBarButtonsToRemove": [
+                        "zoom2d", "pan2d", "select2d", "lasso2d",
+                        "zoomIn2d", "zoomOut2d", "autoScale2d", "resetScale2d",
+                    ],
+                    "toImageButtonOptions": {
+                        "format": "png",
+                        "filename": "normalization_change_analysis",
+                        "height": 520,
+                        "width": 640,
+                        "scale": 2,
+                    },
+                },
+            )
 
         with c_stats:
             st.markdown(
@@ -706,10 +724,10 @@ with tab_features:
                 <div style="display:flex;flex-direction:column;gap:22px;padding:8px 12px;">
                   <div>
                     <div style="display:flex;align-items:center;gap:8px;font-size:15px;color:{SLATE};font-weight:500;">
-                      <span style="width:11px;height:11px;border-radius:50%;background:#0d9488;display:inline-block;"></span>
+                      <span style="width:11px;height:11px;border-radius:50%;background:{CYAN};display:inline-block;"></span>
                       Changed
                     </div>
-                    <div style="font-family:'Sora',sans-serif;font-size:32px;font-weight:800;color:#0f766e;line-height:1.15;margin-top:4px;">
+                    <div style="font-family:'Sora',sans-serif;font-size:32px;font-weight:800;color:#0e7490;line-height:1.15;margin-top:4px;">
                       {norm_rate:.2f}%
                     </div>
                     <div style="font-size:14px;color:{MUTED};margin-top:2px;">
@@ -732,7 +750,22 @@ with tab_features:
                 """,
                 unsafe_allow_html=True,
             )
-    st.caption("Change rate measures text differences, not normalization correctness or classification improvement.")
+
+    btn_col, cap_col = st.columns([1, 3.5], vertical_alignment="center")
+    with btn_col:
+        try:
+            png_bytes = fig_norm.to_image(format="png", width=800, height=560, scale=2)
+            st.download_button(
+                label="Download PNG",
+                data=png_bytes,
+                file_name="normalization_change_analysis.png",
+                mime="image/png",
+                key="download_norm_donut_png",
+            )
+        except Exception:
+            st.caption("Use the camera icon on the chart to save PNG.")
+    with cap_col:
+        st.caption("Change rate measures text differences, not normalization correctness or classification improvement.")
     st.markdown("<br>", unsafe_allow_html=True)
     section("Selected Normalization Examples")
     st.caption("Selected actual examples illustrating language variations. Bold words show changes; these examples are not a representative assessment of normalization accuracy.")
