@@ -678,35 +678,45 @@ with tab_features:
     background: rgba(255, 255, 255, 0.88);
     border: 1px solid #ffffff;
     border-radius: 22px;
-    padding: 22px 26px 20px;
+    padding: 24px 28px;
     box-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.20);
   }}
-  .top-row {{
-    display: flex;
-    justify-content: flex-end;
-    margin-bottom: 4px;
-  }}
-  .dl-btn {{
+  .hover-bar {{
+    position: absolute;
+    top: 14px;
+    right: 16px;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 7px 14px;
-    border-radius: 999px;
-    border: 1px solid #e2e8f0;
-    background: #ffffff;
-    color: {INK};
-    font-family: 'DM Sans', sans-serif;
-    font-size: 12.5px;
-    font-weight: 700;
-    cursor: pointer;
-    box-shadow: 0 6px 16px -10px rgba(15, 23, 42, 0.35);
-    transition: all 0.18s ease;
+    gap: 2px;
+    padding: 4px 6px;
+    border-radius: 6px;
+    background: rgba(68, 68, 68, 0.78);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+    z-index: 10;
   }}
-  .dl-btn:hover {{
-    background: {INK};
+  .card:hover .hover-bar {{
+    opacity: 1;
+    pointer-events: auto;
+  }}
+  .cam-btn {{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 24px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.85);
+    cursor: pointer;
+    padding: 0;
+    transition: background 0.15s ease, color 0.15s ease;
+  }}
+  .cam-btn:hover {{
+    background: rgba(255, 255, 255, 0.16);
     color: #ffffff;
-    border-color: {INK};
-    transform: translateY(-1px);
   }}
   .grid {{
     display: grid;
@@ -791,9 +801,11 @@ with tab_features:
 </head>
 <body>
   <div class="card" id="normExportCard">
-    <div class="top-row">
-      <button class="dl-btn" id="downloadCardPng" type="button" title="Download full summary card as PNG">
-        ⬇ Download PNG
+    <div class="hover-bar" title="Export card">
+      <button class="cam-btn" id="downloadCardPng" type="button" title="Download plot as PNG" aria-label="Download plot as PNG">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M9 4L7.17 6H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-3.17L15 4H9zm3 13c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
+        </svg>
       </button>
     </div>
     <div class="grid">
@@ -884,7 +896,6 @@ with tab_features:
       const ctx = canvas.getContext("2d");
       ctx.scale(scale, scale);
 
-      // Card background
       ctx.fillStyle = "#ffffff";
       ctx.beginPath();
       ctx.roundRect(0, 0, w, h, 24);
@@ -893,7 +904,6 @@ with tab_features:
       ctx.lineWidth = 1.5;
       ctx.stroke();
 
-      // Draw donut on canvas
       const cx = 205;
       const cy = h / 2;
       const outerR = 108;
@@ -901,7 +911,6 @@ with tab_features:
       const startRad = -Math.PI / 2;
       const splitRad = startRad + (changedAngle * Math.PI) / 180;
 
-      // Changed arc
       ctx.beginPath();
       ctx.arc(cx, cy, outerR, startRad, splitRad, false);
       ctx.arc(cx, cy, innerR, splitRad, startRad, true);
@@ -909,7 +918,6 @@ with tab_features:
       ctx.fillStyle = "{CYAN}";
       ctx.fill();
 
-      // Unchanged arc
       ctx.beginPath();
       ctx.arc(cx, cy, outerR, splitRad, startRad + Math.PI * 2, false);
       ctx.arc(cx, cy, innerR, startRad + Math.PI * 2, splitRad, true);
@@ -917,7 +925,6 @@ with tab_features:
       ctx.fillStyle = "#cbd5e1";
       ctx.fill();
 
-      // Center text
       ctx.textAlign = "center";
       ctx.fillStyle = "{INK}";
       ctx.font = "800 30px Sora, sans-serif";
@@ -926,11 +933,9 @@ with tab_features:
       ctx.font = "500 14px 'DM Sans', sans-serif";
       ctx.fillText("Total records", cx, cy + 22);
 
-      // Right stats block
       const sx = 405;
       ctx.textAlign = "left";
 
-      // Changed stat
       ctx.beginPath();
       ctx.arc(sx + 6, 98, 6, 0, Math.PI * 2);
       ctx.fillStyle = "{CYAN}";
@@ -948,7 +953,6 @@ with tab_features:
       ctx.font = "400 15px 'DM Sans', sans-serif";
       ctx.fillText(`${{changedVal.toLocaleString()}} records`, sx, 168);
 
-      // Unchanged stat
       ctx.beginPath();
       ctx.arc(sx + 6, 208, 6, 0, Math.PI * 2);
       ctx.fillStyle = "#94a3b8";
@@ -975,7 +979,7 @@ with tab_features:
 </body>
 </html>
 """
-    components.html(norm_card_html, height=345, scrolling=False)
+    components.html(norm_card_html, height=325, scrolling=False)
     st.caption("Change rate measures text differences, not normalization correctness or classification improvement.")
     st.markdown("<br>", unsafe_allow_html=True)
 
