@@ -659,10 +659,36 @@ with tab_features:
                 st.caption(detail)
     st.caption("Random Forest preprocessing pipeline; XLM-RoBERTa uses its own subword tokenizer and contextual encoder.")
     section("Normalization Change Analysis")
-    c1, c2 = st.columns(2)
-    c1.metric("Records changed by normalization", f"{norm_rate:.2f}%", f"{norm_changed:,} of {norm_total:,} records", delta_color="off")
-    c2.metric("Records unchanged", f"{unchanged_rate:.2f}%", f"{norm_unchanged:,} of {norm_total:,} records", delta_color="off")
-    st.caption("Change rate measures text differences, not normalization correctness or classification improvement.")
+    left_norm, right_norm = st.columns([1.3, 1])
+    with left_norm:
+        c1, c2 = st.columns(2)
+        c1.metric("Records changed by normalization", f"{norm_rate:.2f}%", f"{norm_changed:,} of {norm_total:,} records", delta_color="off")
+        c2.metric("Records unchanged", f"{unchanged_rate:.2f}%", f"{norm_unchanged:,} of {norm_total:,} records", delta_color="off")
+        st.caption("Change rate measures text differences, not normalization correctness or classification improvement.")
+    with right_norm:
+        norm_df = pd.DataFrame({
+            "Status": ["Changed", "Unchanged"],
+            "Records": [norm_changed, norm_unchanged],
+        })
+        fig_norm = px.pie(
+            norm_df,
+            names="Status",
+            values="Records",
+            hole=0.62,
+            color="Status",
+            color_discrete_map={"Changed": CYAN, "Unchanged": "#cbd5e1"},
+        )
+        style_fig(fig_norm, 250).update_layout(
+            margin=dict(t=10, b=10, l=0, r=0),
+            legend=dict(orientation="h", y=-0.08, title=None),
+        )
+        fig_norm.update_traces(
+            textinfo="percent",
+            marker=dict(line=dict(color="white", width=3)),
+            hovertemplate="<b>%{label}</b><br>Records: %{value:,}<extra></extra>",
+        )
+        with st.container(border=True):
+            st.plotly_chart(fig_norm, use_container_width=True)
     st.markdown("<br>", unsafe_allow_html=True)
 
     section("Selected Normalization Examples")
