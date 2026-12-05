@@ -606,7 +606,7 @@ with tab_home:
 
     st.markdown("<br>", unsafe_allow_html=True)
     section("Sample Accident-related Posts")
-    st.caption("A scrolling selection of concise, accident-related posts. Categories describe reported information, not verified crash causes. Hover to pause.")
+    st.caption("A scrolling selection of concise posts mentioning road accidents in their text content. Categories describe reported information, not verified crash causes. Hover to pause.")
     confirmed = filtered_df[filtered_df["accident_cause"] != "Unclassified"].copy()
 
     def trim_words(text, max_chars):
@@ -616,30 +616,23 @@ with tab_home:
         cut = text[:max_chars].rsplit(" ", 1)[0].strip()
         return (cut if cut else text[:max_chars].strip()) + "..."
 
-    if not confirmed.empty:
-        accident_pattern = (
-            r"\b(?:kemalangan|eksiden|accident|langgar|dilanggar|rempuh|dirempuh|"
-            r"terbabas|nahas|brek|brake|lori|kereta|kete|motosikal|motor|"
-            r"jalan|highway|lebuhraya|trafik|traffic)\b"
+    if not confirmed.empty and "text_content" in confirmed.columns:
+        content_series = confirmed["text_content"].fillna("").astype(str).str.strip()
+        strict_accident_pattern = (
+            r"\b(?:kemalangan|eksiden|accident|accidents|langgar|dilanggar|melanggar|"
+            r"rempuh|dirempuh|merempuh|terbabas|nahas|berlanggar|bertembung|brek|brake|brakes)\b"
         )
-        combined_text = (
-            confirmed.get("post_title", pd.Series("", index=confirmed.index)).fillna("").astype(str)
-            + " "
-            + confirmed.get("text_content", pd.Series("", index=confirmed.index)).fillna("").astype(str)
-        )
-        rel_mask = combined_text.str.contains(accident_pattern, case=False, regex=True, na=False)
-        rel_df = confirmed[rel_mask].copy()
-        if rel_df.empty:
-            rel_df = confirmed.copy()
+        valid_content = confirmed[
+            (content_series != "")
+            & (content_series.str.lower() != "nan")
+            & content_series.str.contains(strict_accident_pattern, case=False, regex=True, na=False)
+        ].copy()
 
-        rel_df["_char_len"] = (
-            rel_df.get("post_title", pd.Series("", index=rel_df.index)).fillna("").astype(str).str.len()
-            + rel_df.get("text_content", pd.Series("", index=rel_df.index)).fillna("").astype(str).str.len()
-        )
-        short_df = rel_df[rel_df["_char_len"] <= 240]
-        pool = short_df if not short_df.empty else rel_df.nsmallest(max(30, min(len(rel_df), 60)), "_char_len")
+        valid_content["_content_len"] = valid_content["text_content"].fillna("").astype(str).str.len()
+        short_content = valid_content[valid_content["_content_len"] <= 200]
+        pool = short_content if not short_content.empty else valid_content.nsmallest(min(len(valid_content), 30), "_content_len")
     else:
-        pool = confirmed
+        pool = confirmed.iloc[0:0]
 
     k = min(15, len(pool))
     if k > 0:
@@ -674,7 +667,7 @@ with tab_home:
         @media (prefers-reduced-motion:reduce){{.track{{animation:none}}}}
         </style></head><body><div class="wrap"><div class="track">{cards}{cards}</div></div></body></html>""", height=295, scrolling=False)
     else:
-        st.info("No classified accident posts available.")
+        st.info("No concise accident-related posts match the current filters.")
 
 # ============================================================
 # TAB 2: TEXTUAL FEATURES
