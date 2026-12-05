@@ -549,7 +549,6 @@ st.markdown(f"""
   <span class="pill"><b>{len(df):,}</b> posts analysed</span>
   <span class="pill"><b>{df['platform'].nunique()}</b> platforms</span>
   <span class="pill"><b>{len(labels)}</b> categories</span>
-  <span class="pill">Normalization change rate <b>{norm_rate:.2f}%</b></span>
   <div class="lane"></div>
 </div>
 """, unsafe_allow_html=True)
