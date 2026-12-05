@@ -1058,12 +1058,12 @@ with tab_features:
         uniq_c = [normalize_label(x) for x in feature_data["keywords"][first_c].dropna().unique().tolist()]
         kw_causes += list(dict.fromkeys(uniq_c))
 
+    chosen_kw_cause = st.selectbox("Filter keywords by Accident Cause", options=kw_causes, key="kw_cause_filter")
+
     c1, c2 = st.columns(2)
     with c1:
-        chosen_kw_cause = st.selectbox("Filter keywords by Accident Cause", options=kw_causes, key="kw_cause_filter")
         show_merged_keywords_table(feature_data["keywords"], selected_cause=chosen_kw_cause, height=380)
     with c2:
-        st.markdown("<div style='height:74px;'></div>", unsafe_allow_html=True)
         tfidf_view = feature_data["tfidf"].copy()
         if not tfidf_view.empty and chosen_kw_cause != "All Causes" and chosen_kw_cause in tfidf_view.columns:
             rank_col = "Rank" if "Rank" in tfidf_view.columns else tfidf_view.columns[0]
