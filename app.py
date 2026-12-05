@@ -606,17 +606,51 @@ with tab_home:
 
     st.markdown("<br>", unsafe_allow_html=True)
     section("Sample Accident-related Posts")
-    st.caption("A scrolling selection of categorized posts. Categories describe reported information, not verified crash causes. Hover to pause.")
-    confirmed = filtered_df[filtered_df["accident_cause"] != "Unclassified"]
-    k = min(15, len(confirmed))
+    st.caption("A scrolling selection of concise, accident-related posts. Categories describe reported information, not verified crash causes. Hover to pause.")
+    confirmed = filtered_df[filtered_df["accident_cause"] != "Unclassified"].copy()
+
+    def trim_words(text, max_chars):
+        text = " ".join(str(text).split())
+        if len(text) <= max_chars:
+            return text
+        cut = text[:max_chars].rsplit(" ", 1)[0].strip()
+        return (cut if cut else text[:max_chars].strip()) + "..."
+
+    if not confirmed.empty:
+        accident_pattern = (
+            r"\b(?:kemalangan|eksiden|accident|langgar|dilanggar|rempuh|dirempuh|"
+            r"terbabas|nahas|brek|brake|lori|kereta|kete|motosikal|motor|"
+            r"jalan|highway|lebuhraya|trafik|traffic)\b"
+        )
+        combined_text = (
+            confirmed.get("post_title", pd.Series("", index=confirmed.index)).fillna("").astype(str)
+            + " "
+            + confirmed.get("text_content", pd.Series("", index=confirmed.index)).fillna("").astype(str)
+        )
+        rel_mask = combined_text.str.contains(accident_pattern, case=False, regex=True, na=False)
+        rel_df = confirmed[rel_mask].copy()
+        if rel_df.empty:
+            rel_df = confirmed.copy()
+
+        rel_df["_char_len"] = (
+            rel_df.get("post_title", pd.Series("", index=rel_df.index)).fillna("").astype(str).str.len()
+            + rel_df.get("text_content", pd.Series("", index=rel_df.index)).fillna("").astype(str).str.len()
+        )
+        short_df = rel_df[rel_df["_char_len"] <= 240]
+        pool = short_df if not short_df.empty else rel_df.nsmallest(max(30, min(len(rel_df), 60)), "_char_len")
+    else:
+        pool = confirmed
+
+    k = min(15, len(pool))
     if k > 0:
-        sample = confirmed.sample(n=k, random_state=42)
+        sample = pool.sample(n=k, random_state=42)
         emojis = {"X": "🐦", "Twitter": "🐦", "Reddit": "🤖", "Facebook": "📘"}
         cards = ""
         for _, r in sample.iterrows():
             plat = normalize_label(r.get("platform", "Unclassified"))
             cause = normalize_label(r.get("accident_cause", "Unclassified"))
-            title, content = normalize_label(r.get("post_title", "")), normalize_label(r.get("text_content", ""))
+            title = trim_words(normalize_label(r.get("post_title", "")), 95)
+            content = trim_words(normalize_label(r.get("text_content", "")), 180)
             color = CAUSE_COLORS.get(cause, CYAN)
             cards += f"""<div class="post-card" style="--c:{color}">
               <div class="post-header"><b>{emojis.get(plat, '💬')} {html.escape(plat)}</b><span class="badge" style="--c:{color}">{html.escape(cause)}</span></div>
@@ -627,18 +661,18 @@ with tab_home:
         body{{margin:0;font-family:'DM Sans',sans-serif;background:transparent}}
         .wrap{{width:100%;overflow:hidden;padding:16px 0 24px;-webkit-mask-image:linear-gradient(to right,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(to right,transparent,#000 4%,#000 96%,transparent)}}
         .wrap{{animation:fadeIn .9s ease backwards}} @keyframes fadeIn{{from{{opacity:0}}to{{opacity:1}}}}
-        .track{{display:flex;align-items:flex-start;gap:22px;width:max-content;animation:scroll 50s linear infinite;padding-left:22px}}
+        .track{{display:flex;align-items:stretch;gap:22px;width:max-content;animation:scroll 50s linear infinite;padding-left:22px}}
         .track:hover{{animation-play-state:paused}}
-        .post-card{{width:400px;min-height:240px;flex-shrink:0;background:rgba(255,255,255,.9);border:1px solid #fff;border-top:5px solid var(--c);border-radius:20px;padding:22px;
+        .post-card{{width:380px;min-height:205px;flex-shrink:0;background:rgba(255,255,255,.9);border:1px solid #fff;border-top:5px solid var(--c);border-radius:20px;padding:22px;
           box-shadow:0 18px 36px -18px rgba(15,23,42,.3);transition:transform .2s}}
         .post-card:hover{{transform:translateY(-5px)}}
         .post-header{{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;color:{INK}}}
         .badge{{background:color-mix(in srgb,var(--c) 18%,white);color:{INK};padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700}}
-        .post-title{{font-family:'Sora',sans-serif;font-weight:700;color:{INK};margin-bottom:10px;font-size:15px;line-height:1.4;overflow-wrap:anywhere}}
-        .post-content{{color:{SLATE};line-height:1.6;font-size:14px;overflow-wrap:anywhere}}
+        .post-title{{font-family:'Sora',sans-serif;font-weight:700;color:{INK};margin-bottom:10px;font-size:15px;line-height:1.4}}
+        .post-content{{color:{SLATE};line-height:1.6;font-size:14px}}
         @keyframes scroll{{to{{transform:translateX(calc(-50% - 11px))}}}}
         @media (prefers-reduced-motion:reduce){{.track{{animation:none}}}}
-        </style></head><body><div class="wrap"><div class="track">{cards}{cards}</div></div></body></html>""", height=420, scrolling=True)
+        </style></head><body><div class="wrap"><div class="track">{cards}{cards}</div></div></body></html>""", height=295, scrolling=False)
     else:
         st.info("No classified accident posts available.")
 
