@@ -1051,7 +1051,7 @@ with tab_features:
     with c2: show_feature_table(feature_data["class_counts"], "Overall post counts by cause")
 
     st.markdown("<br>", unsafe_allow_html=True)
-    section("Textual Feature Identification")
+   section("Textual Feature Identification")
     kw_causes = ["All Causes"]
     if not feature_data["keywords"].empty:
         first_c = feature_data["keywords"].columns[0]
@@ -1063,7 +1063,13 @@ with tab_features:
         chosen_kw_cause = st.selectbox("Filter keywords by Accident Cause", options=kw_causes, key="kw_cause_filter")
         show_merged_keywords_table(feature_data["keywords"], selected_cause=chosen_kw_cause, height=380)
     with c2:
-        show_feature_table(feature_data["tfidf"], "Top TF-IDF terms per cause", "GnBu")
+        st.markdown("<div style='height:74px;'></div>", unsafe_allow_html=True)
+        tfidf_view = feature_data["tfidf"].copy()
+        if not tfidf_view.empty and chosen_kw_cause != "All Causes" and chosen_kw_cause in tfidf_view.columns:
+            rank_col = "Rank" if "Rank" in tfidf_view.columns else tfidf_view.columns[0]
+            other_cols = [col for col in tfidf_view.columns if col not in (rank_col, chosen_kw_cause)]
+            tfidf_view = tfidf_view[[rank_col, chosen_kw_cause] + other_cols]
+        show_feature_table(tfidf_view, "Top TF-IDF terms per cause", "GnBu")
 
     st.caption("Keyword and TF-IDF rankings describe textual patterns associated with dataset labels; they do not establish actual accident causes or predictive feature importance.")
     st.markdown("<br>", unsafe_allow_html=True)
