@@ -620,25 +620,25 @@ with tab_home:
             color = CAUSE_COLORS.get(cause, CYAN)
             cards += f"""<div class="post-card" style="--c:{color}">
               <div class="post-header"><b>{emojis.get(plat, '💬')} {html.escape(plat)}</b><span class="badge" style="--c:{color}">{html.escape(cause)}</span></div>
-              <div class="post-title">{html.escape(title[:90])}</div>
-              <div class="post-content">{html.escape(content[:250])}{'...' if len(content) > 250 else ''}</div></div>"""
+              <div class="post-title">{html.escape(title)}</div>
+              <div class="post-content">{html.escape(content)}</div></div>"""
         components.html(f"""<html><head><style>
         @import url('{FONT_URL}');
         body{{margin:0;font-family:'DM Sans',sans-serif;background:transparent}}
         .wrap{{width:100%;overflow:hidden;padding:16px 0 24px;-webkit-mask-image:linear-gradient(to right,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(to right,transparent,#000 4%,#000 96%,transparent)}}
         .wrap{{animation:fadeIn .9s ease backwards}} @keyframes fadeIn{{from{{opacity:0}}to{{opacity:1}}}}
-        .track{{display:flex;gap:22px;width:max-content;animation:scroll 50s linear infinite;padding-left:22px}}
+        .track{{display:flex;align-items:flex-start;gap:22px;width:max-content;animation:scroll 50s linear infinite;padding-left:22px}}
         .track:hover{{animation-play-state:paused}}
-        .post-card{{width:380px;flex-shrink:0;background:rgba(255,255,255,.9);border:1px solid #fff;border-top:5px solid var(--c);border-radius:20px;padding:22px;
+        .post-card{{width:400px;min-height:240px;flex-shrink:0;background:rgba(255,255,255,.9);border:1px solid #fff;border-top:5px solid var(--c);border-radius:20px;padding:22px;
           box-shadow:0 18px 36px -18px rgba(15,23,42,.3);transition:transform .2s}}
         .post-card:hover{{transform:translateY(-5px)}}
         .post-header{{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;color:{INK}}}
         .badge{{background:color-mix(in srgb,var(--c) 18%,white);color:{INK};padding:5px 12px;border-radius:999px;font-size:12px;font-weight:700}}
-        .post-title{{font-family:'Sora',sans-serif;font-weight:700;color:{INK};margin-bottom:10px;font-size:15px;line-height:1.4}}
-        .post-content{{color:{SLATE};line-height:1.6;font-size:14px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}}
+        .post-title{{font-family:'Sora',sans-serif;font-weight:700;color:{INK};margin-bottom:10px;font-size:15px;line-height:1.4;overflow-wrap:anywhere}}
+        .post-content{{color:{SLATE};line-height:1.6;font-size:14px;overflow-wrap:anywhere}}
         @keyframes scroll{{to{{transform:translateX(calc(-50% - 11px))}}}}
         @media (prefers-reduced-motion:reduce){{.track{{animation:none}}}}
-        </style></head><body><div class="wrap"><div class="track">{cards}{cards}</div></div></body></html>""", height=340, scrolling=False)
+        </style></head><body><div class="wrap"><div class="track">{cards}{cards}</div></div></body></html>""", height=420, scrolling=True)
     else:
         st.info("No classified accident posts available.")
 
