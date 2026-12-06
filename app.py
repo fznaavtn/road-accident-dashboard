@@ -680,18 +680,100 @@ with tab_home:
 # ============================================================
 with tab_features:
     section("Multilingual Preprocessing Workflow")
-    steps = [
-        ("01 · Text Cleaning", "Remove noise from social media text."),
-        ("02 · Normalization", "Custom Manglish dictionary and Malaya NLP."),
-        ("03 · Tokenization", "Split text into tokens."),
-        ("04 · Stopword Removal", "Context-aware removal of unnecessary words."),
-    ]
-    for col, (heading, detail) in zip(st.columns(4), steps):
-        with col:
-            with st.container(border=True):
-                st.markdown(f"**{heading}**")
-                st.caption(detail)
-    st.caption("Random Forest preprocessing pipeline; XLM-RoBERTa uses its own subword tokenizer and contextual encoder.")
+    pipeline_html = f"""<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @import url('{FONT_URL}');
+  * {{ box-sizing: border-box; }}
+  html, body {{ margin: 0; padding: 0; background: transparent; font-family: 'DM Sans', sans-serif; color: {INK}; }}
+  .pipe-wrap {{ display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 6px 4px 18px; }}
+  .stage-box {{
+    width: 100%; background: rgba(255,255,255,0.88); border: 1px solid #e2e8f0;
+    border-radius: 20px; padding: 16px 20px; box-shadow: 0 14px 30px -18px rgba(15,23,42,0.22);
+  }}
+  .stage-tag {{
+    font-family: 'Sora', sans-serif; font-size: 0.78rem; font-weight: 800;
+    letter-spacing: 0.06em; text-transform: uppercase; color: #0e7490; margin-bottom: 10px;
+  }}
+  .shared-grid {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }}
+  .node-card {{
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 11px 14px;
+  }}
+  .node-card b {{ display: block; font-family: 'Sora', sans-serif; font-size: 0.92rem; color: {INK}; margin-bottom: 3px; }}
+  .node-card span {{ display: block; font-size: 0.82rem; color: {SLATE}; line-height: 1.35; }}
+  .arrow-down {{ font-family: 'Sora', sans-serif; font-size: 1.05rem; font-weight: 800; color: {MUTED}; line-height: 1; }}
+  .shared-dataset {{
+    background: {INK}; color: #fff; border-radius: 18px; padding: 12px 24px; text-align: center;
+    box-shadow: 0 16px 32px -16px rgba(15,23,42,0.45);
+  }}
+  .shared-dataset b {{ display: block; font-family: 'Sora', sans-serif; font-size: 0.98rem; }}
+  .shared-dataset span {{ display: block; font-size: 0.84rem; color: #cbd5e1; margin-top: 2px; }}
+  .branch-grid {{ display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; width: 100%; }}
+  .branch-card {{
+    background: rgba(255,255,255,0.92); border: 1px solid #e2e8f0; border-radius: 20px; padding: 16px 18px;
+    box-shadow: 0 14px 30px -18px rgba(15,23,42,0.22);
+  }}
+  .branch-card.rf {{ border-top: 5px solid {AMBER}; }}
+  .branch-card.xlmr {{ border-top: 5px solid {VIOLET}; }}
+  .branch-head {{ display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }}
+  .branch-head h4 {{ margin: 0; font-family: 'Sora', sans-serif; font-size: 1.02rem; color: {INK}; }}
+  .branch-head span {{ font-size: 0.8rem; font-weight: 700; color: {MUTED}; }}
+  .step-pill {{
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 11px;
+    padding: 8px 12px; font-size: 0.86rem; font-weight: 600; color: {INK}; text-align: center;
+  }}
+  .step-arrow {{
+    text-align: center; font-family: 'Sora', sans-serif; font-size: 0.85rem;
+    font-weight: 700; color: {MUTED}; line-height: 1.1; margin: 3px 0;
+  }}
+  .pipe-note {{ font-size: 0.85rem; color: {MUTED}; text-align: center; margin-top: 4px; }}
+  @media (max-width: 720px) {{
+    .shared-grid, .branch-grid {{ grid-template-columns: 1fr; }}
+  }}
+</style>
+</head>
+<body>
+  <div class="pipe-wrap">
+    <div class="stage-box">
+      <div class="stage-tag">Shared Preprocessing</div>
+      <div class="shared-grid">
+        <div class="node-card"><b>Text Cleaning</b><span>Remove textual noise</span></div>
+        <div class="node-card"><b>Manglish Dictionary</b><span>Standardize local language variations</span></div>
+        <div class="node-card"><b>Malaya NLP</b><span>Further text normalization</span></div>
+      </div>
+    </div>
+    <div class="arrow-down">↓</div>
+    <div class="shared-dataset">
+      <b>Shared Normalized Dataset</b>
+      <span>{norm_total:,} records</span>
+    </div>
+    <div class="arrow-down">↙ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ↘</div>
+    <div class="branch-grid">
+      <div class="branch-card rf">
+        <div class="branch-head"><h4>Random Forest</h4><span>Statistical approach</span></div>
+        <div class="step-pill">Word Tokenization</div>
+        <div class="step-arrow">↓</div>
+        <div class="step-pill">Stopword Removal</div>
+        <div class="step-arrow">↓</div>
+        <div class="step-pill">TF-IDF Representation</div>
+      </div>
+      <div class="branch-card xlmr">
+        <div class="branch-head"><h4>XLM-RoBERTa</h4><span>Contextual approach</span></div>
+        <div class="step-pill">Subword Tokenization</div>
+        <div class="step-arrow">↓</div>
+        <div class="step-pill">Input Encoding</div>
+        <div class="step-arrow">↓</div>
+        <div class="step-pill">Contextual Representation</div>
+      </div>
+    </div>
+    <div class="pipe-note">Both approaches use the same multilingual normalization process but differ in how textual features are represented.</div>
+  </div>
+</body>
+</html>
+"""
+    components.html(pipeline_html, height=560, scrolling=False)
 
     st.markdown("<br>", unsafe_allow_html=True)
     section("Normalization Change Analysis")
@@ -1093,96 +1175,6 @@ with tab_features:
             st.info("The selected examples were not found in the current workbook.")
     else:
         st.info("Actual examples require data/normalization_comparison.xlsx with cleaned_text and normalized_text columns.")
-
-    st.markdown("<br>", unsafe_allow_html=True)
-    section("Shared vs. Model-Specific Pipeline")
-    pipeline_html = f"""<!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
-<style>
-  @import url('{FONT_URL}');
-  * {{ box-sizing: border-box; }}
-  html, body {{ margin: 0; padding: 0; background: transparent; font-family: 'DM Sans', sans-serif; color: {INK}; }}
-  .pipe-wrap {{ display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 8px 4px 14px; }}
-  .stage-box {{
-    width: 100%; background: rgba(255,255,255,0.88); border: 1px solid #e2e8f0;
-    border-radius: 20px; padding: 18px 20px; box-shadow: 0 14px 30px -18px rgba(15,23,42,0.22);
-  }}
-  .stage-tag {{
-    font-family: 'Sora', sans-serif; font-size: 0.78rem; font-weight: 800;
-    letter-spacing: 0.06em; text-transform: uppercase; color: #0e7490; margin-bottom: 12px;
-  }}
-  .shared-grid {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }}
-  .node-card {{
-    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px 14px;
-  }}
-  .node-card b {{ display: block; font-family: 'Sora', sans-serif; font-size: 0.92rem; color: {INK}; margin-bottom: 4px; }}
-  .node-card span {{ display: block; font-size: 0.82rem; color: {SLATE}; line-height: 1.4; }}
-  .arrow-down {{ font-family: 'Sora', sans-serif; font-size: 1.1rem; font-weight: 800; color: {MUTED}; line-height: 1; }}
-  .shared-dataset {{
-    background: {INK}; color: #fff; border-radius: 18px; padding: 14px 24px; text-align: center;
-    box-shadow: 0 16px 32px -16px rgba(15,23,42,0.45);
-  }}
-  .shared-dataset b {{ display: block; font-family: 'Sora', sans-serif; font-size: 1rem; }}
-  .shared-dataset span {{ display: block; font-size: 0.85rem; color: #cbd5e1; margin-top: 2px; }}
-  .branch-grid {{ display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; width: 100%; }}
-  .branch-card {{
-    background: rgba(255,255,255,0.9); border: 1px solid #e2e8f0; border-radius: 20px; padding: 18px 20px;
-    box-shadow: 0 14px 30px -18px rgba(15,23,42,0.22);
-  }}
-  .branch-card.rf {{ border-top: 5px solid {AMBER}; }}
-  .branch-card.xlmr {{ border-top: 5px solid {VIOLET}; }}
-  .branch-head {{ display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }}
-  .branch-head h4 {{ margin: 0; font-family: 'Sora', sans-serif; font-size: 1.05rem; color: {INK}; }}
-  .branch-head span {{ font-size: 0.82rem; font-weight: 700; color: {MUTED}; }}
-  .step-pill {{
-    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;
-    padding: 9px 12px; margin-bottom: 8px; font-size: 0.88rem; font-weight: 600; color: {INK};
-  }}
-  .step-pill:last-child {{ margin-bottom: 0; }}
-  .pipe-note {{ font-size: 0.86rem; color: {MUTED}; text-align: center; margin-top: 4px; }}
-  @media (max-width: 720px) {{
-    .shared-grid, .branch-grid {{ grid-template-columns: 1fr; }}
-  }}
-</style>
-</head>
-<body>
-  <div class="pipe-wrap">
-    <div class="stage-box">
-      <div class="stage-tag">Shared Preprocessing</div>
-      <div class="shared-grid">
-        <div class="node-card"><b>Text Cleaning</b><span>Remove textual noise</span></div>
-        <div class="node-card"><b>Manglish Dictionary</b><span>Standardize local language variations</span></div>
-        <div class="node-card"><b>Malaya NLP</b><span>Further text normalization</span></div>
-      </div>
-    </div>
-    <div class="arrow-down">↓</div>
-    <div class="shared-dataset">
-      <b>Shared Normalized Dataset</b>
-      <span>{norm_total:,} records</span>
-    </div>
-    <div class="arrow-down">↙ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ↘</div>
-    <div class="branch-grid">
-      <div class="branch-card rf">
-        <div class="branch-head"><h4>Random Forest</h4><span>Statistical approach</span></div>
-        <div class="step-pill">Word Tokenization</div>
-        <div class="step-pill">Stopword Removal</div>
-        <div class="step-pill">TF-IDF Representation</div>
-      </div>
-      <div class="branch-card xlmr">
-        <div class="branch-head"><h4>XLM-RoBERTa</h4><span>Contextual approach</span></div>
-        <div class="step-pill">Subword Tokenization</div>
-        <div class="step-pill">Input Encoding</div>
-        <div class="step-pill">Contextual Representation</div>
-      </div>
-    </div>
-    <div class="pipe-note">Both approaches use the same multilingual normalization process but differ in how textual features are represented.</div>
-  </div>
-</body>
-</html>
-"""
-    components.html(pipeline_html, height=455, scrolling=False)
 
     st.markdown("<br>", unsafe_allow_html=True)
     section("Textual Feature Identification")
