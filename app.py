@@ -254,7 +254,6 @@ def load_model_data():
 @st.cache_data
 def load_feature_data():
     files = {
-        "tfidf": "top_tfidf_terms_per_class.csv",
         "keywords": "top_keywords_per_class.csv",
         "platform_counts": "class_counts_by_platform.csv",
         "class_counts": "class_counts.csv",
@@ -532,13 +531,6 @@ def show_classification_report(model):
     pretty_table(rdf, bars={"Precision": (0, 1), "Recall": (0, 1), "F1-Score": (0, 1)},
                  fmt={"Precision": "{:.3f}", "Recall": "{:.3f}", "F1-Score": "{:.3f}", "Sample Count": "{:,}"})
 
-def show_feature_table(data, title, cmap="YlGnBu"):
-    section(title)
-    if data.empty:
-        st.info("Feature data is not available.")
-        return
-    pretty_table(data, height=380, no_bar_cols=["Rank"])
-
 # ============================================================
 # HERO + FILTERS
 # ============================================================
@@ -571,6 +563,7 @@ tab_home, tab_features, tab_models = st.tabs(["Overview", "Multilingual Preproce
 # TAB 1: OVERVIEW
 # ============================================================
 with tab_home:
+    st.caption("Overview filters apply to this tab only. Other tabs show full-dataset research results.")
     c1, c2, c3 = st.columns(3)
     c1.metric("Total posts analysed", f"{len(filtered_df):,}")
     c2.metric("Platforms covered", filtered_df["platform"].nunique())
@@ -751,7 +744,7 @@ with tab_features:
     <div class="arrow-down">↙ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ↘</div>
     <div class="branch-grid">
       <div class="branch-card rf">
-        <div class="branch-head"><h4>Random Forest</h4></div>
+        <div class="branch-head"><h4>Random Forest</h4><span>Statistical approach</span></div>
         <div class="step-pill">Word Tokenization</div>
         <div class="step-arrow">↓</div>
         <div class="step-pill">Stopword Removal</div>
@@ -759,7 +752,7 @@ with tab_features:
         <div class="step-pill">TF-IDF Representation</div>
       </div>
       <div class="branch-card xlmr">
-        <div class="branch-head"><h4>XLM-RoBERTa</h4></div>
+        <div class="branch-head"><h4>XLM-RoBERTa</h4><span>Contextual approach</span></div>
         <div class="step-pill">Subword Tokenization</div>
         <div class="step-arrow">↓</div>
         <div class="step-pill">Input Encoding</div>
@@ -1282,7 +1275,7 @@ with tab_features:
         <div>
           <div class="stat-label">
             <span class="dot" style="background:#cbd5e1;"></span>
-            Incorrect
+            Other / Incorrect
           </div>
           <div class="pct-other">6%</div>
           <div class="sub-cnt">6 records</div>
@@ -1461,19 +1454,9 @@ with tab_features:
         kw_causes += list(dict.fromkeys(uniq_c))
 
     chosen_kw_cause = st.selectbox("Filter keywords by Accident Cause", options=kw_causes, key="kw_cause_filter")
+    show_merged_keywords_table(feature_data["keywords"], selected_cause=chosen_kw_cause, height=380)
 
-    c1, c2 = st.columns(2)
-    with c1:
-        show_merged_keywords_table(feature_data["keywords"], selected_cause=chosen_kw_cause, height=380)
-    with c2:
-        tfidf_view = feature_data["tfidf"].copy()
-        if not tfidf_view.empty and chosen_kw_cause != "All Causes" and chosen_kw_cause in tfidf_view.columns:
-            rank_col = "Rank" if "Rank" in tfidf_view.columns else tfidf_view.columns[0]
-            other_cols = [col for col in tfidf_view.columns if col not in (rank_col, chosen_kw_cause)]
-            tfidf_view = tfidf_view[[rank_col, chosen_kw_cause] + other_cols]
-        show_feature_table(tfidf_view, "Top TF-IDF terms per cause", "GnBu")
-
-    st.caption("Keyword and TF-IDF rankings describe textual patterns associated with dataset labels.")
+    st.caption("Keyword rankings describe textual patterns associated with dataset labels.")
     st.markdown("<br>", unsafe_allow_html=True)
     section("Dataset label validation")
     c1, c2, c3 = st.columns(3)
