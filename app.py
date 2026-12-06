@@ -1282,7 +1282,7 @@ with tab_features:
         <div>
           <div class="stat-label">
             <span class="dot" style="background:#cbd5e1;"></span>
-            Other / Incorrect
+            Incorrect
           </div>
           <div class="pct-other">6%</div>
           <div class="sub-cnt">6 records</div>
