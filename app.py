@@ -571,7 +571,6 @@ tab_home, tab_features, tab_models = st.tabs(["Overview", "Multilingual Preproce
 # TAB 1: OVERVIEW
 # ============================================================
 with tab_home:
-    st.caption("Overview filters apply to this tab only. Other tabs show full-dataset research results.")
     c1, c2, c3 = st.columns(3)
     c1.metric("Total posts analysed", f"{len(filtered_df):,}")
     c2.metric("Platforms covered", filtered_df["platform"].nunique())
