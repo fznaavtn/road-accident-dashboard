@@ -118,7 +118,7 @@ hr {{ border-color: rgba(15,23,42,.08) !important; }}
 .manglish-table td:first-child {{ border-radius: 14px 0 0 14px; color: #9f1239; border-left: 5px solid {ROSE}; }}
 .manglish-table td:last-child {{ border-radius: 0 14px 14px 0; color: #065f46; font-weight: 600; border-right: 5px solid #10b981; }}
 /* ---------- PRETTY TABLES ---------- */
-.pt-wrap {{ overflow: auto; border-radius: 18px; background: #fff; border: 1px solid #eef1f6; box-shadow: 0 14px 30px -18px rgba(15,23,42,.3); margin-bottom: 8px; }}
+.pt-wrap {{ overflow: auto; border-radius: 18px; background: #fff; border: 1px solid #eef1f6; box-shadow: 0 14px 30px -18px rgba(15,23,42,.3); margin-bottom: 0; }}
 .pt {{ width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }}
 .pt thead th {{ position: sticky; top: 0; z-index: 1; background: {INK}; color: #fff; font-family: 'Sora', sans-serif; font-weight: 600; font-size: .82rem; text-align: left; padding: 14px 16px; white-space: nowrap; }}
 .pt td {{ padding: 12px 16px; border-bottom: 1px solid #f1f5f9; color: {SLATE}; vertical-align: middle; }}
@@ -280,7 +280,7 @@ all_models = model_data.get("models", [])
 if not all_models:
     st.error("No saved model results are available.")
     st.stop()
-# Keep experiment names unique for charts and model selectors.
+
 seen_names = set()
 for i, m in enumerate(all_models):
     base = clean_model_name(m["name"])
@@ -680,16 +680,20 @@ with tab_home:
 # ============================================================
 with tab_features:
     section("Multilingual Preprocessing Workflow")
-    steps = [("01 · Text Cleaning", "Remove noise from social media text."),
-             ("02 · Normalization", "Custom Manglish dictionary and Malaya NLP."),
-             ("03 · Tokenization", "Split text into tokens."),
-             ("04 · Stopword Removal", "Context-aware removal of unnecessary words.")]
+    steps = [
+        ("01 · Text Cleaning", "Remove noise from social media text."),
+        ("02 · Normalization", "Custom Manglish dictionary and Malaya NLP."),
+        ("03 · Tokenization", "Split text into tokens."),
+        ("04 · Stopword Removal", "Context-aware removal of unnecessary words."),
+    ]
     for col, (heading, detail) in zip(st.columns(4), steps):
         with col:
             with st.container(border=True):
                 st.markdown(f"**{heading}**")
                 st.caption(detail)
     st.caption("Random Forest preprocessing pipeline; XLM-RoBERTa uses its own subword tokenizer and contextual encoder.")
+
+    st.markdown("<br>", unsafe_allow_html=True)
     section("Normalization Change Analysis")
     norm_card_html = f"""<!DOCTYPE html>
 <html>
@@ -1008,6 +1012,46 @@ with tab_features:
     st.caption("Change rate measures text differences, not normalization correctness or classification improvement.")
     st.markdown("<br>", unsafe_allow_html=True)
 
+    section("Normalization Quality Assessment")
+    st.caption("Preliminary assessment of 100 sampled records. Assessment considers the appropriateness of normalization and preservation of original meaning.")
+    qual_df = pd.DataFrame({
+        "Status": ["Correct", "Partially Correct", "Other / Incorrect"],
+        "Percentage": [61, 33, 6],
+    })
+    q_left, q_right = st.columns([1.25, 1])
+    with q_left:
+        fig_q = px.pie(
+            qual_df,
+            names="Status",
+            values="Percentage",
+            hole=0.62,
+            color="Status",
+            color_discrete_map={
+                "Correct": CYAN,
+                "Partially Correct": AMBER,
+                "Other / Incorrect": "#cbd5e1",
+            },
+        )
+        style_fig(fig_q, 270).update_layout(
+            margin=dict(t=12, b=12, l=0, r=0),
+            legend=dict(orientation="h", y=-0.08, title=None),
+            annotations=[dict(text="<b>100</b><br><span style='font-size:11px;color:#64748b'>Sampled</span>", x=0.5, y=0.5, showarrow=False, font=dict(size=18, family="Sora", color=INK))],
+        )
+        fig_q.update_traces(
+            textinfo="percent",
+            marker=dict(line=dict(color="white", width=3)),
+            hovertemplate="<b>%{label}</b><br>Share: %{value}%<extra></extra>",
+        )
+        with st.container(border=True):
+            st.plotly_chart(fig_q, use_container_width=True)
+    with q_right:
+        with st.container(border=True):
+            st.markdown("#### Sampled Record Breakdown (n = 100)")
+            st.metric("Correct", "61%")
+            st.metric("Partially Correct", "33%")
+            st.caption("Reflects appropriateness of Manglish/Malaya standardization and semantic preservation across 100 sampled records.")
+
+    st.markdown("<br>", unsafe_allow_html=True)
     section("Selected Normalization Examples")
     st.caption("Selected actual examples illustrating language variations. Bold words show changes.")
     if norm_ready:
@@ -1051,10 +1095,94 @@ with tab_features:
         st.info("Actual examples require data/normalization_comparison.xlsx with cleaned_text and normalized_text columns.")
 
     st.markdown("<br>", unsafe_allow_html=True)
-    section("Dataset Distribution Overview")
-    c1, c2 = st.columns(2)
-    with c1: show_feature_table(feature_data["platform_counts"], "Post counts by platform")
-    with c2: show_feature_table(feature_data["class_counts"], "Overall post counts by cause")
+    section("Shared vs. Model-Specific Pipeline")
+    pipeline_html = f"""<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @import url('{FONT_URL}');
+  * {{ box-sizing: border-box; }}
+  html, body {{ margin: 0; padding: 0; background: transparent; font-family: 'DM Sans', sans-serif; color: {INK}; }}
+  .pipe-wrap {{ display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 8px 4px 14px; }}
+  .stage-box {{
+    width: 100%; background: rgba(255,255,255,0.88); border: 1px solid #e2e8f0;
+    border-radius: 20px; padding: 18px 20px; box-shadow: 0 14px 30px -18px rgba(15,23,42,0.22);
+  }}
+  .stage-tag {{
+    font-family: 'Sora', sans-serif; font-size: 0.78rem; font-weight: 800;
+    letter-spacing: 0.06em; text-transform: uppercase; color: #0e7490; margin-bottom: 12px;
+  }}
+  .shared-grid {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }}
+  .node-card {{
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px 14px;
+  }}
+  .node-card b {{ display: block; font-family: 'Sora', sans-serif; font-size: 0.92rem; color: {INK}; margin-bottom: 4px; }}
+  .node-card span {{ display: block; font-size: 0.82rem; color: {SLATE}; line-height: 1.4; }}
+  .arrow-down {{ font-family: 'Sora', sans-serif; font-size: 1.1rem; font-weight: 800; color: {MUTED}; line-height: 1; }}
+  .shared-dataset {{
+    background: {INK}; color: #fff; border-radius: 18px; padding: 14px 24px; text-align: center;
+    box-shadow: 0 16px 32px -16px rgba(15,23,42,0.45);
+  }}
+  .shared-dataset b {{ display: block; font-family: 'Sora', sans-serif; font-size: 1rem; }}
+  .shared-dataset span {{ display: block; font-size: 0.85rem; color: #cbd5e1; margin-top: 2px; }}
+  .branch-grid {{ display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; width: 100%; }}
+  .branch-card {{
+    background: rgba(255,255,255,0.9); border: 1px solid #e2e8f0; border-radius: 20px; padding: 18px 20px;
+    box-shadow: 0 14px 30px -18px rgba(15,23,42,0.22);
+  }}
+  .branch-card.rf {{ border-top: 5px solid {AMBER}; }}
+  .branch-card.xlmr {{ border-top: 5px solid {VIOLET}; }}
+  .branch-head {{ display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }}
+  .branch-head h4 {{ margin: 0; font-family: 'Sora', sans-serif; font-size: 1.05rem; color: {INK}; }}
+  .branch-head span {{ font-size: 0.82rem; font-weight: 700; color: {MUTED}; }}
+  .step-pill {{
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px;
+    padding: 9px 12px; margin-bottom: 8px; font-size: 0.88rem; font-weight: 600; color: {INK};
+  }}
+  .step-pill:last-child {{ margin-bottom: 0; }}
+  .pipe-note {{ font-size: 0.86rem; color: {MUTED}; text-align: center; margin-top: 4px; }}
+  @media (max-width: 720px) {{
+    .shared-grid, .branch-grid {{ grid-template-columns: 1fr; }}
+  }}
+</style>
+</head>
+<body>
+  <div class="pipe-wrap">
+    <div class="stage-box">
+      <div class="stage-tag">Shared Preprocessing</div>
+      <div class="shared-grid">
+        <div class="node-card"><b>Text Cleaning</b><span>Remove textual noise</span></div>
+        <div class="node-card"><b>Manglish Dictionary</b><span>Standardize local language variations</span></div>
+        <div class="node-card"><b>Malaya NLP</b><span>Further text normalization</span></div>
+      </div>
+    </div>
+    <div class="arrow-down">↓</div>
+    <div class="shared-dataset">
+      <b>Shared Normalized Dataset</b>
+      <span>{norm_total:,} records</span>
+    </div>
+    <div class="arrow-down">↙ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ↘</div>
+    <div class="branch-grid">
+      <div class="branch-card rf">
+        <div class="branch-head"><h4>Random Forest</h4><span>Statistical approach</span></div>
+        <div class="step-pill">Word Tokenization</div>
+        <div class="step-pill">Stopword Removal</div>
+        <div class="step-pill">TF-IDF Representation</div>
+      </div>
+      <div class="branch-card xlmr">
+        <div class="branch-head"><h4>XLM-RoBERTa</h4><span>Contextual approach</span></div>
+        <div class="step-pill">Subword Tokenization</div>
+        <div class="step-pill">Input Encoding</div>
+        <div class="step-pill">Contextual Representation</div>
+      </div>
+    </div>
+    <div class="pipe-note">Both approaches use the same multilingual normalization process but differ in how textual features are represented.</div>
+  </div>
+</body>
+</html>
+"""
+    components.html(pipeline_html, height=455, scrolling=False)
 
     st.markdown("<br>", unsafe_allow_html=True)
     section("Textual Feature Identification")
@@ -1079,20 +1207,6 @@ with tab_features:
 
     st.caption("Keyword and TF-IDF rankings describe textual patterns associated with dataset labels.")
     st.markdown("<br>", unsafe_allow_html=True)
-    section("Feature Representation")
-    c1, c2 = st.columns(2)
-    with c1:
-        with st.container(border=True):
-            st.markdown("#### TF-IDF · Random Forest")
-            st.caption("Statistical text representation")
-            st.metric("Maximum vocabulary size", "5,000")
-            st.write("Unigrams and bigrams are extracted and weighted numerically. Vocabulary is restricted by corpus term frequency, not a separate supervised feature selection algorithm.")
-    with c2:
-        with st.container(border=True):
-            st.markdown("#### XLM-RoBERTa")
-            st.caption("Contextual multilingual representation")
-            st.metric("Maximum sequence length", "128 tokens")
-            st.write("The pretrained tokenizer encodes subwords; the transformer learns context-sensitive representations for classification.")
     section("Dataset label validation")
     c1, c2, c3 = st.columns(3)
     c1.metric("Manually reviewed records", "250")
