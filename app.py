@@ -612,7 +612,7 @@ with tab_home:
 
     st.markdown("<br>", unsafe_allow_html=True)
     section("Sample Accident-related Posts")
-    st.caption("A scrolling selection of concise posts mentioning road accidents in their text content. Categories describe reported information, not verified crash causes. Hover to pause.")
+    st.caption("A scrolling selection of concise posts mentioning road accidents in their text content. Hover to pause.")
     confirmed = filtered_df[filtered_df["accident_cause"] != "Unclassified"].copy()
 
     def trim_words(text, max_chars):
@@ -1009,7 +1009,7 @@ with tab_features:
     st.markdown("<br>", unsafe_allow_html=True)
 
     section("Selected Normalization Examples")
-    st.caption("Selected actual examples illustrating language variations. Bold words show changes; these examples are not a representative assessment of normalization accuracy.")
+    st.caption("Selected actual examples illustrating language variations. Bold words show changes.")
     if norm_ready:
         selected_pairs = [
             ('dia tak brake dia ke kanan terus', 'dia tidak brek dia ke kanan terus'),
@@ -1077,7 +1077,7 @@ with tab_features:
             tfidf_view = tfidf_view[[rank_col, chosen_kw_cause] + other_cols]
         show_feature_table(tfidf_view, "Top TF-IDF terms per cause", "GnBu")
 
-    st.caption("Keyword and TF-IDF rankings describe textual patterns associated with dataset labels; they do not establish actual accident causes or predictive feature importance.")
+    st.caption("Keyword and TF-IDF rankings describe textual patterns associated with dataset labels.")
     st.markdown("<br>", unsafe_allow_html=True)
     section("Feature Representation")
     c1, c2 = st.columns(2)
@@ -1151,15 +1151,14 @@ with tab_models:
                 unsafe_allow_html=True,
             )
 
-    st.caption("Displays the highest-scoring saved experiment per metric across all evaluated models; check Macro-F1 alongside Accuracy and Weighted-F1 given class imbalance.")
     st.markdown("<br>", unsafe_allow_html=True)
 
-    view = st.radio("Comparison view", ["Random Forest Comparison", "Deep Learning Comparison", "All Models Benchmark"], horizontal=True)
+    view = st.radio("Comparison view", ["Random Forest Comparison", "XLM-RoBERTa Comparison", "All Models Benchmark"], horizontal=True)
     st.markdown("<br>", unsafe_allow_html=True)
 
     if view == "Random Forest Comparison" and not rf_models:
         st.info("No Random Forest results available.")
-    elif view == "Deep Learning Comparison" and not xlmr_models:
+    elif view == "XLM-RoBERTa Comparison" and not xlmr_models:
         st.info("No XLM-RoBERTa results available.")
     elif view == "Random Forest Comparison":
         section("Random Forest: Baseline and Tuned Models")
@@ -1185,7 +1184,7 @@ with tab_models:
                     ]
                     pretty_table(pd.DataFrame(cfg_rows), bars=False)
 
-    elif view == "Deep Learning Comparison":
+    elif view == "XLM-RoBERTa Comparison":
         section("XLM-RoBERTa Hyperparameter Comparison")
         st.caption("XLM-RoBERTa experiments ordered by learning rate: 3e-05 first, then 5e-05.")
         ordered_xlmr = sorted(
