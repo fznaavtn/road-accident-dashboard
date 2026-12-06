@@ -1551,7 +1551,6 @@ with tab_models:
 
     elif view == "XLM-RoBERTa Comparison":
         section("XLM-RoBERTa Hyperparameter Comparison")
-        st.caption("XLM-RoBERTa experiments ordered by learning rate: 3e-05 first, then 5e-05.")
         ordered_xlmr = sorted(
             xlmr_models,
             key=lambda m: (0 if "3e5" in m["id"] else (1 if "5e5" in m["id"] else 2), m.get("slot", 99))
