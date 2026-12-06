@@ -751,7 +751,7 @@ with tab_features:
     <div class="arrow-down">↙ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ↘</div>
     <div class="branch-grid">
       <div class="branch-card rf">
-        <div class="branch-head"><h4>Random Forest</h4><span>Statistical approach</span></div>
+        <div class="branch-head"><h4>Random Forest</h4></div>
         <div class="step-pill">Word Tokenization</div>
         <div class="step-arrow">↓</div>
         <div class="step-pill">Stopword Removal</div>
@@ -759,7 +759,7 @@ with tab_features:
         <div class="step-pill">TF-IDF Representation</div>
       </div>
       <div class="branch-card xlmr">
-        <div class="branch-head"><h4>XLM-RoBERTa</h4><span>Contextual approach</span></div>
+        <div class="branch-head"><h4>XLM-RoBERTa</h4></div>
         <div class="step-pill">Subword Tokenization</div>
         <div class="step-arrow">↓</div>
         <div class="step-pill">Input Encoding</div>
