@@ -737,7 +737,7 @@ with tab_features:
 <body>
   <div class="pipe-wrap">
     <div class="stage-box">
-      <div class="stage-tag">Shared Preprocessing</div>
+      <div class="stage-tag">Preprocessing</div>
       <div class="shared-grid">
         <div class="node-card"><b>Text Cleaning</b><span>Remove textual noise</span></div>
         <div class="node-card"><b>Manglish Dictionary</b><span>Standardize local language variations</span></div>
@@ -746,7 +746,7 @@ with tab_features:
     </div>
     <div class="arrow-down">↓</div>
     <div class="shared-dataset">
-      <b>Shared Normalized Dataset</b>
+      <b>Normalized Dataset</b>
       <span>{norm_total:,} records</span>
     </div>
     <div class="arrow-down">↙ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ↘</div>
@@ -1096,44 +1096,321 @@ with tab_features:
 
     section("Normalization Quality Assessment")
     st.caption("Preliminary assessment of 100 sampled records. Assessment considers the appropriateness of normalization and preservation of original meaning.")
-    qual_df = pd.DataFrame({
-        "Status": ["Correct", "Partially Correct", "Other / Incorrect"],
-        "Percentage": [61, 33, 6],
-    })
-    q_left, q_right = st.columns([1.25, 1])
-    with q_left:
-        fig_q = px.pie(
-            qual_df,
-            names="Status",
-            values="Percentage",
-            hole=0.62,
-            color="Status",
-            color_discrete_map={
-                "Correct": CYAN,
-                "Partially Correct": AMBER,
-                "Other / Incorrect": "#cbd5e1",
-            },
-        )
-        style_fig(fig_q, 270).update_layout(
-            margin=dict(t=12, b=12, l=0, r=0),
-            legend=dict(orientation="h", y=-0.08, title=None),
-            annotations=[dict(text="<b>100</b><br><span style='font-size:11px;color:#64748b'>Sampled</span>", x=0.5, y=0.5, showarrow=False, font=dict(size=18, family="Sora", color=INK))],
-        )
-        fig_q.update_traces(
-            textinfo="percent",
-            marker=dict(line=dict(color="white", width=3)),
-            hovertemplate="<b>%{label}</b><br>Share: %{value}%<extra></extra>",
-        )
-        with st.container(border=True):
-            st.plotly_chart(fig_q, use_container_width=True)
-    with q_right:
-        with st.container(border=True):
-            st.markdown("#### Sampled Record Breakdown (n = 100)")
-            st.metric("Correct", "61%")
-            st.metric("Partially Correct", "33%")
-            st.caption("Reflects appropriateness of Manglish/Malaya standardization and semantic preservation across 100 sampled records.")
+    qual_card_html = f"""<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @import url('{FONT_URL}');
+  * {{ box-sizing: border-box; }}
+  html, body {{
+    margin: 0;
+    padding: 0;
+    background: transparent !important;
+    font-family: 'DM Sans', sans-serif;
+    color: {INK};
+  }}
+  .card {{
+    position: relative;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0;
+    padding: 12px 20px;
+    box-shadow: none !important;
+  }}
+  .hover-bar {{
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 6px;
+    border-radius: 6px;
+    background: rgba(68, 68, 68, 0.78);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+    z-index: 10;
+  }}
+  .card:hover .hover-bar {{
+    opacity: 1;
+    pointer-events: auto;
+  }}
+  .cam-btn {{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 24px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.85);
+    cursor: pointer;
+    padding: 0;
+    transition: background 0.15s ease, color 0.15s ease;
+  }}
+  .cam-btn:hover {{
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+  }}
+  .grid {{
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    align-items: center;
+    gap: 20px;
+  }}
+  .donut-box {{
+    position: relative;
+    width: 100%;
+    max-width: 280px;
+    height: 250px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }}
+  .donut-center {{
+    position: absolute;
+    text-align: center;
+    pointer-events: none;
+  }}
+  .donut-center b {{
+    display: block;
+    font-family: 'Sora', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    color: {INK};
+    line-height: 1.15;
+  }}
+  .donut-center span {{
+    display: block;
+    font-size: 13px;
+    color: {MUTED};
+    margin-top: 2px;
+  }}
+  .stats {{
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 6px 12px;
+  }}
+  .stat-label {{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    color: {SLATE};
+    font-weight: 500;
+  }}
+  .dot {{
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    display: inline-block;
+  }}
+  .pct-correct {{
+    font-family: 'Sora', sans-serif;
+    font-size: 32px;
+    font-weight: 800;
+    color: #0e7490;
+    line-height: 1.15;
+    margin-top: 4px;
+  }}
+  .pct-partial {{
+    font-family: 'Sora', sans-serif;
+    font-size: 32px;
+    font-weight: 800;
+    color: #b45309;
+    line-height: 1.15;
+    margin-top: 4px;
+  }}
+  .pct-other {{
+    font-family: 'Sora', sans-serif;
+    font-size: 26px;
+    font-weight: 800;
+    color: {INK};
+    line-height: 1.15;
+    margin-top: 4px;
+  }}
+  .sub-cnt {{
+    font-size: 14px;
+    color: {MUTED};
+    margin-top: 2px;
+  }}
+  @media (max-width: 640px) {{
+    .grid {{ grid-template-columns: 1fr; }}
+  }}
+</style>
+</head>
+<body>
+  <div class="card" id="qualExportCard">
+    <div class="hover-bar" title="Export card">
+      <button class="cam-btn" id="downloadQualPng" type="button" title="Download plot as PNG" aria-label="Download plot as PNG">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M9 4L7.17 6H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-3.17L15 4H9zm3 13c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
+        </svg>
+      </button>
+    </div>
+    <div class="grid">
+      <div class="donut-box">
+        <svg id="qualDonutSvg" width="230" height="230" viewBox="0 0 230 230">
+          <g id="qualDonutSlices" transform="translate(115, 115)"></g>
+        </svg>
+        <div class="donut-center">
+          <b>100</b>
+          <span>Sampled records</span>
+        </div>
+      </div>
+      <div class="stats">
+        <div>
+          <div class="stat-label">
+            <span class="dot" style="background:{CYAN};"></span>
+            Correct
+          </div>
+          <div class="pct-correct">61%</div>
+          <div class="sub-cnt">61 records</div>
+        </div>
+        <div>
+          <div class="stat-label">
+            <span class="dot" style="background:{AMBER};"></span>
+            Partially Correct
+          </div>
+          <div class="pct-partial">33%</div>
+          <div class="sub-cnt">33 records</div>
+        </div>
+        <div>
+          <div class="stat-label">
+            <span class="dot" style="background:#cbd5e1;"></span>
+            Other / Incorrect
+          </div>
+          <div class="pct-other">6%</div>
+          <div class="sub-cnt">6 records</div>
+        </div>
+      </div>
+    </div>
+  </div>
 
+  <script>
+    const qTotal = 100;
+    const qCorrect = 61;
+    const qPartial = 33;
+    const qOther = 6;
+
+    const qrOuter = 104;
+    const qrInner = 70;
+    const qg = document.getElementById("qualDonutSlices");
+
+    function qPolar(r, angleDeg) {{
+      const rad = (angleDeg - 90) * Math.PI / 180.0;
+      return {{ x: r * Math.cos(rad), y: r * Math.sin(rad) }};
+    }}
+
+    function qDonutPath(rIn, rOut, startDeg, endDeg) {{
+      if (endDeg - startDeg >= 359.99) endDeg = startDeg + 359.99;
+      const largeArc = (endDeg - startDeg) > 180 ? 1 : 0;
+      const p1 = qPolar(rOut, startDeg);
+      const p2 = qPolar(rOut, endDeg);
+      const p3 = qPolar(rIn, endDeg);
+      const p4 = qPolar(rIn, startDeg);
+      return [
+        `M ${{p1.x.toFixed(2)}} ${{p1.y.toFixed(2)}}`,
+        `A ${{rOut}} ${{rOut}} 0 ${{largeArc}} 1 ${{p2.x.toFixed(2)}} ${{p2.y.toFixed(2)}}`,
+        `L ${{p3.x.toFixed(2)}} ${{p3.y.toFixed(2)}}`,
+        `A ${{rIn}} ${{rIn}} 0 ${{largeArc}} 0 ${{p4.x.toFixed(2)}} ${{p4.y.toFixed(2)}}`,
+        "Z"
+      ].join(" ");
+    }}
+
+    const a1 = (qCorrect / qTotal) * 360;
+    const a2 = a1 + (qPartial / qTotal) * 360;
+    const qSlices = [
+      {{ start: 0, end: a1, fill: "{CYAN}" }},
+      {{ start: a1, end: a2, fill: "{AMBER}" }},
+      {{ start: a2, end: 360, fill: "#cbd5e1" }},
+    ];
+
+    qSlices.forEach(s => {{
+      if (s.end > s.start) {{
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", qDonutPath(qrInner, qrOuter, s.start, s.end));
+        path.setAttribute("fill", s.fill);
+        qg.appendChild(path);
+      }}
+    }});
+
+    document.getElementById("downloadQualPng").addEventListener("click", () => {{
+      const scale = 2;
+      const w = 760;
+      const h = 340;
+      const canvas = document.createElement("canvas");
+      canvas.width = w * scale;
+      canvas.height = h * scale;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(scale, scale);
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = 205;
+      const cy = h / 2;
+      const outerR = 108;
+      const innerR = 72;
+      const startRad = -Math.PI / 2;
+      const rad1 = startRad + (a1 * Math.PI) / 180;
+      const rad2 = startRad + (a2 * Math.PI) / 180;
+      const endRad = startRad + Math.PI * 2;
+
+      function drawSeg(sRad, eRad, color) {{
+        ctx.beginPath();
+        ctx.arc(cx, cy, outerR, sRad, eRad, false);
+        ctx.arc(cx, cy, innerR, eRad, sRad, true);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+      }}
+
+      drawSeg(startRad, rad1, "{CYAN}");
+      drawSeg(rad1, rad2, "{AMBER}");
+      drawSeg(rad2, endRad, "#cbd5e1");
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "{INK}";
+      ctx.font = "800 30px Sora, sans-serif";
+      ctx.fillText("100", cx, cy - 2);
+      ctx.fillStyle = "{MUTED}";
+      ctx.font = "500 14px 'DM Sans', sans-serif";
+      ctx.fillText("Sampled records", cx, cy + 22);
+
+      const sx = 405;
+      ctx.textAlign = "left";
+
+      ctx.beginPath(); ctx.arc(sx + 6, 68, 6, 0, Math.PI * 2); ctx.fillStyle = "{CYAN}"; ctx.fill();
+      ctx.fillStyle = "{SLATE}"; ctx.font = "500 15px 'DM Sans', sans-serif"; ctx.fillText("Correct", sx + 22, 73);
+      ctx.fillStyle = "#0e7490"; ctx.font = "800 30px Sora, sans-serif"; ctx.fillText("61%", sx, 108);
+      ctx.fillStyle = "{MUTED}"; ctx.font = "400 14px 'DM Sans', sans-serif"; ctx.fillText("61 records", sx, 128);
+
+      ctx.beginPath(); ctx.arc(sx + 6, 158, 6, 0, Math.PI * 2); ctx.fillStyle = "{AMBER}"; ctx.fill();
+      ctx.fillStyle = "{SLATE}"; ctx.font = "500 15px 'DM Sans', sans-serif"; ctx.fillText("Partially Correct", sx + 22, 163);
+      ctx.fillStyle = "#b45309"; ctx.font = "800 30px Sora, sans-serif"; ctx.fillText("33%", sx, 198);
+      ctx.fillStyle = "{MUTED}"; ctx.font = "400 14px 'DM Sans', sans-serif"; ctx.fillText("33 records", sx, 218);
+
+      ctx.beginPath(); ctx.arc(sx + 6, 248, 6, 0, Math.PI * 2); ctx.fillStyle = "#cbd5e1"; ctx.fill();
+      ctx.fillStyle = "{SLATE}"; ctx.font = "500 15px 'DM Sans', sans-serif"; ctx.fillText("Other / Incorrect", sx + 22, 253);
+      ctx.fillStyle = "{INK}"; ctx.font = "800 26px Sora, sans-serif"; ctx.fillText("6%", sx, 285);
+      ctx.fillStyle = "{MUTED}"; ctx.font = "400 14px 'DM Sans', sans-serif"; ctx.fillText("6 records", sx, 305);
+
+      const link = document.createElement("a");
+      link.download = "normalization_quality_assessment.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    }});
+  </script>
+</body>
+</html>
+"""
+    components.html(qual_card_html, height=340, scrolling=False)
     st.markdown("<br>", unsafe_allow_html=True)
+
     section("Selected Normalization Examples")
     st.caption("Selected actual examples illustrating language variations. Bold words show changes.")
     if norm_ready:
