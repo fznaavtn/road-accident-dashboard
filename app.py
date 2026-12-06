@@ -584,10 +584,16 @@ with tab_home:
         if not filtered_df.empty:
             counts = filtered_df["accident_cause"].value_counts().reset_index()
             counts.columns = ["Accident Cause", "Post Count"]
+            max_posts = float(counts["Post Count"].max()) if not counts.empty else 1.0
             fig = px.bar(counts, x="Post Count", y="Accident Cause", color="Accident Cause", text="Post Count", orientation="h",
                          color_discrete_map=CAUSE_COLORS)
-            style_fig(fig, 400).update_layout(showlegend=False, yaxis={"categoryorder": "total ascending", "title": ""}, margin=dict(l=0, r=20, t=10, b=0))
-            fig.update_traces(marker_cornerradius=10, marker_line_width=0, textposition="outside", texttemplate="%{text:,}",
+            style_fig(fig, 400).update_layout(
+                showlegend=False,
+                yaxis={"categoryorder": "total ascending", "title": ""},
+                margin=dict(l=0, r=55, t=28, b=0),
+            )
+            fig.update_xaxes(range=[0, max_posts * 1.15])
+            fig.update_traces(marker_cornerradius=10, marker_line_width=0, textposition="outside", texttemplate="%{text:,}", cliponaxis=False,
                               hovertemplate="<b>%{y}</b><br>Posts: %{x:,}<extra></extra>")
             with st.container(border=True):
                 st.plotly_chart(fig, use_container_width=True)
@@ -1098,22 +1104,54 @@ with tab_features:
 # TAB 3: MODEL PERFORMANCE
 # ============================================================
 with tab_models:
-    section("Best Performing Model Overall")
-    with st.container(border=True):
-        c1, c2 = st.columns([1, 2])
-        with c1:
-            st.markdown(f"<h3 style='margin-top:0'>{html.escape(best_overall['name'])}</h3>", unsafe_allow_html=True)
-            st.caption(f"{best_overall['family']} {clean_model_name(best_overall.get('preprocessing', 'Standard'))}")
-            a, b = st.columns(2)
-            a.metric("Accuracy", f"{best_overall['metrics']['Accuracy']:.2f}%")
-            b.metric("Weighted-F1", f"{best_overall['metrics']['F1 (Weighted)']:.2f}%")
-            a, b = st.columns(2)
-            a.metric("Macro-F1", f"{best_overall['metrics']['F1 (Macro)']:.2f}%")
-            b.metric("Recall", f"{best_overall['metrics']['Recall (Weighted)']:.2f}%")
-        with c2:
-            st.markdown("#### Per-cause Breakdown")
-            show_classification_report(best_overall)
-    st.caption("Best model is chosen by test accuracy. Also check Macro-F1, because the accident categories are imbalanced.")
+    section("Classification Performance Summary")
+    summary_specs = [
+        ("Highest Accuracy", "Accuracy", CYAN),
+        ("Highest Macro F1", "F1 (Macro)", AMBER),
+        ("Highest Weighted F1", "F1 (Weighted)", VIOLET),
+    ]
+    summary_cols = st.columns(3)
+    for col, (card_title, metric_key, accent) in zip(summary_cols, summary_specs):
+        winner = max(
+            all_models,
+            key=lambda m: float(m.get("metrics", {}).get(metric_key, float("-inf"))),
+        )
+        score_val = float(winner["metrics"][metric_key])
+        model_label = html.escape(winner["name"])
+        prep_label = html.escape(clean_model_name(winner.get("preprocessing", "")))
+        sub_line = f"{html.escape(winner.get('family', ''))} · {prep_label}".strip(" ·")
+
+        with col:
+            st.markdown(
+                f"""
+                <div style="
+                    background: rgba(255, 255, 255, 0.82);
+                    backdrop-filter: blur(12px);
+                    border: 1px solid #ffffff;
+                    border-top: 5px solid {accent};
+                    border-radius: 22px;
+                    padding: 22px 24px;
+                    box-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.22);
+                    height: 100%;
+                ">
+                  <div style="font-size: 0.92rem; font-weight: 700; color: {MUTED}; margin-bottom: 10px;">
+                    {html.escape(card_title)}
+                  </div>
+                  <div style="font-family: 'Sora', sans-serif; font-size: 2.15rem; font-weight: 800; color: {INK}; line-height: 1.1; margin-bottom: 12px;">
+                    {score_val:.2f}%
+                  </div>
+                  <div style="font-family: 'Sora', sans-serif; font-size: 1rem; font-weight: 700; color: {INK}; line-height: 1.35;">
+                    {model_label}
+                  </div>
+                  <div style="font-size: 0.88rem; color: {MUTED}; margin-top: 4px;">
+                    {sub_line}
+                  </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+
+    st.caption("Displays the highest-scoring saved experiment per metric across all evaluated models; check Macro-F1 alongside Accuracy and Weighted-F1 given class imbalance.")
     st.markdown("<br>", unsafe_allow_html=True)
 
     view = st.radio("Comparison view", ["Random Forest Comparison", "Deep Learning Comparison", "All Models Benchmark"], horizontal=True)
