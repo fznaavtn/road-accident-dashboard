@@ -111,6 +111,9 @@ hr {{ border-color: rgba(15,23,42,.08) !important; }}
 .sec i {{ width: 6px; height: 26px; border-radius: 4px; background: linear-gradient({AMBER}, {CYAN}); }}
 .sec h3 {{ margin: 0 !important; font-size: 1.3rem !important; }}
 
+/* Hide only the workflow radio; keep it mounted for diagram click handling. */
+[data-testid="stElementContainer"]:has(#workflow-radio-anchor),
+[data-testid="stElementContainer"]:has(#workflow-radio-anchor) + [data-testid="stElementContainer"]:has([data-testid="stRadio"]) {{ display: none !important; }}
 /* ---------- STAGE INSPECTOR CARD ---------- */
 .stage-panel {{
     background: rgba(255,255,255,.88);
@@ -737,7 +740,7 @@ with tab_home:
 # ============================================================
 with tab_features:
     section("Text Preprocessing Workflow")
-    st.caption("Click any stage in the diagram or pill bar below to inspect its rules and details.")
+    st.caption("Click any stage in the diagram to inspect its rules and details.")
 
     required = {"combined_text", "cleaned_text", "normalized_text", "tokenized_text", "token_count_before", "token_count_after", "tokens_removed"}
     stage_keys = [
@@ -1032,7 +1035,9 @@ with tab_features:
             const stage = btn.getAttribute("data-stage");
             setActive(stage);
             const doc = window.parent.document;
-            const labels = Array.from(doc.querySelectorAll('div[role="radiogroup"] label'));
+            const anchor = doc.getElementById('workflow-radio-anchor');
+            const radio = anchor?.closest('[data-testid="stElementContainer"]')?.nextElementSibling;
+            const labels = Array.from((radio || doc).querySelectorAll('div[role="radiogroup"] label'));
             const match = labels.find(lbl => lbl.innerText.trim() === stage);
             if (match) {{
               match.click();
@@ -1050,6 +1055,7 @@ with tab_features:
     """
     components.html(diagram_html, height=540, scrolling=False)
 
+    st.markdown("<span id='workflow-radio-anchor'></span>", unsafe_allow_html=True)
     selected_stage = st.radio(
         "Selected stage",
         options=stage_keys,
@@ -1058,7 +1064,6 @@ with tab_features:
         label_visibility="collapsed",
     )
 
-    st.markdown("<div class='stage-panel'>", unsafe_allow_html=True)
     if selected_stage == "Text Cleaning":
         st.markdown(
             "<div class='stage-panel-head'>"
@@ -1184,7 +1189,6 @@ with tab_features:
             "<p class='stage-desc'>Models bidirectional token context across multilingual posts and optimizes classification using weighted cross-entropy.</p>",
             unsafe_allow_html=True,
         )
-    st.markdown("</div>", unsafe_allow_html=True)
 
     # Display stage-specific results only for the selected workflow stage.
     if selected_stage == "Normalized Dataset":
