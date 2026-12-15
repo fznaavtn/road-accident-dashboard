@@ -64,14 +64,14 @@ header[data-testid="stHeader"] {{ background: transparent; }}
     box-shadow: 0 1px 0 rgba(255,255,255,.8) inset, 0 18px 40px -18px rgba(15,23,42,.18);
 }}
 [data-testid="stMetric"] {{
-    background: rgba(255,255,255,.8); backdrop-filter: blur(12px); border: 1px solid #fff; border-radius: 20px;
-    padding: 20px 20px 16px; box-shadow: 0 14px 30px -16px rgba(15,23,42,.22); border-left: 5px solid {AMBER};
+    background: rgba(255,255,255,.82); backdrop-filter: blur(12px); border: 1px solid #fff; border-radius: 20px;
+    padding: 18px 20px 15px; box-shadow: 0 14px 30px -16px rgba(15,23,42,.22); border-left: 5px solid {AMBER};
 }}
 [data-testid="stMetricLabel"], [data-testid="stMetricLabel"] > div, [data-testid="stMetricLabel"] p {{
-    font-weight: 600 !important; color: {MUTED} !important; font-size: .92rem !important;
+    font-weight: 600 !important; color: {MUTED} !important; font-size: .9rem !important;
     white-space: normal !important; overflow: visible !important; text-overflow: clip !important;
 }}
-[data-testid="stMetricValue"] {{ font-family: 'Sora', sans-serif !important; font-weight: 800 !important; color: {INK} !important; font-size: 1.9rem !important; }}
+[data-testid="stMetricValue"] {{ font-family: 'Sora', sans-serif !important; font-weight: 800 !important; color: {INK} !important; font-size: 1.85rem !important; }}
 [data-testid="stMetricValue"] > div {{ overflow: visible !important; text-overflow: clip !important; }}
 
 /* ---------- FILTER FORM ---------- */
@@ -98,7 +98,7 @@ span[data-baseweb="tag"] span {{ color: #fff !important; }}
 
 /* ---------- SEGMENTED RADIO ---------- */
 div[role="radiogroup"] {{ gap: 8px; flex-wrap: wrap; }}
-div[role="radiogroup"] > label {{ background: rgba(255,255,255,.8); border: 1px solid #e2e8f0; border-radius: 999px; padding: 6px 16px; transition: all .15s; }}
+div[role="radiogroup"] > label {{ background: rgba(255,255,255,.82); border: 1px solid #e2e8f0; border-radius: 999px; padding: 6px 15px; transition: all .15s; }}
 div[role="radiogroup"] > label:has(input:checked) {{ background: {INK}; border-color: {INK}; }}
 div[role="radiogroup"] > label:has(input:checked) p {{ color: #fff !important; }}
 div[role="radiogroup"] > label > div:first-child {{ display: none; }}
@@ -107,44 +107,74 @@ div[role="radiogroup"] > label > div:first-child {{ display: none; }}
 hr {{ border-color: rgba(15,23,42,.08) !important; }}
 
 /* ---------- SECTION HEADINGS ---------- */
-.sec {{ display: flex; align-items: center; gap: 12px; margin: 8px 0 14px; }}
-.sec i {{ width: 6px; height: 28px; border-radius: 4px; background: linear-gradient({AMBER}, {CYAN}); }}
-.sec h3 {{ margin: 0 !important; font-size: 1.35rem !important; }}
+.sec {{ display: flex; align-items: center; gap: 12px; margin: 14px 0 12px; }}
+.sec i {{ width: 6px; height: 26px; border-radius: 4px; background: linear-gradient({AMBER}, {CYAN}); }}
+.sec h3 {{ margin: 0 !important; font-size: 1.3rem !important; }}
 
-/* ---------- DETAIL PANEL ---------- */
-.detail-box {{
+/* ---------- STAGE INSPECTOR CARD ---------- */
+.stage-panel {{
     background: rgba(255,255,255,.88);
-    border: 1px solid #e2e8f0;
-    border-radius: 20px;
+    backdrop-filter: blur(12px);
+    border: 1px solid #ffffff;
+    border-left: 5px solid {CYAN};
+    border-radius: 22px;
     padding: 20px 24px;
-    box-shadow: 0 14px 30px -18px rgba(15,23,42,.22);
-    margin-bottom: 18px;
+    box-shadow: 0 16px 34px -20px rgba(15,23,42,.22);
+    margin-top: 12px;
 }}
-.detail-title {{
+.stage-panel-head {{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}}
+.stage-panel-title {{
     font-family: 'Sora', sans-serif;
-    font-size: 1.1rem;
+    font-size: 1.12rem;
     font-weight: 700;
     color: {INK};
-    margin: 0 0 6px;
+    margin: 0;
 }}
-.detail-sub {{
+.stage-chip {{
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    background: rgba(6,182,212,.14);
+    color: #0e7490;
+}}
+.stage-desc {{
     color: {SLATE};
     font-size: 0.95rem;
-    margin: 0 0 12px;
-    line-height: 1.55;
+    line-height: 1.6;
+    margin: 0 0 14px;
 }}
-.detail-note {{
-    color: {MUTED};
-    font-size: 0.85rem;
-    margin: 10px 0 0;
+.token-tags {{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 8px;
+}}
+.token-tag {{
+    background: #f1f5f9;
+    color: {INK};
+    border: 1px solid #e2e8f0;
+    border-radius: 999px;
+    padding: 4px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
 }}
 
 /* ---------- MANGLISH TABLE ---------- */
 .manglish-table {{ width: 100%; border-collapse: separate; border-spacing: 0 8px; font-size: 15px; }}
 .manglish-table th {{ text-align: left; padding: 10px 20px; font-family: 'Sora', sans-serif; font-weight: 700; font-size: .9rem; color: {MUTED}; }}
-.manglish-table td {{ padding: 16px 20px; background: #fff; width: 50%; box-shadow: 0 8px 20px -14px rgba(15,23,42,.3); }}
+.manglish-table td {{ padding: 14px 18px; background: #fff; width: 50%; box-shadow: 0 8px 20px -14px rgba(15,23,42,.3); }}
 .manglish-table td:first-child {{ border-radius: 14px 0 0 14px; color: #9f1239; border-left: 5px solid {ROSE}; }}
 .manglish-table td:last-child {{ border-radius: 0 14px 14px 0; color: #065f46; font-weight: 600; border-right: 5px solid #10b981; }}
+
 /* ---------- PRETTY TABLES ---------- */
 .pt-wrap {{ overflow: auto; border-radius: 18px; background: #fff; border: 1px solid #eef1f6; box-shadow: 0 14px 30px -18px rgba(15,23,42,.3); margin-bottom: 0; }}
 .pt {{ width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }}
@@ -159,9 +189,7 @@ hr {{ border-color: rgba(15,23,42,.08) !important; }}
 .pt .bar.top i {{ background: linear-gradient(90deg, rgba(255,159,28,.85), rgba(255,159,28,.5)); }}
 .pt .bar b {{ position: relative; display: block; line-height: 30px; text-align: right; padding-right: 10px; font-size: 13px; color: {INK}; font-variant-numeric: tabular-nums; }}
 .pt .dot {{ display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; }}
-.pt .chip {{ display: inline-block; margin-left: 8px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }}
-.pt .chip.m {{ background: rgba(6,182,212,.15); color: #0e7490; }}
-.pt .chip.n {{ background: rgba(255,159,28,.2); color: #b45309; }}
+
 /* ---------- MOTION ---------- */
 @keyframes rise {{ from {{ opacity: 0; transform: translateY(16px); }} to {{ opacity: 1; transform: none; }} }}
 @keyframes fadeIn {{ from {{ opacity: 0; }} to {{ opacity: 1; }} }}
@@ -293,6 +321,10 @@ def load_normalization_data():
     p = DATA_DIR / "normalization_comparison.xlsx"
     return pd.read_excel(p) if p.exists() else None
 
+@st.cache_data
+def load_preprocessing_examples(path):
+    return pd.read_excel(path)
+
 try:
     df = load_predictions()
     model_data = load_model_data()
@@ -302,6 +334,14 @@ except Exception as e:
 
 feature_data = load_feature_data()
 df_norm = load_normalization_data()
+prep_path = DATA_DIR / "tokenized_stopped_dataset.xlsx"
+prep = None
+if prep_path.exists():
+    try:
+        prep = load_preprocessing_examples(prep_path)
+    except Exception as exc:
+        st.warning(f"Unable to load preprocessing workbook: {exc}")
+
 labels = model_data["labels"]
 all_models = model_data.get("models", [])
 if not all_models:
@@ -330,7 +370,6 @@ norm_rate = 100 * norm_changed / norm_total if norm_total else 0
 unchanged_rate = 100 * norm_unchanged / norm_total if norm_total else 0
 rf_models = [m for m in all_models if m["family"] == "Random Forest"]
 xlmr_models = [m for m in all_models if m["family"] == "XLM-RoBERTa"]
-best_overall = max(all_models, key=lambda m: m["metrics"]["Accuracy"])
 
 # ============================================================
 # HELPERS
@@ -348,7 +387,6 @@ def style_fig(fig, height=None):
     return fig
 
 def pretty_table(data, bars=None, fmt=None, best=None, height=None, no_bar_cols=None):
-    """Styled HTML table. bars: dict col->(lo,hi) | None = auto for numeric cols | False = none."""
     fmt, best = fmt or {}, best or []
     no_bar_set = set(no_bar_cols or [])
     data = data.reset_index(drop=True)
@@ -392,7 +430,6 @@ def pretty_table(data, bars=None, fmt=None, best=None, height=None, no_bar_cols=
     st.markdown(f'<div class="pt-wrap" style="{h}"><table class="pt"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>', unsafe_allow_html=True)
 
 def show_merged_keywords_table(kw_df, selected_cause="All Causes", height=380):
-    section("Top keywords per cause")
     if kw_df is None or kw_df.empty:
         st.info("Feature data is not available.")
         return
@@ -524,7 +561,7 @@ def show_confusion_matrix(model):
     @keyframes pop{{from{{opacity:0;transform:scale(.6)}}to{{opacity:1;transform:none}}}}
     @keyframes fade{{from{{opacity:0;transform:translateY(8px)}}to{{opacity:1;transform:none}}}}
     .k{{animation:fade .6s .6s backwards}} .s{{animation:fade .6s .3s backwards}} .t,.sub{{animation:fade .5s backwards}}
-    @media (prefers-reduced-motion:reduce){{*{{animation:none!important}}}} .c:hover{{transform:scale(1.05)}}
+    @media (prefers-reduced-motion: reduce){{*{{animation:none!important}}}} .c:hover{{transform:scale(1.05)}}
     .c b{{font-family:'Sora',sans-serif;font-size:20px;display:block}} .c small{{font-size:10px;opacity:.85}}
     .s{{background:#fff;border-radius:12px;padding:8px 3px;box-shadow:0 4px 12px -6px rgba(15,23,42,.25)}}
     .s b{{font-size:13px;color:#0f766e;display:block}} .s small{{font-size:10px;color:{MUTED};display:block;margin-top:4px}}
@@ -696,25 +733,13 @@ with tab_home:
         st.info("No concise accident-related posts match the current filters.")
 
 # ============================================================
-# TAB 2: TEXTUAL FEATURES
+# TAB 2: TEXT PREPROCESSING & FEATURES
 # ============================================================
 with tab_features:
     section("Text Preprocessing Workflow")
-    st.caption("Click any stage in the diagram or select a stage below to inspect its rules, examples, and metrics.")
+    st.caption("Click any stage in the diagram or pill bar below to inspect its rules and details.")
 
-    @st.cache_data
-    def load_preprocessing_examples(path):
-        return pd.read_excel(path)
-
-    prep_path = DATA_DIR / "tokenized_stopped_dataset.xlsx"
-    prep = None
-    if prep_path.exists():
-        try:
-            prep = load_preprocessing_examples(prep_path)
-        except Exception as exc:
-            st.warning(f"Unable to load preprocessing workbook: {exc}")
     required = {"combined_text", "cleaned_text", "normalized_text", "tokenized_text", "token_count_before", "token_count_after", "tokens_removed"}
-
     stage_keys = [
         "Text Cleaning",
         "Malaya NLP",
@@ -739,17 +764,17 @@ with tab_features:
       * {{ box-sizing: border-box; }}
       html, body {{
         margin: 0;
-        padding: 4px 2px 8px;
+        padding: 2px;
         background: transparent;
         font-family: 'DM Sans', sans-serif;
         color: {INK};
       }}
       .prep-shell {{
-        background: rgba(255, 255, 255, 0.88);
+        background: rgba(255, 255, 255, 0.92);
         border: 1px solid #e2e8f0;
-        border-radius: 24px;
-        padding: 20px 22px;
-        box-shadow: 0 16px 34px -20px rgba(15, 23, 42, 0.22);
+        border-radius: 22px;
+        padding: 18px 20px;
+        box-shadow: 0 14px 30px -18px rgba(15, 23, 42, 0.2);
       }}
       .prep-kicker {{
         font-family: 'Sora', sans-serif;
@@ -757,28 +782,27 @@ with tab_features:
         font-weight: 800;
         letter-spacing: 0.08em;
         color: #0284c7;
-        margin-bottom: 12px;
+        margin-bottom: 10px;
         text-transform: uppercase;
       }}
       .prep-grid {{
         display: grid;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 14px;
+        gap: 12px;
       }}
       .node {{
         background: #ffffff;
         border: 1.5px solid #e2e8f0;
-        border-radius: 16px;
-        padding: 14px 16px;
+        border-radius: 15px;
+        padding: 12px 14px;
         text-align: left;
         cursor: pointer;
-        transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+        transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
         width: 100%;
       }}
       .node:hover {{
         transform: translateY(-2px);
         border-color: #94a3b8;
-        box-shadow: 0 10px 20px -14px rgba(15, 23, 42, 0.35);
       }}
       .node.active {{
         border-color: {INK};
@@ -788,22 +812,22 @@ with tab_features:
       .node b {{
         display: block;
         font-family: 'Sora', sans-serif;
-        font-size: 14px;
+        font-size: 13.5px;
         font-weight: 700;
         color: {INK};
-        margin-bottom: 4px;
+        margin-bottom: 3px;
       }}
       .node span {{
         display: block;
-        font-size: 12.5px;
+        font-size: 12px;
         color: {MUTED};
-        line-height: 1.42;
+        line-height: 1.38;
       }}
       .arrow-down {{
         text-align: center;
         color: #64748b;
-        font-size: 16px;
-        margin: 10px 0;
+        font-size: 15px;
+        margin: 8px 0;
         line-height: 1;
       }}
       .dataset-pill-wrap {{
@@ -814,12 +838,12 @@ with tab_features:
         background: #0b1220;
         color: #ffffff;
         border: 2px solid transparent;
-        border-radius: 18px;
-        padding: 12px 28px;
+        border-radius: 16px;
+        padding: 10px 24px;
         text-align: center;
         cursor: pointer;
-        box-shadow: 0 14px 28px -14px rgba(11, 18, 32, 0.55);
-        transition: transform 0.16s ease, border-color 0.16s ease;
+        box-shadow: 0 12px 24px -14px rgba(11, 18, 32, 0.5);
+        transition: transform 0.15s ease, border-color 0.15s ease;
       }}
       .dataset-pill:hover {{
         transform: translateY(-2px);
@@ -830,12 +854,12 @@ with tab_features:
       .dataset-pill b {{
         display: block;
         font-family: 'Sora', sans-serif;
-        font-size: 15px;
+        font-size: 14.5px;
         font-weight: 700;
       }}
       .dataset-pill span {{
         display: block;
-        font-size: 12.5px;
+        font-size: 12px;
         color: #cbd5e1;
         margin-top: 2px;
       }}
@@ -844,20 +868,20 @@ with tab_features:
         justify-content: center;
         gap: 90px;
         color: #64748b;
-        font-size: 16px;
-        margin: 10px 0 12px;
+        font-size: 15px;
+        margin: 8px 0 10px;
       }}
       .branches {{
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 18px;
+        gap: 16px;
       }}
       .branch-card {{
-        background: rgba(255, 255, 255, 0.92);
+        background: #ffffff;
         border: 1px solid #e2e8f0;
-        border-radius: 22px;
-        padding: 18px 18px 20px;
-        box-shadow: 0 14px 28px -18px rgba(15, 23, 42, 0.25);
+        border-radius: 20px;
+        padding: 15px 16px 16px;
+        box-shadow: 0 10px 22px -16px rgba(15, 23, 42, 0.2);
       }}
       .branch-card.rf {{
         border-top: 4px solid {AMBER};
@@ -870,41 +894,41 @@ with tab_features:
         justify-content: space-between;
         align-items: baseline;
         gap: 8px;
-        margin-bottom: 14px;
+        margin-bottom: 11px;
       }}
       .branch-head b {{
         font-family: 'Sora', sans-serif;
-        font-size: 15px;
+        font-size: 14.5px;
         color: {INK};
       }}
       .branch-head span {{
-        font-size: 12.5px;
+        font-size: 12px;
         color: {MUTED};
       }}
       .step-stack {{
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 8px;
+        gap: 6px;
       }}
       .step-btn {{
         width: 100%;
-        background: #ffffff;
+        background: #f8fafc;
         border: 1px solid #e2e8f0;
-        border-radius: 14px;
-        padding: 11px 14px;
+        border-radius: 13px;
+        padding: 9px 12px;
         font-family: 'DM Sans', sans-serif;
-        font-size: 13.5px;
+        font-size: 13px;
         font-weight: 700;
         color: {INK};
         cursor: pointer;
         text-align: center;
-        transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+        transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
       }}
       .step-btn:hover {{
         transform: translateY(-1px);
         border-color: #94a3b8;
-        background: #f8fafc;
+        background: #f1f5f9;
       }}
       .step-btn.active {{
         border-color: {INK};
@@ -913,14 +937,14 @@ with tab_features:
       }}
       .mini-arrow {{
         color: #94a3b8;
-        font-size: 13px;
+        font-size: 12px;
         line-height: 1;
       }}
       .foot-note {{
         text-align: center;
-        font-size: 12.5px;
+        font-size: 12px;
         color: {MUTED};
-        margin-top: 14px;
+        margin-top: 12px;
       }}
       @media (max-width: 768px) {{
         .prep-grid, .branches {{ grid-template-columns: 1fr; }}
@@ -1024,91 +1048,97 @@ with tab_features:
     </body>
     </html>
     """
-    components.html(diagram_html, height=455, scrolling=False)
+    components.html(diagram_html, height=540, scrolling=False)
 
     selected_stage = st.radio(
-        "Inspect workflow stage",
+        "Selected stage",
         options=stage_keys,
         key="active_workflow_stage",
         horizontal=True,
+        label_visibility="collapsed",
     )
 
-    st.markdown("<div class='detail-box'>", unsafe_allow_html=True)
+    st.markdown("<div class='stage-panel'>", unsafe_allow_html=True)
     if selected_stage == "Text Cleaning":
-        st.markdown("<div class='detail-title'>Text Cleaning — Remove Textual Noise</div>", unsafe_allow_html=True)
-        st.markdown("<div class='detail-sub'>Cleaning is applied to combined post titles and content before multilingual normalization. Only ASCII letters, digits and whitespace are retained; empty cleaned records are removed.</div>", unsafe_allow_html=True)
+        st.markdown(
+            "<div class='stage-panel-head'>"
+            "<h4 class='stage-panel-title'>Text Cleaning</h4>"
+            "<span class='stage-chip'>Stage 01 · Noise Removal</span>"
+            "</div>"
+            "<p class='stage-desc'>Applied to combined post titles and content before normalization. Retains only ASCII letters, digits, and whitespace; empty cleaned records are dropped.</p>",
+            unsafe_allow_html=True,
+        )
         st.dataframe(pd.DataFrame([
             ("Lowercase conversion", "KERETA Accident", "kereta accident"),
-            ("URL removal", "accident https://example.com", "accident"),
-            ("Mention removal", "@user accident", "accident"),
-            ("Reddit mention removal", "u/user on accident", "accident"),
-            ("Hashtag handling", "#kemalangan", "kemalangan"),
-            ("HTML and entity removal", "<b>accident</b>", "accident"),
-            ("Character whitelist", "accident!!! 😭", "accident"),
-            ("Whitespace normalization", "kereta   accident", "kereta accident"),
+            ("URL & mention removal", "@user u/user accident https://example.com", "accident"),
+            ("Hashtag & HTML cleanup", "<b>#kemalangan</b>", "kemalangan"),
+            ("Character whitelist & spacing", "accident!!! 😭   jalan", "accident jalan"),
         ], columns=["Technique", "Illustrative input", "Illustrative output"]), use_container_width=True, hide_index=True)
 
     elif selected_stage == "Malaya NLP":
-        st.markdown("<div class='detail-title'>Malaya NLP — Elongation & Optional Normalization</div>", unsafe_allow_html=True)
-        st.markdown("<div class='detail-sub'>Normalizes whitespace, reduces runs of three or more identical letters to two (e.g., <code>brekkkk</code> → <code>brekk</code>), and applies Malaya NLP when initialization and normalization succeed (falling back to dictionary-only processing if unavailable).</div>", unsafe_allow_html=True)
+        st.markdown(
+            "<div class='stage-panel-head'>"
+            "<h4 class='stage-panel-title'>Malaya NLP Normalization</h4>"
+            "<span class='stage-chip'>Stage 02A · Elongation & Standard Malay</span>"
+            "</div>"
+            "<p class='stage-desc'>Normalizes whitespace, collapses runs of three or more identical characters to two (e.g., <code>brekkkk</code> → <code>brekk</code>), and runs Malaya NLP when initialization succeeds (falling back to dictionary-only processing if unavailable).</p>",
+            unsafe_allow_html=True,
+        )
         c1, c2 = st.columns(2)
         c1.metric("Changed records", f"{norm_changed:,}", f"{norm_rate:.2f}%")
         c2.metric("Unchanged records", f"{norm_unchanged:,}", f"{unchanged_rate:.2f}%")
 
     elif selected_stage == "Manglish Dictionary":
-        st.markdown("<div class='detail-title'>Manglish Dictionary — Traffic & Slang Standardization</div>", unsafe_allow_html=True)
-        st.markdown("<div class='detail-sub'>Applies the custom traffic dictionary twice using case-insensitive whole-term matching (longer terms matched first), followed by final whitespace cleanup.</div>", unsafe_allow_html=True)
-        if norm_ready:
-            selected_pairs = [
-                ('dia tak brake dia ke kanan terus', 'dia tidak brek dia ke kanan terus'),
-                ('tak jaga jarak bila kereta depan dah eksiden tak cukup jarak nak elak pastu panik', 'tidak jaga jarak bila kereta depan dah kemalangan tidak cukup jarak hendak elak pastu panik'),
-                ('tak berbaloi menghadap jem harini sebab dia accident masuk longkang', 'tidak berbaloi menghadap kesesakan harini sebab dia kemalangan masuk longkang'),
-                ('will motor blame car in emergency lane hmm', 'will motosikal blame car in emergency lane hmm'),
-                ('tak guna gak kalau diorang boleh bawak keta sambil mabuk ingat diorang kesah ke pasal lesen kereta', 'tidak guna juga kalau diorang boleh bawa kereta sambil mabuk ingat diorang kesah ke sebab lesen kereta'),
-            ]
-            available_pairs = set(valid_norm.loc[changed_mask, ["cleaned_text", "normalized_text"]].itertuples(index=False, name=None))
-            examples = [pair for pair in selected_pairs if pair in available_pairs]
-
-            def highlight_changes(before, after):
-                left, right = before.split(), after.split()
-                left_html, right_html = [], []
-                for tag, i, j, k, l in SequenceMatcher(None, left, right, autojunk=False).get_opcodes():
-                    a = html.escape(" ".join(left[i:j]))
-                    b = html.escape(" ".join(right[k:l]))
-                    if tag != "equal":
-                        a = f"<strong>{a}</strong>" if a else ""
-                        b = f"<strong>{b}</strong>" if b else ""
-                    if a: left_html.append(a)
-                    if b: right_html.append(b)
-                return " ".join(left_html), " ".join(right_html)
-
-            if examples:
-                tbl = "<table class='manglish-table'><thead><tr><th>Before Normalization</th><th>After Normalization</th></tr></thead><tbody>"
-                for before, after in examples:
-                    left, right = highlight_changes(before, after)
-                    tbl += f"<tr><td>{left}</td><td>{right}</td></tr>"
-                st.markdown(tbl + "</tbody></table>", unsafe_allow_html=True)
+        st.markdown(
+            "<div class='stage-panel-head'>"
+            "<h4 class='stage-panel-title'>Manglish Dictionary</h4>"
+            "<span class='stage-chip'>Stage 02B · Traffic & Slang Mapping</span>"
+            "</div>"
+            "<p class='stage-desc'>Applies the custom traffic dictionary twice using case-insensitive whole-term matching (longest terms first) with final whitespace cleanup. See the <em>Selected Normalization Examples</em> section below for full side-by-side pairs.</p>",
+            unsafe_allow_html=True,
+        )
+        st.code("tak → tidak | brake → brek | eksiden → kemalangan | keta → kereta", language=None)
 
     elif selected_stage == "Normalized Dataset":
-        st.markdown("<div class='detail-title'>Normalized Dataset — Checkpoint Before Branching</div>", unsafe_allow_html=True)
-        st.markdown(f"<div class='detail-sub'>Contains <b>{norm_total:,}</b> preprocessed records (<b>{norm_changed:,}</b> changed, <b>{norm_unchanged:,}</b> unchanged), feeding both the statistical Random Forest pipeline and the contextual XLM-RoBERTa pipeline.</div>", unsafe_allow_html=True)
+        st.markdown(
+            "<div class='stage-panel-head'>"
+            "<h4 class='stage-panel-title'>Normalized Dataset</h4>"
+            "<span class='stage-chip'>Shared Checkpoint</span>"
+            "</div>"
+            f"<p class='stage-desc'>Holds <b>{norm_total:,}</b> preprocessed records (<b>{norm_changed:,}</b> changed, <b>{norm_unchanged:,}</b> unchanged) before splitting into statistical (Random Forest) and contextual (XLM-RoBERTa) branches.</p>",
+            unsafe_allow_html=True,
+        )
 
     elif selected_stage == "Word Tokenization":
-        st.markdown("<div class='detail-title'>Word Tokenization (Random Forest)</div>", unsafe_allow_html=True)
-        st.markdown("<div class='detail-sub'>Regular expressions split normalized text into words and numbers, retaining internal apostrophes where present.</div>", unsafe_allow_html=True)
+        st.markdown(
+            "<div class='stage-panel-head'>"
+            "<h4 class='stage-panel-title'>Word Tokenization</h4>"
+            "<span class='stage-chip'>Random Forest · Step 1</span>"
+            "</div>"
+            "<p class='stage-desc'>Regex tokenization splits normalized text into word and numeric tokens while keeping internal apostrophes intact.</p>",
+            unsafe_allow_html=True,
+        )
         st.code("kereta | kemalangan | sebab | jalan | licin", language=None)
         if prep is not None and required.issubset(prep.columns):
             st.metric("Tokens before filtering (whitespace count)", f"{int(prep['token_count_before'].sum()):,}")
 
     elif selected_stage == "Stopword Removal":
-        st.markdown("<div class='detail-title'>Stopword Removal (Random Forest)</div>", unsafe_allow_html=True)
-        st.markdown("<div class='detail-sub'>Combines NLTK English stopwords with a custom Malay stopword list while protecting negation and accident/cause-related terms.</div>", unsafe_allow_html=True)
-        st.caption("Protected terms")
-        st.write(", ".join(['akibat', "aren't", 'banjir', 'bas', 'belum', 'bergesel', 'berhenti', 'brek', 'bukan', 'cannot', 'cant', "couldn't", 'cuai', "didn't", "don't", 'elak', 'enjin', 'gagal', 'gelap', 'hilang', 'hujan', "isn't", 'jalan', 'jambatan', 'jangan', 'kaki', 'kawalan', 'kemalangan', 'kena', 'kerana', 'kereta', 'laju', 'langgar', 'lebuh', 'licin', 'lori', 'lubang', 'mabuk', 'melanggar', 'melulu', 'memandu', 'mencilok', 'mengantuk', 'mengejut', 'mengelak', 'merempuh', 'mesej', 'motosikal', 'never', 'no', 'none', 'nor', 'not', 'orang', 'pancit', 'pandu', 'pejalan', 'pemandu', 'penunggang', 'perlanggaran', 'punca', 'raya', 'rempuh', 'rosak', 'sebab', 'selekoh', 'sempat', "shouldn't", 'simpang', 'stereng', 'tak', 'tanpa', 'tayar', 'telefon', 'terbabas', 'terbalik', 'terlanggar', 'terlelap', 'tiada', 'tidak', 'tidur', 'trafik', "wasn't", "weren't", 'without', "wouldn't"]))
+        st.markdown(
+            "<div class='stage-panel-head'>"
+            "<h4 class='stage-panel-title'>Stopword Removal</h4>"
+            "<span class='stage-chip'>Random Forest · Step 2</span>"
+            "</div>"
+            "<p class='stage-desc'>Combines NLTK English stopwords with a custom Malay stopword list while protecting negation and road-accident/cause terms.</p>",
+            unsafe_allow_html=True,
+        )
+        protected_terms = ['akibat', "aren't", 'banjir', 'bas', 'belum', 'bergesel', 'berhenti', 'brek', 'bukan', 'cannot', 'cant', "couldn't", 'cuai', "didn't", "don't", 'elak', 'enjin', 'gagal', 'gelap', 'hilang', 'hujan', "isn't", 'jalan', 'jambatan', 'jangan', 'kaki', 'kawalan', 'kemalangan', 'kena', 'kerana', 'kereta', 'laju', 'langgar', 'lebuh', 'licin', 'lori', 'lubang', 'mabuk', 'melanggar', 'melulu', 'memandu', 'mencilok', 'mengantuk', 'mengejut', 'mengelak', 'merempuh', 'mesej', 'motosikal', 'never', 'no', 'none', 'nor', 'not', 'orang', 'pancit', 'pandu', 'pejalan', 'pemandu', 'penunggang', 'perlanggaran', 'punca', 'raya', 'rempuh', 'rosak', 'sebab', 'selekoh', 'sempat', "shouldn't", 'simpang', 'stereng', 'tak', 'tanpa', 'tayar', 'telefon', 'terbabas', 'terbalik', 'terlanggar', 'terlelap', 'tiada', 'tidak', 'tidur', 'trafik', "wasn't", "weren't", 'without', "wouldn't"]
+        tags_html = "".join(f"<span class='token-tag'>{html.escape(t)}</span>" for t in protected_terms)
+        st.markdown(f"<div class='token-tags'>{tags_html}</div>", unsafe_allow_html=True)
         if prep is not None and required.issubset(prep.columns) and not prep.empty:
             before = int(prep["token_count_before"].sum())
             after = int(prep["token_count_after"].sum())
             removed = before - after
+            st.markdown("<br>", unsafe_allow_html=True)
             a, b, c, d = st.columns(4)
             a.metric("Tokens before", f"{before:,}")
             b.metric("Tokens after", f"{after:,}")
@@ -1116,25 +1146,52 @@ with tab_features:
             d.metric("Reduction rate", f"{100 * removed / before:.2f}%" if before else "N/A")
 
     elif selected_stage == "TF-IDF Representation":
-        st.markdown("<div class='detail-title'>TF-IDF Representation (Random Forest)</div>", unsafe_allow_html=True)
-        st.markdown("<div class='detail-sub'>Extracts unigrams and bigrams up to 15,000 features with a minimum document frequency of 2. Vocabulary is fitted on training data only, and SMOTE is applied strictly to training features.</div>", unsafe_allow_html=True)
+        st.markdown(
+            "<div class='stage-panel-head'>"
+            "<h4 class='stage-panel-title'>TF-IDF Representation</h4>"
+            "<span class='stage-chip'>Random Forest · Step 3</span>"
+            "</div>"
+            "<p class='stage-desc'>Extracts unigrams and bigrams up to 15,000 features (min_df = 2) on a stratified 80/20 split (seed 42). Vocabulary is fitted on training data only, and SMOTE is applied strictly to training features.</p>",
+            unsafe_allow_html=True,
+        )
 
     elif selected_stage == "Subword Tokenization":
-        st.markdown("<div class='detail-title'>Subword Tokenization (XLM-RoBERTa)</div>", unsafe_allow_html=True)
-        st.markdown("<div class='detail-sub'>Uses XLM-RoBERTa subword tokens rather than statistical word-level stopword filtering to handle multilingual and code-switched terms.</div>", unsafe_allow_html=True)
+        st.markdown(
+            "<div class='stage-panel-head'>"
+            "<h4 class='stage-panel-title'>Subword Tokenization</h4>"
+            "<span class='stage-chip'>XLM-RoBERTa · Step 1</span>"
+            "</div>"
+            "<p class='stage-desc'>Uses XLM-RoBERTa subword tokens instead of statistical word-level stopword filtering to represent code-switched Malay and English text.</p>",
+            unsafe_allow_html=True,
+        )
 
     elif selected_stage == "Input Encoding":
-        st.markdown("<div class='detail-title'>Input Encoding (XLM-RoBERTa)</div>", unsafe_allow_html=True)
-        st.markdown("<div class='detail-sub'>Loads prepared token IDs, attention masks, and category labels for sequence classification.</div>", unsafe_allow_html=True)
+        st.markdown(
+            "<div class='stage-panel-head'>"
+            "<h4 class='stage-panel-title'>Input Encoding</h4>"
+            "<span class='stage-chip'>XLM-RoBERTa · Step 2</span>"
+            "</div>"
+            "<p class='stage-desc'>Consumes pre-built token encodings and class labels for transformer sequence classification.</p>",
+            unsafe_allow_html=True,
+        )
 
     elif selected_stage == "Contextual Representation":
-        st.markdown("<div class='detail-title'>Contextual Representation (XLM-RoBERTa)</div>", unsafe_allow_html=True)
-        st.markdown("<div class='detail-sub'>Learns bidirectional contextual representations across multilingual posts and trains with weighted cross-entropy loss.</div>", unsafe_allow_html=True)
-
+        st.markdown(
+            "<div class='stage-panel-head'>"
+            "<h4 class='stage-panel-title'>Contextual Representation</h4>"
+            "<span class='stage-chip'>XLM-RoBERTa · Step 3</span>"
+            "</div>"
+            "<p class='stage-desc'>Models bidirectional token context across multilingual posts and optimizes classification using weighted cross-entropy.</p>",
+            unsafe_allow_html=True,
+        )
     st.markdown("</div>", unsafe_allow_html=True)
 
+    # --- Normalization Change & Quality ---
     st.markdown("<br>", unsafe_allow_html=True)
-    section("Normalization Change Analysis")
+    section("Normalization Change & Quality Assessment")
+    st.caption("Left: full-dataset text difference rate. Right: preliminary quality review of 100 sampled records.")
+    c_left, c_right = st.columns(2)
+
     norm_card_html = f"""<!DOCTYPE html>
     <html>
     <head>
@@ -1143,317 +1200,99 @@ with tab_features:
       @import url('{FONT_URL}');
       * {{ box-sizing: border-box; }}
       html, body {{
-        margin: 0;
-        padding: 0;
-        background: transparent !important;
-        font-family: 'DM Sans', sans-serif;
-        color: {INK};
+        margin: 0; padding: 0; background: transparent !important;
+        font-family: 'DM Sans', sans-serif; color: {INK};
       }}
-      .card {{
-        position: relative;
-        background: transparent !important;
-        border: 0 !important;
-        border-radius: 0;
-        padding: 12px 20px;
-        box-shadow: none !important;
-      }}
+      .card {{ position: relative; padding: 8px 12px; }}
       .hover-bar {{
-        position: absolute;
-        top: 8px;
-        right: 12px;
-        display: inline-flex;
-        align-items: center;
-        gap: 2px;
-        padding: 4px 6px;
-        border-radius: 6px;
-        background: rgba(68, 68, 68, 0.78);
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.18s ease;
-        z-index: 10;
+        position: absolute; top: 6px; right: 8px; display: inline-flex;
+        padding: 4px 6px; border-radius: 6px; background: rgba(68, 68, 68, 0.78);
+        opacity: 0; transition: opacity 0.18s ease; z-index: 10;
       }}
-      .card:hover .hover-bar {{
-        opacity: 1;
-        pointer-events: auto;
-      }}
+      .card:hover .hover-bar {{ opacity: 1; }}
       .cam-btn {{
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 28px;
-        height: 24px;
-        border: 0;
-        border-radius: 4px;
-        background: transparent;
-        color: rgba(255, 255, 255, 0.85);
-        cursor: pointer;
-        padding: 0;
-        transition: background 0.15s ease, color 0.15s ease;
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 26px; height: 22px; border: 0; border-radius: 4px;
+        background: transparent; color: rgba(255, 255, 255, 0.9); cursor: pointer; padding: 0;
       }}
-      .cam-btn:hover {{
-        background: rgba(255, 255, 255, 0.16);
-        color: #ffffff;
-      }}
-      .grid {{
-        display: grid;
-        grid-template-columns: 1.15fr 1fr;
-        align-items: center;
-        gap: 20px;
-      }}
-      .donut-box {{
-        position: relative;
-        width: 100%;
-        max-width: 280px;
-        height: 250px;
-        margin: 0 auto;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }}
-      .donut-center {{
-        position: absolute;
-        text-align: center;
-        pointer-events: none;
-      }}
-      .donut-center b {{
-        display: block;
-        font-family: 'Sora', sans-serif;
-        font-size: 28px;
-        font-weight: 800;
-        color: {INK};
-        line-height: 1.15;
-      }}
-      .donut-center span {{
-        display: block;
-        font-size: 13px;
-        color: {MUTED};
-        margin-top: 2px;
-      }}
-      .stats {{
-        display: flex;
-        flex-direction: column;
-        gap: 22px;
-        padding: 6px 12px;
-      }}
-      .stat-label {{
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 15px;
-        color: {SLATE};
-        font-weight: 500;
-      }}
-      .dot {{
-        width: 11px;
-        height: 11px;
-        border-radius: 50%;
-        display: inline-block;
-      }}
-      .pct-changed {{
-        font-family: 'Sora', sans-serif;
-        font-size: 32px;
-        font-weight: 800;
-        color: #0e7490;
-        line-height: 1.15;
-        margin-top: 4px;
-      }}
-      .pct-unchanged {{
-        font-family: 'Sora', sans-serif;
-        font-size: 32px;
-        font-weight: 800;
-        color: {INK};
-        line-height: 1.15;
-        margin-top: 4px;
-      }}
-      .sub-cnt {{
-        font-size: 14px;
-        color: {MUTED};
-        margin-top: 2px;
-      }}
-      @media (max-width: 640px) {{
-        .grid {{ grid-template-columns: 1fr; }}
-      }}
+      .grid {{ display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 14px; }}
+      .donut-box {{ position: relative; width: 200px; height: 200px; margin: 0 auto; display: flex; align-items: center; justify-content: center; }}
+      .donut-center {{ position: absolute; text-align: center; pointer-events: none; }}
+      .donut-center b {{ display: block; font-family: 'Sora', sans-serif; font-size: 24px; font-weight: 800; color: {INK}; }}
+      .donut-center span {{ display: block; font-size: 12px; color: {MUTED}; }}
+      .stats {{ display: flex; flex-direction: column; gap: 16px; }}
+      .stat-label {{ display: flex; align-items: center; gap: 8px; font-size: 14px; color: {SLATE}; font-weight: 600; }}
+      .dot {{ width: 10px; height: 10px; border-radius: 50%; display: inline-block; }}
+      .pct-changed {{ font-family: 'Sora', sans-serif; font-size: 28px; font-weight: 800; color: #0e7490; line-height: 1.15; }}
+      .pct-unchanged {{ font-family: 'Sora', sans-serif; font-size: 28px; font-weight: 800; color: {INK}; line-height: 1.15; }}
+      .sub-cnt {{ font-size: 13px; color: {MUTED}; }}
     </style>
     </head>
     <body>
-      <div class="card" id="normExportCard">
-        <div class="hover-bar" title="Export card">
-          <button class="cam-btn" id="downloadCardPng" type="button" title="Download plot as PNG" aria-label="Download plot as PNG">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M9 4L7.17 6H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-3.17L15 4H9zm3 13c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
-            </svg>
+      <div class="card">
+        <div class="hover-bar">
+          <button class="cam-btn" id="downloadCardPng" type="button" title="Download PNG">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M9 4L7.17 6H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-3.17L15 4H9zm3 13c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
           </button>
         </div>
         <div class="grid">
           <div class="donut-box">
-            <svg id="donutSvg" width="230" height="230" viewBox="0 0 230 230">
-              <g id="donutSlices" transform="translate(115, 115)"></g>
+            <svg id="donutSvg" width="200" height="200" viewBox="0 0 200 200">
+              <g id="donutSlices" transform="translate(100, 100)"></g>
             </svg>
-            <div class="donut-center">
-              <b>{norm_total:,}</b>
-              <span>Total records</span>
-            </div>
+            <div class="donut-center"><b>{norm_total:,}</b><span>Total records</span></div>
           </div>
           <div class="stats">
             <div>
-              <div class="stat-label">
-                <span class="dot" style="background:{CYAN};"></span>
-                Changed
-              </div>
+              <div class="stat-label"><span class="dot" style="background:{CYAN};"></span>Changed</div>
               <div class="pct-changed">{norm_rate:.2f}%</div>
               <div class="sub-cnt">{norm_changed:,} records</div>
             </div>
             <div>
-              <div class="stat-label">
-                <span class="dot" style="background:#94a3b8;"></span>
-                Unchanged
-              </div>
+              <div class="stat-label"><span class="dot" style="background:#94a3b8;"></span>Unchanged</div>
               <div class="pct-unchanged">{unchanged_rate:.2f}%</div>
               <div class="sub-cnt">{norm_unchanged:,} records</div>
             </div>
           </div>
         </div>
       </div>
-
       <script>
-        const totalVal = {norm_total};
-        const changedVal = {norm_changed};
-        const unchangedVal = {norm_unchanged};
-        const rateText = "{norm_rate:.2f}%";
-        const unchangedText = "{unchanged_rate:.2f}%";
-
-        const rOuter = 104;
-        const rInner = 70;
-        const g = document.getElementById("donutSlices");
-
-        function polarToCartesian(r, angleDeg) {{
-          const rad = (angleDeg - 90) * Math.PI / 180.0;
-          return {{ x: r * Math.cos(rad), y: r * Math.sin(rad) }};
+        const totalVal = {norm_total}, changedVal = {norm_changed}, unchangedVal = {norm_unchanged};
+        const rOuter = 90, rInner = 60, g = document.getElementById("donutSlices");
+        function polar(r, deg) {{ const rad = (deg - 90) * Math.PI / 180; return {{ x: r * Math.cos(rad), y: r * Math.sin(rad) }}; }}
+        function arc(rIn, rOut, s, e) {{
+          if (e - s >= 359.99) e = s + 359.99;
+          const la = (e - s) > 180 ? 1 : 0;
+          const p1 = polar(rOut, s), p2 = polar(rOut, e), p3 = polar(rIn, e), p4 = polar(rIn, s);
+          return `M ${{p1.x.toFixed(2)}} ${{p1.y.toFixed(2)}} A ${{rOut}} ${{rOut}} 0 ${{la}} 1 ${{p2.x.toFixed(2)}} ${{p2.y.toFixed(2)}} L ${{p3.x.toFixed(2)}} ${{p3.y.toFixed(2)}} A ${{rIn}} ${{rIn}} 0 ${{la}} 0 ${{p4.x.toFixed(2)}} ${{p4.y.toFixed(2)}} Z`;
         }}
-
-        function donutArcPath(rIn, rOut, startDeg, endDeg) {{
-          if (endDeg - startDeg >= 359.99) endDeg = startDeg + 359.99;
-          const largeArc = (endDeg - startDeg) > 180 ? 1 : 0;
-          const p1 = polarToCartesian(rOut, startDeg);
-          const p2 = polarToCartesian(rOut, endDeg);
-          const p3 = polarToCartesian(rIn, endDeg);
-          const p4 = polarToCartesian(rIn, startDeg);
-          return [
-            `M ${{p1.x.toFixed(2)}} ${{p1.y.toFixed(2)}}`,
-            `A ${{rOut}} ${{rOut}} 0 ${{largeArc}} 1 ${{p2.x.toFixed(2)}} ${{p2.y.toFixed(2)}}`,
-            `L ${{p3.x.toFixed(2)}} ${{p3.y.toFixed(2)}}`,
-            `A ${{rIn}} ${{rIn}} 0 ${{largeArc}} 0 ${{p4.x.toFixed(2)}} ${{p4.y.toFixed(2)}}`,
-            "Z"
-          ].join(" ");
-        }}
-
-        const changedAngle = totalVal > 0 ? (changedVal / totalVal) * 360 : 0;
-        const slices = [
-          {{ start: 0, end: changedAngle, fill: "{CYAN}" }},
-          {{ start: changedAngle, end: 360, fill: "#cbd5e1" }},
-        ];
-
-        slices.forEach(s => {{
-          if (s.end > s.start) {{
-            const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-            path.setAttribute("d", donutArcPath(rInner, rOuter, s.start, s.end));
-            path.setAttribute("fill", s.fill);
-            g.appendChild(path);
+        const split = totalVal > 0 ? (changedVal / totalVal) * 360 : 0;
+        [{{ s: 0, e: split, c: "{CYAN}" }}, {{ s: split, e: 360, c: "#cbd5e1" }}].forEach(sl => {{
+          if (sl.e > sl.s) {{
+            const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            p.setAttribute("d", arc(rInner, rOuter, sl.s, sl.e)); p.setAttribute("fill", sl.c); g.appendChild(p);
           }}
         }});
-
         document.getElementById("downloadCardPng").addEventListener("click", () => {{
-          const scale = 2;
-          const w = 760;
-          const h = 320;
-          const canvas = document.createElement("canvas");
-          canvas.width = w * scale;
-          canvas.height = h * scale;
-          const ctx = canvas.getContext("2d");
-          ctx.scale(scale, scale);
-          ctx.clearRect(0, 0, w, h);
-
-          const cx = 205;
-          const cy = h / 2;
-          const outerR = 108;
-          const innerR = 72;
-          const startRad = -Math.PI / 2;
-          const splitRad = startRad + (changedAngle * Math.PI) / 180;
-
-          ctx.beginPath();
-          ctx.arc(cx, cy, outerR, startRad, splitRad, false);
-          ctx.arc(cx, cy, innerR, splitRad, startRad, true);
-          ctx.closePath();
-          ctx.fillStyle = "{CYAN}";
-          ctx.fill();
-
-          ctx.beginPath();
-          ctx.arc(cx, cy, outerR, splitRad, startRad + Math.PI * 2, false);
-          ctx.arc(cx, cy, innerR, startRad + Math.PI * 2, splitRad, true);
-          ctx.closePath();
-          ctx.fillStyle = "#cbd5e1";
-          ctx.fill();
-
-          ctx.textAlign = "center";
-          ctx.fillStyle = "{INK}";
-          ctx.font = "800 30px Sora, sans-serif";
-          ctx.fillText(totalVal.toLocaleString(), cx, cy - 2);
-          ctx.fillStyle = "{MUTED}";
-          ctx.font = "500 14px 'DM Sans', sans-serif";
-          ctx.fillText("Total records", cx, cy + 22);
-
-          const sx = 405;
-          ctx.textAlign = "left";
-
-          ctx.beginPath();
-          ctx.arc(sx + 6, 88, 6, 0, Math.PI * 2);
-          ctx.fillStyle = "{CYAN}";
-          ctx.fill();
-
-          ctx.fillStyle = "{SLATE}";
-          ctx.font = "500 16px 'DM Sans', sans-serif";
-          ctx.fillText("Changed", sx + 22, 93);
-
-          ctx.fillStyle = "#0e7490";
-          ctx.font = "800 34px Sora, sans-serif";
-          ctx.fillText(rateText, sx, 134);
-
-          ctx.fillStyle = "{MUTED}";
-          ctx.font = "400 15px 'DM Sans', sans-serif";
-          ctx.fillText(`${{changedVal.toLocaleString()}} records`, sx, 158);
-
-          ctx.beginPath();
-          ctx.arc(sx + 6, 198, 6, 0, Math.PI * 2);
-          ctx.fillStyle = "#94a3b8";
-          ctx.fill();
-
-          ctx.fillStyle = "{SLATE}";
-          ctx.font = "500 16px 'DM Sans', sans-serif";
-          ctx.fillText("Unchanged", sx + 22, 203);
-
-          ctx.fillStyle = "{INK}";
-          ctx.font = "800 34px Sora, sans-serif";
-          ctx.fillText(unchangedText, sx, 244);
-
-          ctx.fillStyle = "{MUTED}";
-          ctx.font = "400 15px 'DM Sans', sans-serif";
-          ctx.fillText(`${{unchangedVal.toLocaleString()}} records`, sx, 268);
-
-          const link = document.createElement("a");
-          link.download = "normalization_change_analysis.png";
-          link.href = canvas.toDataURL("image/png");
-          link.click();
+          const c = document.createElement("canvas"); c.width = 1200; c.height = 500;
+          const ctx = c.getContext("2d"); ctx.scale(2, 2);
+          ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, 600, 250);
+          const sr = -Math.PI / 2, er = sr + (split * Math.PI) / 180;
+          ctx.beginPath(); ctx.arc(130, 125, 88, sr, er); ctx.arc(130, 125, 58, er, sr, true); ctx.closePath(); ctx.fillStyle = "{CYAN}"; ctx.fill();
+          ctx.beginPath(); ctx.arc(130, 125, 88, er, sr + Math.PI * 2); ctx.arc(130, 125, 58, sr + Math.PI * 2, er, true); ctx.closePath(); ctx.fillStyle = "#cbd5e1"; ctx.fill();
+          ctx.textAlign = "center"; ctx.fillStyle = "{INK}"; ctx.font = "800 22px Sora, sans-serif"; ctx.fillText(totalVal.toLocaleString(), 130, 122);
+          ctx.fillStyle = "{MUTED}"; ctx.font = "500 12px 'DM Sans', sans-serif"; ctx.fillText("Total records", 130, 140);
+          ctx.textAlign = "left"; ctx.fillStyle = "#0e7490"; ctx.font = "800 24px Sora, sans-serif"; ctx.fillText("{norm_rate:.2f}%", 270, 95);
+          ctx.fillStyle = "{MUTED}"; ctx.font = "400 13px 'DM Sans', sans-serif"; ctx.fillText("Changed (" + changedVal.toLocaleString() + ")", 270, 115);
+          ctx.fillStyle = "{INK}"; ctx.font = "800 24px Sora, sans-serif"; ctx.fillText("{unchanged_rate:.2f}%", 270, 165);
+          ctx.fillStyle = "{MUTED}"; ctx.font = "400 13px 'DM Sans', sans-serif"; ctx.fillText("Unchanged (" + unchangedVal.toLocaleString() + ")", 270, 185);
+          const a = document.createElement("a"); a.download = "normalization_change_analysis.png"; a.href = c.toDataURL("image/png"); a.click();
         }});
       </script>
     </body>
     </html>
     """
-    components.html(norm_card_html, height=300, scrolling=False)
-    st.caption("Change rate measures text differences, not normalization correctness or classification improvement.")
-    st.markdown("<br>", unsafe_allow_html=True)
 
-    section("Normalization Quality Assessment")
-    st.caption("Preliminary assessment of 100 sampled records. Assessment considers the appropriateness of normalization and preservation of original meaning.")
     qual_card_html = f"""<!DOCTYPE html>
     <html>
     <head>
@@ -1462,315 +1301,83 @@ with tab_features:
       @import url('{FONT_URL}');
       * {{ box-sizing: border-box; }}
       html, body {{
-        margin: 0;
-        padding: 0;
-        background: transparent !important;
-        font-family: 'DM Sans', sans-serif;
-        color: {INK};
+        margin: 0; padding: 0; background: transparent !important;
+        font-family: 'DM Sans', sans-serif; color: {INK};
       }}
-      .card {{
-        position: relative;
-        background: transparent !important;
-        border: 0 !important;
-        border-radius: 0;
-        padding: 12px 20px;
-        box-shadow: none !important;
-      }}
-      .hover-bar {{
-        position: absolute;
-        top: 8px;
-        right: 12px;
-        display: inline-flex;
-        align-items: center;
-        gap: 2px;
-        padding: 4px 6px;
-        border-radius: 6px;
-        background: rgba(68, 68, 68, 0.78);
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.18s ease;
-        z-index: 10;
-      }}
-      .card:hover .hover-bar {{
-        opacity: 1;
-        pointer-events: auto;
-      }}
-      .cam-btn {{
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 28px;
-        height: 24px;
-        border: 0;
-        border-radius: 4px;
-        background: transparent;
-        color: rgba(255, 255, 255, 0.85);
-        cursor: pointer;
-        padding: 0;
-        transition: background 0.15s ease, color 0.15s ease;
-      }}
-      .cam-btn:hover {{
-        background: rgba(255, 255, 255, 0.16);
-        color: #ffffff;
-      }}
-      .grid {{
-        display: grid;
-        grid-template-columns: 1.15fr 1fr;
-        align-items: center;
-        gap: 20px;
-      }}
-      .donut-box {{
-        position: relative;
-        width: 100%;
-        max-width: 280px;
-        height: 250px;
-        margin: 0 auto;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }}
-      .donut-center {{
-        position: absolute;
-        text-align: center;
-        pointer-events: none;
-      }}
-      .donut-center b {{
-        display: block;
-        font-family: 'Sora', sans-serif;
-        font-size: 28px;
-        font-weight: 800;
-        color: {INK};
-        line-height: 1.15;
-      }}
-      .donut-center span {{
-        display: block;
-        font-size: 13px;
-        color: {MUTED};
-        margin-top: 2px;
-      }}
-      .stats {{
-        display: flex;
-        flex-direction: column;
-        gap: 18px;
-        padding: 6px 12px;
-      }}
-      .stat-label {{
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 15px;
-        color: {SLATE};
-        font-weight: 500;
-      }}
-      .dot {{
-        width: 11px;
-        height: 11px;
-        border-radius: 50%;
-        display: inline-block;
-      }}
-      .pct-correct {{
-        font-family: 'Sora', sans-serif;
-        font-size: 32px;
-        font-weight: 800;
-        color: #0e7490;
-        line-height: 1.15;
-        margin-top: 4px;
-      }}
-      .pct-partial {{
-        font-family: 'Sora', sans-serif;
-        font-size: 32px;
-        font-weight: 800;
-        color: #b45309;
-        line-height: 1.15;
-        margin-top: 4px;
-      }}
-      .pct-other {{
-        font-family: 'Sora', sans-serif;
-        font-size: 26px;
-        font-weight: 800;
-        color: {INK};
-        line-height: 1.15;
-        margin-top: 4px;
-      }}
-      .sub-cnt {{
-        font-size: 14px;
-        color: {MUTED};
-        margin-top: 2px;
-      }}
-      @media (max-width: 640px) {{
-        .grid {{ grid-template-columns: 1fr; }}
-      }}
+      .card {{ position: relative; padding: 8px 12px; }}
+      .grid {{ display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 14px; }}
+      .donut-box {{ position: relative; width: 200px; height: 200px; margin: 0 auto; display: flex; align-items: center; justify-content: center; }}
+      .donut-center {{ position: absolute; text-align: center; pointer-events: none; }}
+      .donut-center b {{ display: block; font-family: 'Sora', sans-serif; font-size: 24px; font-weight: 800; color: {INK}; }}
+      .donut-center span {{ display: block; font-size: 12px; color: {MUTED}; }}
+      .stats {{ display: flex; flex-direction: column; gap: 10px; }}
+      .stat-label {{ display: flex; align-items: center; gap: 7px; font-size: 13px; color: {SLATE}; font-weight: 600; }}
+      .dot {{ width: 9px; height: 9px; border-radius: 50%; display: inline-block; }}
+      .pct-c {{ font-family: 'Sora', sans-serif; font-size: 22px; font-weight: 800; color: #0e7490; line-height: 1.1; }}
+      .pct-p {{ font-family: 'Sora', sans-serif; font-size: 22px; font-weight: 800; color: #b45309; line-height: 1.1; }}
+      .pct-o {{ font-family: 'Sora', sans-serif; font-size: 20px; font-weight: 800; color: {INK}; line-height: 1.1; }}
+      .sub-cnt {{ font-size: 12px; color: {MUTED}; }}
     </style>
     </head>
     <body>
-      <div class="card" id="qualExportCard">
-        <div class="hover-bar" title="Export card">
-          <button class="cam-btn" id="downloadQualPng" type="button" title="Download plot as PNG" aria-label="Download plot as PNG">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M9 4L7.17 6H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-3.17L15 4H9zm3 13c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
-            </svg>
-          </button>
-        </div>
+      <div class="card">
         <div class="grid">
           <div class="donut-box">
-            <svg id="qualDonutSvg" width="230" height="230" viewBox="0 0 230 230">
-              <g id="qualDonutSlices" transform="translate(115, 115)"></g>
+            <svg id="qSvg" width="200" height="200" viewBox="0 0 200 200">
+              <g id="qSlices" transform="translate(100, 100)"></g>
             </svg>
-            <div class="donut-center">
-              <b>100</b>
-              <span>Sampled records</span>
-            </div>
+            <div class="donut-center"><b>100</b><span>Sampled</span></div>
           </div>
           <div class="stats">
             <div>
-              <div class="stat-label">
-                <span class="dot" style="background:{CYAN};"></span>
-                Correct
-              </div>
-              <div class="pct-correct">61%</div>
-              <div class="sub-cnt">61 records</div>
+              <div class="stat-label"><span class="dot" style="background:{CYAN};"></span>Correct</div>
+              <div class="pct-c">61% <span class="sub-cnt">(61)</span></div>
             </div>
             <div>
-              <div class="stat-label">
-                <span class="dot" style="background:{AMBER};"></span>
-                Partially Correct
-              </div>
-              <div class="pct-partial">33%</div>
-              <div class="sub-cnt">33 records</div>
+              <div class="stat-label"><span class="dot" style="background:{AMBER};"></span>Partially Correct</div>
+              <div class="pct-p">33% <span class="sub-cnt">(33)</span></div>
             </div>
             <div>
-              <div class="stat-label">
-                <span class="dot" style="background:#cbd5e1;"></span>
-                Other / Incorrect
-              </div>
-              <div class="pct-other">6%</div>
-              <div class="sub-cnt">6 records</div>
+              <div class="stat-label"><span class="dot" style="background:#cbd5e1;"></span>Other / Incorrect</div>
+              <div class="pct-o">6% <span class="sub-cnt">(6)</span></div>
             </div>
           </div>
         </div>
       </div>
-
       <script>
-        const qTotal = 100;
-        const qCorrect = 61;
-        const qPartial = 33;
-        const qOther = 6;
-
-        const qrOuter = 104;
-        const qrInner = 70;
-        const qg = document.getElementById("qualDonutSlices");
-
-        function qPolar(r, angleDeg) {{
-          const rad = (angleDeg - 90) * Math.PI / 180.0;
-          return {{ x: r * Math.cos(rad), y: r * Math.sin(rad) }};
+        const rO = 90, rI = 60, qg = document.getElementById("qSlices");
+        function pol(r, deg) {{ const rad = (deg - 90) * Math.PI / 180; return {{ x: r * Math.cos(rad), y: r * Math.sin(rad) }}; }}
+        function dArc(rIn, rOut, s, e) {{
+          if (e - s >= 359.99) e = s + 359.99;
+          const la = (e - s) > 180 ? 1 : 0;
+          const p1 = pol(rOut, s), p2 = pol(rOut, e), p3 = pol(rIn, e), p4 = pol(rIn, s);
+          return `M ${{p1.x.toFixed(2)}} ${{p1.y.toFixed(2)}} A ${{rOut}} ${{rOut}} 0 ${{la}} 1 ${{p2.x.toFixed(2)}} ${{p2.y.toFixed(2)}} L ${{p3.x.toFixed(2)}} ${{p3.y.toFixed(2)}} A ${{rIn}} ${{rIn}} 0 ${{la}} 0 ${{p4.x.toFixed(2)}} ${{p4.y.toFixed(2)}} Z`;
         }}
-
-        function qDonutPath(rIn, rOut, startDeg, endDeg) {{
-          if (endDeg - startDeg >= 359.99) endDeg = startDeg + 359.99;
-          const largeArc = (endDeg - startDeg) > 180 ? 1 : 0;
-          const p1 = qPolar(rOut, startDeg);
-          const p2 = qPolar(rOut, endDeg);
-          const p3 = qPolar(rIn, endDeg);
-          const p4 = qPolar(rIn, startDeg);
-          return [
-            `M ${{p1.x.toFixed(2)}} ${{p1.y.toFixed(2)}}`,
-            `A ${{rOut}} ${{rOut}} 0 ${{largeArc}} 1 ${{p2.x.toFixed(2)}} ${{p2.y.toFixed(2)}}`,
-            `L ${{p3.x.toFixed(2)}} ${{p3.y.toFixed(2)}}`,
-            `A ${{rIn}} ${{rIn}} 0 ${{largeArc}} 0 ${{p4.x.toFixed(2)}} ${{p4.y.toFixed(2)}}`,
-            "Z"
-          ].join(" ");
-        }}
-
-        const a1 = (qCorrect / qTotal) * 360;
-        const a2 = a1 + (qPartial / qTotal) * 360;
-        const qSlices = [
-          {{ start: 0, end: a1, fill: "{CYAN}" }},
-          {{ start: a1, end: a2, fill: "{AMBER}" }},
-          {{ start: a2, end: 360, fill: "#cbd5e1" }},
-        ];
-
-        qSlices.forEach(s => {{
-          if (s.end > s.start) {{
-            const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-            path.setAttribute("d", qDonutPath(qrInner, qrOuter, s.start, s.end));
-            path.setAttribute("fill", s.fill);
-            qg.appendChild(path);
+        const a1 = 61 * 3.6, a2 = a1 + 33 * 3.6;
+        [{{ s: 0, e: a1, c: "{CYAN}" }}, {{ s: a1, e: a2, c: "{AMBER}" }}, {{ s: a2, e: 360, c: "#cbd5e1" }}].forEach(sl => {{
+          if (sl.e > sl.s) {{
+            const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            p.setAttribute("d", dArc(rI, rO, sl.s, sl.e)); p.setAttribute("fill", sl.c); qg.appendChild(p);
           }}
-        }});
-
-        document.getElementById("downloadQualPng").addEventListener("click", () => {{
-          const scale = 2;
-          const w = 760;
-          const h = 340;
-          const canvas = document.createElement("canvas");
-          canvas.width = w * scale;
-          canvas.height = h * scale;
-          const ctx = canvas.getContext("2d");
-          ctx.scale(scale, scale);
-          ctx.clearRect(0, 0, w, h);
-
-          const cx = 205;
-          const cy = h / 2;
-          const outerR = 108;
-          const innerR = 72;
-          const startRad = -Math.PI / 2;
-          const rad1 = startRad + (a1 * Math.PI) / 180;
-          const rad2 = startRad + (a2 * Math.PI) / 180;
-          const endRad = startRad + Math.PI * 2;
-
-          function drawSeg(sRad, eRad, color) {{
-            ctx.beginPath();
-            ctx.arc(cx, cy, outerR, sRad, eRad, false);
-            ctx.arc(cx, cy, innerR, eRad, sRad, true);
-            ctx.closePath();
-            ctx.fillStyle = color;
-            ctx.fill();
-          }}
-
-          drawSeg(startRad, rad1, "{CYAN}");
-          drawSeg(rad1, rad2, "{AMBER}");
-          drawSeg(rad2, endRad, "#cbd5e1");
-
-          ctx.textAlign = "center";
-          ctx.fillStyle = "{INK}";
-          ctx.font = "800 30px Sora, sans-serif";
-          ctx.fillText("100", cx, cy - 2);
-          ctx.fillStyle = "{MUTED}";
-          ctx.font = "500 14px 'DM Sans', sans-serif";
-          ctx.fillText("Sampled records", cx, cy + 22);
-
-          const sx = 405;
-          ctx.textAlign = "left";
-
-          ctx.beginPath(); ctx.arc(sx + 6, 68, 6, 0, Math.PI * 2); ctx.fillStyle = "{CYAN}"; ctx.fill();
-          ctx.fillStyle = "{SLATE}"; ctx.font = "500 15px 'DM Sans', sans-serif"; ctx.fillText("Correct", sx + 22, 73);
-          ctx.fillStyle = "#0e7490"; ctx.font = "800 30px Sora, sans-serif"; ctx.fillText("61%", sx, 108);
-          ctx.fillStyle = "{MUTED}"; ctx.font = "400 14px 'DM Sans', sans-serif"; ctx.fillText("61 records", sx, 128);
-
-          ctx.beginPath(); ctx.arc(sx + 6, 158, 6, 0, Math.PI * 2); ctx.fillStyle = "{AMBER}"; ctx.fill();
-          ctx.fillStyle = "{SLATE}"; ctx.font = "500 15px 'DM Sans', sans-serif"; ctx.fillText("Partially Correct", sx + 22, 163);
-          ctx.fillStyle = "#b45309"; ctx.font = "800 30px Sora, sans-serif"; ctx.fillText("33%", sx, 198);
-          ctx.fillStyle = "{MUTED}"; ctx.font = "400 14px 'DM Sans', sans-serif"; ctx.fillText("33 records", sx, 218);
-
-          ctx.beginPath(); ctx.arc(sx + 6, 248, 6, 0, Math.PI * 2); ctx.fillStyle = "#cbd5e1"; ctx.fill();
-          ctx.fillStyle = "{SLATE}"; ctx.font = "500 15px 'DM Sans', sans-serif"; ctx.fillText("Other / Incorrect", sx + 22, 253);
-          ctx.fillStyle = "{INK}"; ctx.font = "800 26px Sora, sans-serif"; ctx.fillText("6%", sx, 285);
-          ctx.fillStyle = "{MUTED}"; ctx.font = "400 14px 'DM Sans', sans-serif"; ctx.fillText("6 records", sx, 305);
-
-          const link = document.createElement("a");
-          link.download = "normalization_quality_assessment.png";
-          link.href = canvas.toDataURL("image/png");
-          link.click();
         }});
       </script>
     </body>
     </html>
     """
-    components.html(qual_card_html, height=340, scrolling=False)
-    st.markdown("<br>", unsafe_allow_html=True)
 
+    with c_left:
+        with st.container(border=True):
+            st.markdown("**Normalization Change Rate**")
+            components.html(norm_card_html, height=225, scrolling=False)
+    with c_right:
+        with st.container(border=True):
+            st.markdown("**Sample Quality Review (n = 100)**")
+            components.html(qual_card_html, height=225, scrolling=False)
+
+    # --- Selected Normalization Examples ---
+    st.markdown("<br>", unsafe_allow_html=True)
     section("Selected Normalization Examples")
-    st.caption("Selected actual examples illustrating language variations. Bold words show changes.")
+    st.caption("Actual post pairs showing language variations; bold text highlights differences.")
     if norm_ready:
         selected_pairs = [
             ('dia tak brake dia ke kanan terus', 'dia tidak brek dia ke kanan terus'),
@@ -1811,34 +1418,45 @@ with tab_features:
     else:
         st.info("Actual examples require data/normalization_comparison.xlsx with cleaned_text and normalized_text columns.")
 
+    # --- Step-by-Step Record Inspector ---
     st.markdown("<br>", unsafe_allow_html=True)
     section("Step-by-Step Text Transformation")
     if prep is not None and required.issubset(prep.columns) and not prep.empty:
         valid = prep.dropna(subset=list(required)).copy()
-        platform = st.selectbox("Sample platform", ["All platforms"] + sorted(valid["platform"].dropna().astype(str).unique().tolist()), key="prep_platform") if "platform" in valid else "All platforms"
+        fc1, fc2 = st.columns([1, 1])
+        with fc1:
+            platform = st.selectbox("Platform", ["All platforms"] + sorted(valid["platform"].dropna().astype(str).unique().tolist()), key="prep_platform") if "platform" in valid else "All platforms"
+        with fc2:
+            changed_only = st.checkbox("Changed by normalization only", value=True, key="prep_changed")
+
         pool = valid if platform == "All platforms" else valid[valid["platform"].astype(str) == platform]
-        changed_only = st.checkbox("Show records changed by normalization only", value=True, key="prep_changed")
         if changed_only:
             pool = pool[pool["cleaned_text"].astype(str) != pool["normalized_text"].astype(str)]
         if not pool.empty:
             pool = pool.assign(_length=pool["combined_text"].astype(str).str.len()).sort_values("_length").head(100)
-            idx = st.selectbox("Select actual dataset record", pool.index.tolist(), format_func=lambda i: f"Record {i+1}: {str(pool.loc[i, 'combined_text'])[:85]}", key="prep_record")
+            idx = st.selectbox("Select record", pool.index.tolist(), format_func=lambda i: f"Record {i+1}: {str(pool.loc[i, 'combined_text'])[:85]}", key="prep_record")
             record = pool.loc[idx]
-            for title, col in [("1. Original combined text", "combined_text"), ("2. Cleaned text", "cleaned_text"), ("3. Normalized text", "normalized_text"), ("4. Random Forest: tokenized and filtered text", "tokenized_text")]:
-                st.markdown(f"**{title}**")
-                st.text(str(record[col]))
-            a, b, c = st.columns(3)
-            a.metric("Tokens before", int(record["token_count_before"]))
-            b.metric("Tokens after", int(record["token_count_after"]))
-            c.metric("Net token reduction", int(record["tokens_removed"]))
-            st.caption("Counts use whitespace splitting as in the original quality-check code. XLM-R uses a separate encoding pipeline.")
+            with st.container(border=True):
+                for title, col in [
+                    ("1. Original combined text", "combined_text"),
+                    ("2. Cleaned text", "cleaned_text"),
+                    ("3. Normalized text", "normalized_text"),
+                    ("4. Random Forest tokenized & filtered text", "tokenized_text"),
+                ]:
+                    st.markdown(f"**{title}**")
+                    st.code(str(record[col]), language=None)
+                a, b, c = st.columns(3)
+                a.metric("Tokens before", int(record["token_count_before"]))
+                b.metric("Tokens after", int(record["token_count_after"]))
+                c.metric("Net token reduction", int(record["tokens_removed"]))
         else:
             st.info("No matching records.")
     else:
         st.info("Add data/tokenized_stopped_dataset.xlsx to display actual transformations and token statistics.")
 
-    section("Textual Feature Identification")
-    st.caption("Random Forest: stratified 80/20 split (seed 42), TF-IDF unigrams and bigrams, maximum 15,000 features, minimum document frequency 2. Vocabulary is fitted on training data only; SMOTE is applied only to training features. XLM-R uses contextual encodings and weighted cross-entropy; exact tokenizer settings are not available in the supplied training script.")
+    # --- Keywords & Label Validation ---
+    st.markdown("<br>", unsafe_allow_html=True)
+    section("Top Keywords per Cause")
     kw_causes = ["All Causes"]
     if not feature_data["keywords"].empty:
         first_c = feature_data["keywords"].columns[0]
@@ -1848,14 +1466,12 @@ with tab_features:
     chosen_kw_cause = st.selectbox("Filter keywords by Accident Cause", options=kw_causes, key="kw_cause_filter")
     show_merged_keywords_table(feature_data["keywords"], selected_cause=chosen_kw_cause, height=380)
 
-    st.caption("Keyword rankings describe textual patterns associated with dataset labels.")
     st.markdown("<br>", unsafe_allow_html=True)
-    section("Dataset label validation")
+    section("Dataset Label Validation")
     c1, c2, c3 = st.columns(3)
     c1.metric("Manually reviewed records", "250")
     c2.metric("Raw agreement", "78%")
     c3.metric("Cohen's Kappa", "0.629")
-    st.caption("Reported study results: substantial label agreement. This evaluates category labels, not normalization correctness.")
 
 # ============================================================
 # TAB 3: MODEL PERFORMANCE
