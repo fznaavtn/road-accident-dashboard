@@ -557,7 +557,7 @@ with st.form("dashboard_filters"):
     st.form_submit_button("Apply filters")
 
 filtered_df = df[df["platform"].isin(sel_plat) & df["accident_cause"].isin(sel_cat)].copy()
-tab_home, tab_features, tab_models = st.tabs(["Overview", "Text Preprocessing & Features", "Model Evaluation"])
+tab_home, tab_features, tab_models = st.tabs(["Overview", "Multilingual Preprocessing & Features", "Model Evaluation"])
 
 # ============================================================
 # TAB 1: OVERVIEW
@@ -671,7 +671,134 @@ with tab_home:
 # TAB 2: TEXTUAL FEATURES
 # ============================================================
 with tab_features:
-    section("Text Preprocessing Workflow")
+    section("Multilingual Preprocessing Workflow")
+    pipeline_html = f"""<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @import url('{FONT_URL}');
+  * {{ box-sizing: border-box; }}
+  html, body {{ margin: 0; padding: 0; background: transparent; font-family: 'DM Sans', sans-serif; color: {INK}; }}
+  .pipe-wrap {{ display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 6px 4px 18px; }}
+  .stage-box {{
+    width: 100%; background: rgba(255,255,255,0.88); border: 1px solid #e2e8f0;
+    border-radius: 20px; padding: 16px 20px; box-shadow: 0 14px 30px -18px rgba(15,23,42,0.22);
+  }}
+  .stage-tag {{
+    font-family: 'Sora', sans-serif; font-size: 0.78rem; font-weight: 800;
+    letter-spacing: 0.06em; text-transform: uppercase; color: #0e7490; margin-bottom: 10px;
+  }}
+  .shared-grid {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }}
+  .node-card {{
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 11px 14px;
+  }}
+  .node-card b {{ display: block; font-family: 'Sora', sans-serif; font-size: 0.92rem; color: {INK}; margin-bottom: 3px; }}
+  .node-card span {{ display: block; font-size: 0.82rem; color: {SLATE}; line-height: 1.35; }}
+  .arrow-down {{ font-family: 'Sora', sans-serif; font-size: 1.05rem; font-weight: 800; color: {MUTED}; line-height: 1; }}
+  .shared-dataset {{
+    background: {INK}; color: #fff; border-radius: 18px; padding: 12px 24px; text-align: center;
+    box-shadow: 0 16px 32px -16px rgba(15,23,42,0.45);
+  }}
+  .shared-dataset b {{ display: block; font-family: 'Sora', sans-serif; font-size: 0.98rem; }}
+  .shared-dataset span {{ display: block; font-size: 0.84rem; color: #cbd5e1; margin-top: 2px; }}
+  .branch-grid {{ display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; width: 100%; }}
+  .branch-card {{
+    background: rgba(255,255,255,0.92); border: 1px solid #e2e8f0; border-radius: 20px; padding: 16px 18px;
+    box-shadow: 0 14px 30px -18px rgba(15,23,42,0.22);
+  }}
+  .branch-card.rf {{ border-top: 5px solid {AMBER}; }}
+  .branch-card.xlmr {{ border-top: 5px solid {VIOLET}; }}
+  .branch-head {{ display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }}
+  .branch-head h4 {{ margin: 0; font-family: 'Sora', sans-serif; font-size: 1.02rem; color: {INK}; }}
+  .branch-head span {{ font-size: 0.8rem; font-weight: 700; color: {MUTED}; }}
+  .step-pill {{
+    background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 11px;
+    padding: 8px 12px; font-size: 0.86rem; font-weight: 600; color: {INK}; text-align: center;
+  }}
+  .step-arrow {{
+    text-align: center; font-family: 'Sora', sans-serif; font-size: 0.85rem;
+    font-weight: 700; color: {MUTED}; line-height: 1.1; margin: 3px 0;
+  }}
+  .pipe-note {{ font-size: 0.85rem; color: {MUTED}; text-align: center; margin-top: 4px; }}
+  @media (max-width: 720px) {{
+    .shared-grid, .branch-grid {{ grid-template-columns: 1fr; }}
+  }}
+</style>
+</head>
+<body>
+  <div class="pipe-wrap">
+    <div class="stage-box">
+      <div class="stage-tag">Preprocessing</div>
+      <div class="shared-grid">
+        <div class="node-card"><b>Text Cleaning</b><span>Remove textual noise</span></div>
+        <div class="node-card"><b>Malaya NLP</b><span>Whitespace and elongation handling, then optional NLP normalization</span></div>
+        <div class="node-card"><b>Manglish Dictionary</b><span>Two replacement passes, then final whitespace cleanup</span></div>
+      </div>
+    </div>
+    <div class="arrow-down">↓</div>
+    <div class="shared-dataset">
+      <b>Normalized Dataset</b>
+      <span>{norm_total:,} records</span>
+    </div>
+    <div class="arrow-down">↙ &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ↘</div>
+    <div class="branch-grid">
+      <div class="branch-card rf">
+        <div class="branch-head"><h4>Random Forest</h4><span>Statistical approach</span></div>
+        <div class="step-pill">Word Tokenization</div>
+        <div class="step-arrow">↓</div>
+        <div class="step-pill">Stopword Removal</div>
+        <div class="step-arrow">↓</div>
+        <div class="step-pill">TF-IDF Representation</div>
+      </div>
+      <div class="branch-card xlmr">
+        <div class="branch-head"><h4>XLM-RoBERTa</h4><span>Contextual approach</span></div>
+        <div class="step-pill">Subword Tokenization</div>
+        <div class="step-arrow">↓</div>
+        <div class="step-pill">Input Encoding</div>
+        <div class="step-arrow">↓</div>
+        <div class="step-pill">Contextual Representation</div>
+      </div>
+    </div>
+    <div class="pipe-note">Random Forest uses filtered word tokens; XLM-R uses separately prepared contextual encodings.</div>
+  </div>
+</body>
+</html>
+"""
+    components.html(pipeline_html, height=560, scrolling=False)
+
+    st.markdown("<br>", unsafe_allow_html=True)
+    section("Text Cleaning and Noise Removal")
+    st.caption("Cleaning is applied to combined post titles and content before multilingual normalization.")
+    st.dataframe(pd.DataFrame([
+        ("Lowercase conversion", "KERETA Accident", "kereta accident"),
+        ("URL removal", "accident https://example.com", "accident"),
+        ("Mention removal", "@user accident", "accident"),
+        ("Reddit mention removal", "u/user on accident", "accident"),
+        ("Hashtag handling", "#kemalangan", "kemalangan"),
+        ("HTML and entity removal", "<b>accident</b>", "accident"),
+        ("Character whitelist", "accident!!! 😭", "accident"),
+        ("Whitespace normalization", "kereta   accident", "kereta accident"),
+    ], columns=["Technique", "Illustrative input", "Illustrative output"]), use_container_width=True, hide_index=True)
+    st.caption("Only ASCII letters, digits and whitespace are retained. Empty cleaned records are removed; the original pre-cleaning dataset is needed to quantify those removals.")
+
+    section("Enhanced Manglish Normalization")
+    st.markdown("1. Normalize whitespace.\n2. Reduce runs of three or more identical letters to two (e.g. `brekkkk` → `brekk`).\n3. Apply Malaya NLP when initialization and normalization succeed.\n4. Apply the custom traffic dictionary twice using case-insensitive whole-term matching, with longer terms matched first.\n5. Remove extra whitespace.")
+    st.caption("The saved dataset contains final normalization outputs only. Malaya NLP may fall back to dictionary-only processing; individual historical changes cannot be attributed to a particular pass.")
+    section("Interactive Manglish Dictionary")
+    dictionary = pd.DataFrame([('Accident And Collision Terms', 'eksiden', 'kemalangan'), ('Accident And Collision Terms', 'aksiden', 'kemalangan'), ('Accident And Collision Terms', 'accident', 'kemalangan'), ('Accident And Collision Terms', 'acc', 'kemalangan'), ('Accident And Collision Terms', 'xden', 'kemalangan'), ('Accident And Collision Terms', 'xcdent', 'kemalangan'), ('Accident And Collision Terms', 'langgaq', 'langgar'), ('Accident And Collision Terms', 'langgar', 'melanggar'), ('Accident And Collision Terms', 'rempuh', 'merempuh'), ('Accident And Collision Terms', 'sondol', 'melanggar'), ('Accident And Collision Terms', 'babas', 'terbabas'), ('Accident And Collision Terms', 'terbabas', 'terbabas'), ('Accident And Collision Terms', 'gesel', 'bergesel'), ('Accident And Collision Terms', 'crash', 'kemalangan'), ('Accident And Collision Terms', 'collision', 'perlanggaran'), ('Accident And Collision Terms', 'terbalik', 'terbalik'), ('Accident And Collision Terms', 'terlanggar', 'terlanggar'), ('Road And Infrastructure', 'jln', 'jalan'), ('Road And Infrastructure', 'jlnraya', 'jalan raya'), ('Road And Infrastructure', 'hway', 'lebuh raya'), ('Road And Infrastructure', 'hwy', 'lebuh raya'), ('Road And Infrastructure', 'highway', 'lebuh raya'), ('Road And Infrastructure', 'l/raya', 'lebuh raya'), ('Road And Infrastructure', 'simpg', 'simpang'), ('Road And Infrastructure', 'simpang', 'simpang'), ('Road And Infrastructure', 'uturn', 'pusingan u'), ('Road And Infrastructure', 'u-turn', 'pusingan u'), ('Road And Infrastructure', 'roundabout', 'bulatan'), ('Road And Infrastructure', 'trfk', 'trafik'), ('Road And Infrastructure', 'traffic', 'trafik'), ('Road And Infrastructure', 'jmbatan', 'jambatan'), ('Road And Infrastructure', 'pothole', 'lubang jalan'), ('Road And Infrastructure', 'jem', 'kesesakan'), ('Road And Infrastructure', 'jammed', 'sesak'), ('Vehicles And Vehicle Parts', 'kete', 'kereta'), ('Vehicles And Vehicle Parts', 'keta', 'kereta'), ('Vehicles And Vehicle Parts', 'kreta', 'kereta'), ('Vehicles And Vehicle Parts', 'moto', 'motosikal'), ('Vehicles And Vehicle Parts', 'motor', 'motosikal'), ('Vehicles And Vehicle Parts', 'motorsikal', 'motosikal'), ('Vehicles And Vehicle Parts', 'motot', 'motosikal'), ('Vehicles And Vehicle Parts', 'kapcai', 'motosikal'), ('Vehicles And Vehicle Parts', 'lorry', 'lori'), ('Vehicles And Vehicle Parts', 'truck', 'lori'), ('Vehicles And Vehicle Parts', 'taya', 'tayar'), ('Vehicles And Vehicle Parts', 'tayau', 'tayar'), ('Vehicles And Vehicle Parts', 'tyre', 'tayar'), ('Vehicles And Vehicle Parts', 'tire', 'tayar'), ('Vehicles And Vehicle Parts', 'brake', 'brek'), ('Vehicles And Vehicle Parts', 'brakes', 'brek'), ('Vehicles And Vehicle Parts', 'steering', 'stereng'), ('Vehicles And Vehicle Parts', 'engine', 'enjin'), ('Human Factors And Driving Behaviour', 'bwk', 'bawa'), ('Human Factors And Driving Behaviour', 'bawak', 'bawa'), ('Human Factors And Driving Behaviour', 'drv', 'pandu'), ('Human Factors And Driving Behaviour', 'drive', 'pandu'), ('Human Factors And Driving Behaviour', 'driving', 'memandu'), ('Human Factors And Driving Behaviour', 'ngantuk', 'mengantuk'), ('Human Factors And Driving Behaviour', 'tido', 'tidur'), ('Human Factors And Driving Behaviour', 'tidow', 'tidur'), ('Human Factors And Driving Behaviour', 'lelap', 'terlelap'), ('Human Factors And Driving Behaviour', 'speeding', 'memandu laju'), ('Human Factors And Driving Behaviour', 'slow', 'perlahan'), ('Human Factors And Driving Behaviour', 'cilok', 'mencilok'), ('Human Factors And Driving Behaviour', 'mabok', 'mabuk'), ('Human Factors And Driving Behaviour', 'drunk', 'mabuk'), ('Human Factors And Driving Behaviour', 'careless', 'cuai'), ('Human Factors And Driving Behaviour', 'reckless', 'melulu'), ('Human Factors And Driving Behaviour', 'brenti', 'berhenti'), ('Human Factors And Driving Behaviour', 'berenti', 'berhenti'), ('Phone And Driver Distraction', 'hp', 'telefon'), ('Phone And Driver Distraction', 'fon', 'telefon'), ('Phone And Driver Distraction', 'phone', 'telefon'), ('Phone And Driver Distraction', 'foning', 'telefon'), ('Phone And Driver Distraction', 'ws', 'whatsapp'), ('Phone And Driver Distraction', 'wasap', 'whatsapp'), ('Phone And Driver Distraction', 'texting', 'menghantar mesej'), ('Location And Time', 'kt', 'dekat'), ('Location And Time', 'kat', 'dekat'), ('Location And Time', 'dkt', 'dekat'), ('Location And Time', 'area', 'kawasan'), ('Location And Time', 'skrg', 'sekarang'), ('Location And Time', 'skang', 'sekarang'), ('Location And Time', 'td', 'tadi'), ('Location And Time', 'tdi', 'tadi'), ('Location And Time', 'mlm', 'malam'), ('Location And Time', 'ptg', 'petang'), ('Location And Time', 'pg', 'pagi'), ('Location And Time', 'ari', 'hari'), ('Negation (Important For Accident Context)', 'x', 'tidak'), ('Negation (Important For Accident Context)', 'tk', 'tidak'), ('Negation (Important For Accident Context)', 'tak', 'tidak'), ('Negation (Important For Accident Context)', 'takdak', 'tiada'), ('Negation (Important For Accident Context)', 'xdak', 'tiada'), ('Negation (Important For Accident Context)', 'xde', 'tiada'), ('Negation (Important For Accident Context)', 'takde', 'tiada'), ('Negation (Important For Accident Context)', 'xleh', 'tidak boleh'), ('Negation (Important For Accident Context)', 'takleh', 'tidak boleh'), ('Negation (Important For Accident Context)', 'xtau', 'tidak tahu'), ('Negation (Important For Accident Context)', 'taktau', 'tidak tahu'), ('Negation (Important For Accident Context)', 'bkn', 'bukan'), ('Negation (Important For Accident Context)', 'belom', 'belum'), ('Negation (Important For Accident Context)', 'blm', 'belum'), ('Connectors And Prepositions', 'sbb', 'sebab'), ('Connectors And Prepositions', 'sb', 'sebab'), ('Connectors And Prepositions', 'sebb', 'sebab'), ('Connectors And Prepositions', 'pasai', 'sebab'), ('Connectors And Prepositions', 'pasal', 'sebab'), ('Connectors And Prepositions', 'yg', 'yang'), ('Connectors And Prepositions', 'dr', 'dari'), ('Connectors And Prepositions', 'drpd', 'daripada'), ('Connectors And Prepositions', 'dlm', 'dalam'), ('Connectors And Prepositions', 'pd', 'pada'), ('Connectors And Prepositions', 'utk', 'untuk'), ('Connectors And Prepositions', 'dgn', 'dengan'), ('Pronouns', 'sy', 'saya'), ('Pronouns', 'sya', 'saya'), ('Pronouns', 'aq', 'aku'), ('Pronouns', 'akuh', 'aku'), ('Pronouns', 'ko', 'kamu'), ('Pronouns', 'korang', 'kalian'), ('Pronouns', 'dorang', 'mereka'), ('Pronouns', 'org', 'orang'), ('Common Manglish Abbreviations', 'blh', 'boleh'), ('Common Manglish Abbreviations', 'knp', 'kenapa'), ('Common Manglish Abbreviations', 'apsal', 'kenapa'), ('Common Manglish Abbreviations', 'nape', 'kenapa'), ('Common Manglish Abbreviations', 'klu', 'kalau'), ('Common Manglish Abbreviations', 'kalu', 'kalau'), ('Common Manglish Abbreviations', 'nk', 'hendak'), ('Common Manglish Abbreviations', 'nak', 'hendak'), ('Common Manglish Abbreviations', 'jg', 'juga'), ('Common Manglish Abbreviations', 'jgk', 'juga'), ('Common Manglish Abbreviations', 'gak', 'juga'), ('Common Manglish Abbreviations', 'je', 'sahaja'), ('Common Manglish Abbreviations', 'jer', 'sahaja'), ('Common Manglish Abbreviations', 'ja', 'sahaja'), ('Common Manglish Abbreviations', 'mcm', 'macam'), ('Common Manglish Abbreviations', 'cm', 'macam'), ('Common Manglish Abbreviations', 'cam', 'macam'), ('Common Manglish Abbreviations', 'cmni', 'macam ini'), ('Common Manglish Abbreviations', 'mmg', 'memang'), ('Common Manglish Abbreviations', 'btul', 'betul'), ('Common Manglish Abbreviations', 'btl', 'betul'), ('Common Manglish Abbreviations', 'betoi', 'betul'), ('Common Manglish Abbreviations', 'smpai', 'sampai'), ('Common Manglish Abbreviations', 'tibe', 'tiba'), ('Common Manglish Abbreviations', 'tiba2', 'tiba tiba'), ('Common Manglish Abbreviations', 'msuk', 'masuk'), ('Common Manglish Abbreviations', 'masok', 'masuk'), ('Common Manglish Abbreviations', 'keluaq', 'keluar'), ('Common Manglish Abbreviations', 'kuar', 'keluar'), ('Common Manglish Abbreviations', 'ambik', 'ambil'), ('Common Manglish Abbreviations', 'jatoh', 'jatuh'), ('Common Manglish Abbreviations', 'dpt', 'dapat'), ('Common Manglish Abbreviations', 'gi', 'pergi'), ('Common Manglish Abbreviations', 'pi', 'pergi'), ('Common Manglish Abbreviations', 'mai', 'mari'), ('Traffic-Specific Spelling Variations', 'mngejut', 'mengejut'), ('Traffic-Specific Spelling Variations', 'terkjut', 'terkejut'), ('Traffic-Specific Spelling Variations', 'brsepai', 'bersepai'), ('Traffic-Specific Spelling Variations', 'takdan', 'tidak sempat'), ('Traffic-Specific Spelling Variations', 'terlanggaq', 'terlanggar'), ('Traffic-Specific Spelling Variations', 'terbabaq', 'terbabas'), ('Traffic-Specific Spelling Variations', 'brekk', 'brek'), ('Traffic-Specific Spelling Variations', 'brekkk', 'brek'), ('Traffic-Specific Spelling Variations', 'lajuuu', 'laju'), ('Traffic-Specific Spelling Variations', 'langgarr', 'langgar'), ('Non-Informative Chat Expressions', 'haha', '(removed)'), ('Non-Informative Chat Expressions', 'hahaha', '(removed)'), ('Non-Informative Chat Expressions', 'hehe', '(removed)'), ('Non-Informative Chat Expressions', 'huhu', '(removed)'), ('Non-Informative Chat Expressions', 'lol', '(removed)'), ('Non-Informative Chat Expressions', 'lmao', '(removed)'), ('Non-Informative Chat Expressions', 'weh', '(removed)'), ('Non-Informative Chat Expressions', 'woi', '(removed)'), ('Non-Informative Chat Expressions', 'lahh', 'lah'), ('Non-Informative Chat Expressions', 'laa', 'lah'), ('Non-Informative Chat Expressions', 'moge', 'semoga'), ('Non-Informative Chat Expressions', 'aamiin', 'amin')], columns=["Category", "Original term", "Replacement"])
+    c1, c2 = st.columns(2)
+    c1.metric("Dictionary entries", len(dictionary))
+    c2.metric("Categories", dictionary["Category"].nunique())
+    cat = st.selectbox("Dictionary category", ["All categories"] + dictionary["Category"].unique().tolist(), key="dict_cat")
+    query = st.text_input("Search original or replacement term", key="dict_search").strip()
+    shown = dictionary if cat == "All categories" else dictionary[dictionary["Category"] == cat]
+    if query:
+        shown = shown[shown["Original term"].str.contains(query, case=False, regex=False) | shown["Replacement"].str.contains(query, case=False, regex=False)]
+    st.dataframe(shown, use_container_width=True, hide_index=True, height=300)
+    st.caption("Mappings are taken from the supplied normalization source code, not inferred from dataset differences.")
+
+    section("Step-by-Step Text Transformation")
     @st.cache_data
     def load_preprocessing_examples(path):
         return pd.read_excel(path)
@@ -683,756 +810,6 @@ with tab_features:
         except Exception as exc:
             st.warning(f"Unable to load preprocessing workbook: {exc}")
     required = {"combined_text", "cleaned_text", "normalized_text", "tokenized_text", "token_count_before", "token_count_after", "tokens_removed"}
-    st.caption("Click a workflow stage to expand its techniques, examples and results.")
-    with st.expander("01 · Text Cleaning — Remove textual noise", expanded=False):
-        section("Text Cleaning and Noise Removal")
-        st.caption("Cleaning is applied to combined post titles and content before multilingual normalization.")
-        st.dataframe(pd.DataFrame([
-            ("Lowercase conversion", "KERETA Accident", "kereta accident"),
-            ("URL removal", "accident https://example.com", "accident"),
-            ("Mention removal", "@user accident", "accident"),
-            ("Reddit mention removal", "u/user on accident", "accident"),
-            ("Hashtag handling", "#kemalangan", "kemalangan"),
-            ("HTML and entity removal", "<b>accident</b>", "accident"),
-            ("Character whitelist", "accident!!! 😭", "accident"),
-            ("Whitespace normalization", "kereta   accident", "kereta accident"),
-        ], columns=["Technique", "Illustrative input", "Illustrative output"]), use_container_width=True, hide_index=True)
-        st.caption("Only ASCII letters, digits and whitespace are retained. Empty cleaned records are removed; the original pre-cleaning dataset is needed to quantify those removals.")
-
-    st.markdown("<div style='text-align:center;color:#64748b'>↓</div>", unsafe_allow_html=True)
-    with st.expander("02 · Text Normalization — Standardize text", expanded=False):
-        section("Text Normalization")
-        st.markdown("1. Normalize whitespace.\n2. Reduce runs of three or more identical letters to two (e.g. `brekkkk` → `brekk`).\n3. Apply Malaya NLP when initialization and normalization succeed.\n4. Apply the custom traffic dictionary twice using case-insensitive whole-term matching, with longer terms matched first.\n5. Remove extra whitespace.")
-        st.caption("The saved dataset contains final normalization outputs only. Malaya NLP may fall back to dictionary-only processing; individual historical changes cannot be attributed to a particular pass.")
-        section("Normalization Change Analysis")
-        norm_card_html = f"""<!DOCTYPE html>
-    <html>
-    <head>
-    <meta charset="utf-8">
-    <style>
-      @import url('{FONT_URL}');
-      * {{ box-sizing: border-box; }}
-      html, body {{
-        margin: 0;
-        padding: 0;
-        background: transparent !important;
-        font-family: 'DM Sans', sans-serif;
-        color: {INK};
-      }}
-      .card {{
-        position: relative;
-        background: transparent !important;
-        border: 0 !important;
-        border-radius: 0;
-        padding: 12px 20px;
-        box-shadow: none !important;
-      }}
-      .hover-bar {{
-        position: absolute;
-        top: 8px;
-        right: 12px;
-        display: inline-flex;
-        align-items: center;
-        gap: 2px;
-        padding: 4px 6px;
-        border-radius: 6px;
-        background: rgba(68, 68, 68, 0.78);
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.18s ease;
-        z-index: 10;
-      }}
-      .card:hover .hover-bar {{
-        opacity: 1;
-        pointer-events: auto;
-      }}
-      .cam-btn {{
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 28px;
-        height: 24px;
-        border: 0;
-        border-radius: 4px;
-        background: transparent;
-        color: rgba(255, 255, 255, 0.85);
-        cursor: pointer;
-        padding: 0;
-        transition: background 0.15s ease, color 0.15s ease;
-      }}
-      .cam-btn:hover {{
-        background: rgba(255, 255, 255, 0.16);
-        color: #ffffff;
-      }}
-      .grid {{
-        display: grid;
-        grid-template-columns: 1.15fr 1fr;
-        align-items: center;
-        gap: 20px;
-      }}
-      .donut-box {{
-        position: relative;
-        width: 100%;
-        max-width: 280px;
-        height: 250px;
-        margin: 0 auto;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }}
-      .donut-center {{
-        position: absolute;
-        text-align: center;
-        pointer-events: none;
-      }}
-      .donut-center b {{
-        display: block;
-        font-family: 'Sora', sans-serif;
-        font-size: 28px;
-        font-weight: 800;
-        color: {INK};
-        line-height: 1.15;
-      }}
-      .donut-center span {{
-        display: block;
-        font-size: 13px;
-        color: {MUTED};
-        margin-top: 2px;
-      }}
-      .stats {{
-        display: flex;
-        flex-direction: column;
-        gap: 22px;
-        padding: 6px 12px;
-      }}
-      .stat-label {{
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 15px;
-        color: {SLATE};
-        font-weight: 500;
-      }}
-      .dot {{
-        width: 11px;
-        height: 11px;
-        border-radius: 50%;
-        display: inline-block;
-      }}
-      .pct-changed {{
-        font-family: 'Sora', sans-serif;
-        font-size: 32px;
-        font-weight: 800;
-        color: #0e7490;
-        line-height: 1.15;
-        margin-top: 4px;
-      }}
-      .pct-unchanged {{
-        font-family: 'Sora', sans-serif;
-        font-size: 32px;
-        font-weight: 800;
-        color: {INK};
-        line-height: 1.15;
-        margin-top: 4px;
-      }}
-      .sub-cnt {{
-        font-size: 14px;
-        color: {MUTED};
-        margin-top: 2px;
-      }}
-      @media (max-width: 640px) {{
-        .grid {{ grid-template-columns: 1fr; }}
-      }}
-    </style>
-    </head>
-    <body>
-      <div class="card" id="normExportCard">
-        <div class="hover-bar" title="Export card">
-          <button class="cam-btn" id="downloadCardPng" type="button" title="Download plot as PNG" aria-label="Download plot as PNG">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M9 4L7.17 6H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-3.17L15 4H9zm3 13c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
-            </svg>
-          </button>
-        </div>
-        <div class="grid">
-          <div class="donut-box">
-            <svg id="donutSvg" width="230" height="230" viewBox="0 0 230 230">
-              <g id="donutSlices" transform="translate(115, 115)"></g>
-            </svg>
-            <div class="donut-center">
-              <b>{norm_total:,}</b>
-              <span>Total records</span>
-            </div>
-          </div>
-          <div class="stats">
-            <div>
-              <div class="stat-label">
-                <span class="dot" style="background:{CYAN};"></span>
-                Changed
-              </div>
-              <div class="pct-changed">{norm_rate:.2f}%</div>
-              <div class="sub-cnt">{norm_changed:,} records</div>
-            </div>
-            <div>
-              <div class="stat-label">
-                <span class="dot" style="background:#94a3b8;"></span>
-                Unchanged
-              </div>
-              <div class="pct-unchanged">{unchanged_rate:.2f}%</div>
-              <div class="sub-cnt">{norm_unchanged:,} records</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <script>
-        const totalVal = {norm_total};
-        const changedVal = {norm_changed};
-        const unchangedVal = {norm_unchanged};
-        const rateText = "{norm_rate:.2f}%";
-        const unchangedText = "{unchanged_rate:.2f}%";
-
-        const rOuter = 104;
-        const rInner = 70;
-        const g = document.getElementById("donutSlices");
-
-        function polarToCartesian(r, angleDeg) {{
-          const rad = (angleDeg - 90) * Math.PI / 180.0;
-          return {{ x: r * Math.cos(rad), y: r * Math.sin(rad) }};
-        }}
-
-        function donutArcPath(rIn, rOut, startDeg, endDeg) {{
-          if (endDeg - startDeg >= 359.99) endDeg = startDeg + 359.99;
-          const largeArc = (endDeg - startDeg) > 180 ? 1 : 0;
-          const p1 = polarToCartesian(rOut, startDeg);
-          const p2 = polarToCartesian(rOut, endDeg);
-          const p3 = polarToCartesian(rIn, endDeg);
-          const p4 = polarToCartesian(rIn, startDeg);
-          return [
-            `M ${{p1.x.toFixed(2)}} ${{p1.y.toFixed(2)}}`,
-            `A ${{rOut}} ${{rOut}} 0 ${{largeArc}} 1 ${{p2.x.toFixed(2)}} ${{p2.y.toFixed(2)}}`,
-            `L ${{p3.x.toFixed(2)}} ${{p3.y.toFixed(2)}}`,
-            `A ${{rIn}} ${{rIn}} 0 ${{largeArc}} 0 ${{p4.x.toFixed(2)}} ${{p4.y.toFixed(2)}}`,
-            "Z"
-          ].join(" ");
-        }}
-
-        const changedAngle = totalVal > 0 ? (changedVal / totalVal) * 360 : 0;
-        const slices = [
-          {{ start: 0, end: changedAngle, fill: "{CYAN}" }},
-          {{ start: changedAngle, end: 360, fill: "#cbd5e1" }},
-        ];
-
-        slices.forEach(s => {{
-          if (s.end > s.start) {{
-            const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-            path.setAttribute("d", donutArcPath(rInner, rOuter, s.start, s.end));
-            path.setAttribute("fill", s.fill);
-            g.appendChild(path);
-          }}
-        }});
-
-        document.getElementById("downloadCardPng").addEventListener("click", () => {{
-          const scale = 2;
-          const w = 760;
-          const h = 320;
-          const canvas = document.createElement("canvas");
-          canvas.width = w * scale;
-          canvas.height = h * scale;
-          const ctx = canvas.getContext("2d");
-          ctx.scale(scale, scale);
-          ctx.clearRect(0, 0, w, h);
-
-          const cx = 205;
-          const cy = h / 2;
-          const outerR = 108;
-          const innerR = 72;
-          const startRad = -Math.PI / 2;
-          const splitRad = startRad + (changedAngle * Math.PI) / 180;
-
-          ctx.beginPath();
-          ctx.arc(cx, cy, outerR, startRad, splitRad, false);
-          ctx.arc(cx, cy, innerR, splitRad, startRad, true);
-          ctx.closePath();
-          ctx.fillStyle = "{CYAN}";
-          ctx.fill();
-
-          ctx.beginPath();
-          ctx.arc(cx, cy, outerR, splitRad, startRad + Math.PI * 2, false);
-          ctx.arc(cx, cy, innerR, startRad + Math.PI * 2, splitRad, true);
-          ctx.closePath();
-          ctx.fillStyle = "#cbd5e1";
-          ctx.fill();
-
-          ctx.textAlign = "center";
-          ctx.fillStyle = "{INK}";
-          ctx.font = "800 30px Sora, sans-serif";
-          ctx.fillText(totalVal.toLocaleString(), cx, cy - 2);
-          ctx.fillStyle = "{MUTED}";
-          ctx.font = "500 14px 'DM Sans', sans-serif";
-          ctx.fillText("Total records", cx, cy + 22);
-
-          const sx = 405;
-          ctx.textAlign = "left";
-
-          ctx.beginPath();
-          ctx.arc(sx + 6, 88, 6, 0, Math.PI * 2);
-          ctx.fillStyle = "{CYAN}";
-          ctx.fill();
-
-          ctx.fillStyle = "{SLATE}";
-          ctx.font = "500 16px 'DM Sans', sans-serif";
-          ctx.fillText("Changed", sx + 22, 93);
-
-          ctx.fillStyle = "#0e7490";
-          ctx.font = "800 34px Sora, sans-serif";
-          ctx.fillText(rateText, sx, 134);
-
-          ctx.fillStyle = "{MUTED}";
-          ctx.font = "400 15px 'DM Sans', sans-serif";
-          ctx.fillText(`${{changedVal.toLocaleString()}} records`, sx, 158);
-
-          ctx.beginPath();
-          ctx.arc(sx + 6, 198, 6, 0, Math.PI * 2);
-          ctx.fillStyle = "#94a3b8";
-          ctx.fill();
-
-          ctx.fillStyle = "{SLATE}";
-          ctx.font = "500 16px 'DM Sans', sans-serif";
-          ctx.fillText("Unchanged", sx + 22, 203);
-
-          ctx.fillStyle = "{INK}";
-          ctx.font = "800 34px Sora, sans-serif";
-          ctx.fillText(unchangedText, sx, 244);
-
-          ctx.fillStyle = "{MUTED}";
-          ctx.font = "400 15px 'DM Sans', sans-serif";
-          ctx.fillText(`${{unchangedVal.toLocaleString()}} records`, sx, 268);
-
-          const link = document.createElement("a");
-          link.download = "normalization_change_analysis.png";
-          link.href = canvas.toDataURL("image/png");
-          link.click();
-        }});
-      </script>
-    </body>
-    </html>
-    """
-        components.html(norm_card_html, height=300, scrolling=False)
-        st.caption("Change rate measures text differences, not normalization correctness or classification improvement.")
-        st.markdown("<br>", unsafe_allow_html=True)
-
-        section("Normalization Quality Assessment")
-        st.caption("Preliminary assessment of 100 sampled records. Assessment considers the appropriateness of normalization and preservation of original meaning.")
-        qual_card_html = f"""<!DOCTYPE html>
-    <html>
-    <head>
-    <meta charset="utf-8">
-    <style>
-      @import url('{FONT_URL}');
-      * {{ box-sizing: border-box; }}
-      html, body {{
-        margin: 0;
-        padding: 0;
-        background: transparent !important;
-        font-family: 'DM Sans', sans-serif;
-        color: {INK};
-      }}
-      .card {{
-        position: relative;
-        background: transparent !important;
-        border: 0 !important;
-        border-radius: 0;
-        padding: 12px 20px;
-        box-shadow: none !important;
-      }}
-      .hover-bar {{
-        position: absolute;
-        top: 8px;
-        right: 12px;
-        display: inline-flex;
-        align-items: center;
-        gap: 2px;
-        padding: 4px 6px;
-        border-radius: 6px;
-        background: rgba(68, 68, 68, 0.78);
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.18s ease;
-        z-index: 10;
-      }}
-      .card:hover .hover-bar {{
-        opacity: 1;
-        pointer-events: auto;
-      }}
-      .cam-btn {{
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 28px;
-        height: 24px;
-        border: 0;
-        border-radius: 4px;
-        background: transparent;
-        color: rgba(255, 255, 255, 0.85);
-        cursor: pointer;
-        padding: 0;
-        transition: background 0.15s ease, color 0.15s ease;
-      }}
-      .cam-btn:hover {{
-        background: rgba(255, 255, 255, 0.16);
-        color: #ffffff;
-      }}
-      .grid {{
-        display: grid;
-        grid-template-columns: 1.15fr 1fr;
-        align-items: center;
-        gap: 20px;
-      }}
-      .donut-box {{
-        position: relative;
-        width: 100%;
-        max-width: 280px;
-        height: 250px;
-        margin: 0 auto;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }}
-      .donut-center {{
-        position: absolute;
-        text-align: center;
-        pointer-events: none;
-      }}
-      .donut-center b {{
-        display: block;
-        font-family: 'Sora', sans-serif;
-        font-size: 28px;
-        font-weight: 800;
-        color: {INK};
-        line-height: 1.15;
-      }}
-      .donut-center span {{
-        display: block;
-        font-size: 13px;
-        color: {MUTED};
-        margin-top: 2px;
-      }}
-      .stats {{
-        display: flex;
-        flex-direction: column;
-        gap: 18px;
-        padding: 6px 12px;
-      }}
-      .stat-label {{
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 15px;
-        color: {SLATE};
-        font-weight: 500;
-      }}
-      .dot {{
-        width: 11px;
-        height: 11px;
-        border-radius: 50%;
-        display: inline-block;
-      }}
-      .pct-correct {{
-        font-family: 'Sora', sans-serif;
-        font-size: 32px;
-        font-weight: 800;
-        color: #0e7490;
-        line-height: 1.15;
-        margin-top: 4px;
-      }}
-      .pct-partial {{
-        font-family: 'Sora', sans-serif;
-        font-size: 32px;
-        font-weight: 800;
-        color: #b45309;
-        line-height: 1.15;
-        margin-top: 4px;
-      }}
-      .pct-other {{
-        font-family: 'Sora', sans-serif;
-        font-size: 26px;
-        font-weight: 800;
-        color: {INK};
-        line-height: 1.15;
-        margin-top: 4px;
-      }}
-      .sub-cnt {{
-        font-size: 14px;
-        color: {MUTED};
-        margin-top: 2px;
-      }}
-      @media (max-width: 640px) {{
-        .grid {{ grid-template-columns: 1fr; }}
-      }}
-    </style>
-    </head>
-    <body>
-      <div class="card" id="qualExportCard">
-        <div class="hover-bar" title="Export card">
-          <button class="cam-btn" id="downloadQualPng" type="button" title="Download plot as PNG" aria-label="Download plot as PNG">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M9 4L7.17 6H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-3.17L15 4H9zm3 13c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
-            </svg>
-          </button>
-        </div>
-        <div class="grid">
-          <div class="donut-box">
-            <svg id="qualDonutSvg" width="230" height="230" viewBox="0 0 230 230">
-              <g id="qualDonutSlices" transform="translate(115, 115)"></g>
-            </svg>
-            <div class="donut-center">
-              <b>100</b>
-              <span>Sampled records</span>
-            </div>
-          </div>
-          <div class="stats">
-            <div>
-              <div class="stat-label">
-                <span class="dot" style="background:{CYAN};"></span>
-                Correct
-              </div>
-              <div class="pct-correct">61%</div>
-              <div class="sub-cnt">61 records</div>
-            </div>
-            <div>
-              <div class="stat-label">
-                <span class="dot" style="background:{AMBER};"></span>
-                Partially Correct
-              </div>
-              <div class="pct-partial">33%</div>
-              <div class="sub-cnt">33 records</div>
-            </div>
-            <div>
-              <div class="stat-label">
-                <span class="dot" style="background:#cbd5e1;"></span>
-                Other / Incorrect
-              </div>
-              <div class="pct-other">6%</div>
-              <div class="sub-cnt">6 records</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <script>
-        const qTotal = 100;
-        const qCorrect = 61;
-        const qPartial = 33;
-        const qOther = 6;
-
-        const qrOuter = 104;
-        const qrInner = 70;
-        const qg = document.getElementById("qualDonutSlices");
-
-        function qPolar(r, angleDeg) {{
-          const rad = (angleDeg - 90) * Math.PI / 180.0;
-          return {{ x: r * Math.cos(rad), y: r * Math.sin(rad) }};
-        }}
-
-        function qDonutPath(rIn, rOut, startDeg, endDeg) {{
-          if (endDeg - startDeg >= 359.99) endDeg = startDeg + 359.99;
-          const largeArc = (endDeg - startDeg) > 180 ? 1 : 0;
-          const p1 = qPolar(rOut, startDeg);
-          const p2 = qPolar(rOut, endDeg);
-          const p3 = qPolar(rIn, endDeg);
-          const p4 = qPolar(rIn, startDeg);
-          return [
-            `M ${{p1.x.toFixed(2)}} ${{p1.y.toFixed(2)}}`,
-            `A ${{rOut}} ${{rOut}} 0 ${{largeArc}} 1 ${{p2.x.toFixed(2)}} ${{p2.y.toFixed(2)}}`,
-            `L ${{p3.x.toFixed(2)}} ${{p3.y.toFixed(2)}}`,
-            `A ${{rIn}} ${{rIn}} 0 ${{largeArc}} 0 ${{p4.x.toFixed(2)}} ${{p4.y.toFixed(2)}}`,
-            "Z"
-          ].join(" ");
-        }}
-
-        const a1 = (qCorrect / qTotal) * 360;
-        const a2 = a1 + (qPartial / qTotal) * 360;
-        const qSlices = [
-          {{ start: 0, end: a1, fill: "{CYAN}" }},
-          {{ start: a1, end: a2, fill: "{AMBER}" }},
-          {{ start: a2, end: 360, fill: "#cbd5e1" }},
-        ];
-
-        qSlices.forEach(s => {{
-          if (s.end > s.start) {{
-            const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-            path.setAttribute("d", qDonutPath(qrInner, qrOuter, s.start, s.end));
-            path.setAttribute("fill", s.fill);
-            qg.appendChild(path);
-          }}
-        }});
-
-        document.getElementById("downloadQualPng").addEventListener("click", () => {{
-          const scale = 2;
-          const w = 760;
-          const h = 340;
-          const canvas = document.createElement("canvas");
-          canvas.width = w * scale;
-          canvas.height = h * scale;
-          const ctx = canvas.getContext("2d");
-          ctx.scale(scale, scale);
-          ctx.clearRect(0, 0, w, h);
-
-          const cx = 205;
-          const cy = h / 2;
-          const outerR = 108;
-          const innerR = 72;
-          const startRad = -Math.PI / 2;
-          const rad1 = startRad + (a1 * Math.PI) / 180;
-          const rad2 = startRad + (a2 * Math.PI) / 180;
-          const endRad = startRad + Math.PI * 2;
-
-          function drawSeg(sRad, eRad, color) {{
-            ctx.beginPath();
-            ctx.arc(cx, cy, outerR, sRad, eRad, false);
-            ctx.arc(cx, cy, innerR, eRad, sRad, true);
-            ctx.closePath();
-            ctx.fillStyle = color;
-            ctx.fill();
-          }}
-
-          drawSeg(startRad, rad1, "{CYAN}");
-          drawSeg(rad1, rad2, "{AMBER}");
-          drawSeg(rad2, endRad, "#cbd5e1");
-
-          ctx.textAlign = "center";
-          ctx.fillStyle = "{INK}";
-          ctx.font = "800 30px Sora, sans-serif";
-          ctx.fillText("100", cx, cy - 2);
-          ctx.fillStyle = "{MUTED}";
-          ctx.font = "500 14px 'DM Sans', sans-serif";
-          ctx.fillText("Sampled records", cx, cy + 22);
-
-          const sx = 405;
-          ctx.textAlign = "left";
-
-          ctx.beginPath(); ctx.arc(sx + 6, 68, 6, 0, Math.PI * 2); ctx.fillStyle = "{CYAN}"; ctx.fill();
-          ctx.fillStyle = "{SLATE}"; ctx.font = "500 15px 'DM Sans', sans-serif"; ctx.fillText("Correct", sx + 22, 73);
-          ctx.fillStyle = "#0e7490"; ctx.font = "800 30px Sora, sans-serif"; ctx.fillText("61%", sx, 108);
-          ctx.fillStyle = "{MUTED}"; ctx.font = "400 14px 'DM Sans', sans-serif"; ctx.fillText("61 records", sx, 128);
-
-          ctx.beginPath(); ctx.arc(sx + 6, 158, 6, 0, Math.PI * 2); ctx.fillStyle = "{AMBER}"; ctx.fill();
-          ctx.fillStyle = "{SLATE}"; ctx.font = "500 15px 'DM Sans', sans-serif"; ctx.fillText("Partially Correct", sx + 22, 163);
-          ctx.fillStyle = "#b45309"; ctx.font = "800 30px Sora, sans-serif"; ctx.fillText("33%", sx, 198);
-          ctx.fillStyle = "{MUTED}"; ctx.font = "400 14px 'DM Sans', sans-serif"; ctx.fillText("33 records", sx, 218);
-
-          ctx.beginPath(); ctx.arc(sx + 6, 248, 6, 0, Math.PI * 2); ctx.fillStyle = "#cbd5e1"; ctx.fill();
-          ctx.fillStyle = "{SLATE}"; ctx.font = "500 15px 'DM Sans', sans-serif"; ctx.fillText("Other / Incorrect", sx + 22, 253);
-          ctx.fillStyle = "{INK}"; ctx.font = "800 26px Sora, sans-serif"; ctx.fillText("6%", sx, 285);
-          ctx.fillStyle = "{MUTED}"; ctx.font = "400 14px 'DM Sans', sans-serif"; ctx.fillText("6 records", sx, 305);
-
-          const link = document.createElement("a");
-          link.download = "normalization_quality_assessment.png";
-          link.href = canvas.toDataURL("image/png");
-          link.click();
-        }});
-      </script>
-    </body>
-    </html>
-    """
-        components.html(qual_card_html, height=340, scrolling=False)
-        st.markdown("<br>", unsafe_allow_html=True)
-
-        section("Selected Normalization Examples")
-        st.caption("Selected actual examples illustrating language variations. Bold words show changes.")
-        if norm_ready:
-            selected_pairs = [
-                ('dia tak brake dia ke kanan terus', 'dia tidak brek dia ke kanan terus'),
-                ('tak jaga jarak bila kereta depan dah eksiden tak cukup jarak nak elak pastu panik', 'tidak jaga jarak bila kereta depan dah kemalangan tidak cukup jarak hendak elak pastu panik'),
-                ('tak berbaloi menghadap jem harini sebab dia accident masuk longkang', 'tidak berbaloi menghadap kesesakan harini sebab dia kemalangan masuk longkang'),
-                ('will motor blame car in emergency lane hmm', 'will motosikal blame car in emergency lane hmm'),
-                ('tak guna gak kalau diorang boleh bawak keta sambil mabuk ingat diorang kesah ke pasal lesen kereta', 'tidak guna juga kalau diorang boleh bawa kereta sambil mabuk ingat diorang kesah ke sebab lesen kereta'),
-                ('real accident also look like ai jalan lurus pon boleh eksiden', 'real kemalangan also look like ai jalan lurus pon boleh kemalangan'),
-                ('tolong la bagi hukuman berat kat driver yg mcm ni membahayakan nyawa orang lain', 'tolong la bagi hukuman berat dekat driver yang macam ni membahayakan nyawa orang lain'),
-                ('week in week out asyik ada kemalangan langgar stationary vehicle kat plus highway pls be careful gais', 'week in week out asyik ada kemalangan langgar stationary vehicle kat plus highway pls be careful gais'),
-                ('pompuan kalau bawak kete abis lebar jalan die sapu buat racing line', 'pompuan kalau bawa kereta abis lebar jalan die sapu buat racing line'),
-                ('yg wanita mabuk accident semalam dapat sehari je penjara undang2 cam gampang', 'yang wanita mabuk kemalangan semalam dapat sehari sahaja penjara undang2 macam gampang'),
-            ]
-            available_pairs = set(valid_norm.loc[changed_mask, ["cleaned_text", "normalized_text"]].itertuples(index=False, name=None))
-            examples = [pair for pair in selected_pairs if pair in available_pairs]
-
-            def highlight_changes(before, after):
-                left, right = before.split(), after.split()
-                left_html, right_html = [], []
-                for tag, i, j, k, l in SequenceMatcher(None, left, right, autojunk=False).get_opcodes():
-                    a = html.escape(" ".join(left[i:j]))
-                    b = html.escape(" ".join(right[k:l]))
-                    if tag != "equal":
-                        a = f"<strong>{a}</strong>" if a else ""
-                        b = f"<strong>{b}</strong>" if b else ""
-                    if a: left_html.append(a)
-                    if b: right_html.append(b)
-                return " ".join(left_html), " ".join(right_html)
-
-            if examples:
-                tbl = "<table class='manglish-table'><thead><tr><th>Before Normalization</th><th>After Normalization</th></tr></thead><tbody>"
-                for before, after in examples:
-                    left, right = highlight_changes(before, after)
-                    tbl += f"<tr><td>{left}</td><td>{right}</td></tr>"
-                st.markdown(tbl + "</tbody></table>", unsafe_allow_html=True)
-            else:
-                st.info("The selected examples were not found in the current workbook.")
-        else:
-            st.info("Actual examples require data/normalization_comparison.xlsx with cleaned_text and normalized_text columns.")
-
-        st.markdown("<br>", unsafe_allow_html=True)
-    st.markdown("<div style='text-align:center;color:#64748b'>↓</div>", unsafe_allow_html=True)
-    st.markdown(f"**Normalized Dataset · {norm_total:,} records**")
-    st.markdown("<div style='text-align:center;color:#64748b'>↙ &nbsp;&nbsp;&nbsp;&nbsp; ↘</div>", unsafe_allow_html=True)
-    rf_col, xl_col = st.columns(2)
-    with rf_col:
-        st.markdown("**Random Forest — Statistical approach**")
-        with st.expander("03A · Word Tokenization", expanded=False):
-            st.write("Regular expressions split normalized text into words and numbers, retaining internal apostrophes where present.")
-            st.code("kereta | kemalangan | sebab | jalan | licin", language=None)
-            st.caption("Illustrative tokens. The saved workbook stores the filtered output, not a separate pre-filter token list.")
-            if prep is not None and required.issubset(prep.columns):
-                st.metric("Tokens before filtering (whitespace count)", f"{int(prep['token_count_before'].sum()):,}")
-        st.markdown("↓")
-        with st.expander("04A · Stopword Removal", expanded=False):
-                section("Tokenization and Stopword Removal")
-                st.markdown("Random Forest uses regex word tokenization, combining NLTK English stopwords with a custom Malay stopword list. Negation and accident-related words are excluded from the removal list.")
-                st.caption("Protected terms from the source code")
-                st.write(", ".join(['akibat', "aren't", 'banjir', 'bas', 'belum', 'bergesel', 'berhenti', 'brek', 'bukan', 'cannot', 'cant', "couldn't", 'cuai', "didn't", "don't", 'elak', 'enjin', 'gagal', 'gelap', 'hilang', 'hujan', "isn't", 'jalan', 'jambatan', 'jangan', 'kaki', 'kawalan', 'kemalangan', 'kena', 'kerana', 'kereta', 'laju', 'langgar', 'lebuh', 'licin', 'lori', 'lubang', 'mabuk', 'melanggar', 'melulu', 'memandu', 'mencilok', 'mengantuk', 'mengejut', 'mengelak', 'merempuh', 'mesej', 'motosikal', 'never', 'no', 'none', 'nor', 'not', 'orang', 'pancit', 'pandu', 'pejalan', 'pemandu', 'penunggang', 'perlanggaran', 'punca', 'raya', 'rempuh', 'rosak', 'sebab', 'selekoh', 'sempat', "shouldn't", 'simpang', 'stereng', 'tak', 'tanpa', 'tayar', 'telefon', 'terbabas', 'terbalik', 'terlanggar', 'terlelap', 'tiada', 'tidak', 'tidur', 'trafik', "wasn't", "weren't", 'without', "wouldn't"]))
-                if prep is not None and required.issubset(prep.columns) and not prep.empty:
-                    before = int(prep["token_count_before"].sum())
-                    after = int(prep["token_count_after"].sum())
-                    removed = before - after
-                    a,b,c,d = st.columns(4)
-                    a.metric("Tokens before", f"{before:,}")
-                    b.metric("Tokens after", f"{after:,}")
-                    c.metric("Net reduction", f"{removed:,}")
-                    d.metric("Reduction rate", f"{100*removed/before:.2f}%" if before else "N/A")
-                    fig = px.bar(pd.DataFrame({"Stage": ["Before filtering", "After filtering"], "Tokens": [before, after]}), x="Stage", y="Tokens", text="Tokens", color="Stage", color_discrete_sequence=[CYAN, VIOLET])
-                    fig.update_traces(texttemplate="%{text:,}", textposition="outside")
-                    fig.update_layout(showlegend=False, height=340, margin=dict(t=35,b=20), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
-                    st.plotly_chart(fig, use_container_width=True)
-                    st.caption(f"Empty tokenized records: {int(prep['tokenized_text'].fillna('').astype(str).str.strip().eq('').sum()):,}. Net reduction includes any differences introduced by regex tokenization.")
-                st.markdown("**Illustrative example:** `dia tidak sempat tekan brek kerana jalan itu licin` → `tidak sempat tekan brek kerana jalan licin`.")
-                st.caption("Negation and causal terms are protected; the example is illustrative, not a saved dataset record.")
-
-        st.markdown("↓")
-        with st.expander("05A · TF-IDF Representation", expanded=False):
-            st.write("Unigrams and bigrams; maximum 15,000 features; minimum document frequency 2. The vocabulary is fitted only on training data. SMOTE is applied to training features only.")
-    with xl_col:
-        st.markdown("**XLM-RoBERTa — Contextual approach**")
-        with st.expander("03B · Subword Tokenization", expanded=False):
-            st.write("XLM-RoBERTa uses subword tokens rather than the Random Forest word-filtering pipeline. Exact tokenizer settings are not available in the supplied training script.")
-        st.markdown("↓")
-        with st.expander("04B · Input Encoding", expanded=False):
-            st.write("The training script loads prepared encodings and labels. Padding and truncation settings cannot be verified from that script.")
-        st.markdown("↓")
-        with st.expander("05B · Contextual Representation", expanded=False):
-            st.write("XLM-RoBERTa learns contextual representations for sequence classification and uses weighted cross-entropy during training.")
-    st.caption("Word tokenization and stopword removal are specific to the Random Forest branch.")
-    st.markdown("<br>", unsafe_allow_html=True)
-    section("Step-by-Step Text Transformation")
     if prep is not None and required.issubset(prep.columns) and not prep.empty:
         valid = prep.dropna(subset=list(required)).copy()
         platform = st.selectbox("Sample platform", ["All platforms"] + sorted(valid["platform"].dropna().astype(str).unique().tolist()), key="prep_platform") if "platform" in valid else "All platforms"
@@ -1456,6 +833,706 @@ with tab_features:
             st.info("No matching records.")
     else:
         st.info("Add data/tokenized_stopped_dataset.xlsx to display actual transformations and token statistics.")
+
+    section("Normalization Change Analysis")
+    norm_card_html = f"""<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @import url('{FONT_URL}');
+  * {{ box-sizing: border-box; }}
+  html, body {{
+    margin: 0;
+    padding: 0;
+    background: transparent !important;
+    font-family: 'DM Sans', sans-serif;
+    color: {INK};
+  }}
+  .card {{
+    position: relative;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0;
+    padding: 12px 20px;
+    box-shadow: none !important;
+  }}
+  .hover-bar {{
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 6px;
+    border-radius: 6px;
+    background: rgba(68, 68, 68, 0.78);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+    z-index: 10;
+  }}
+  .card:hover .hover-bar {{
+    opacity: 1;
+    pointer-events: auto;
+  }}
+  .cam-btn {{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 24px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.85);
+    cursor: pointer;
+    padding: 0;
+    transition: background 0.15s ease, color 0.15s ease;
+  }}
+  .cam-btn:hover {{
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+  }}
+  .grid {{
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    align-items: center;
+    gap: 20px;
+  }}
+  .donut-box {{
+    position: relative;
+    width: 100%;
+    max-width: 280px;
+    height: 250px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }}
+  .donut-center {{
+    position: absolute;
+    text-align: center;
+    pointer-events: none;
+  }}
+  .donut-center b {{
+    display: block;
+    font-family: 'Sora', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    color: {INK};
+    line-height: 1.15;
+  }}
+  .donut-center span {{
+    display: block;
+    font-size: 13px;
+    color: {MUTED};
+    margin-top: 2px;
+  }}
+  .stats {{
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    padding: 6px 12px;
+  }}
+  .stat-label {{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    color: {SLATE};
+    font-weight: 500;
+  }}
+  .dot {{
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    display: inline-block;
+  }}
+  .pct-changed {{
+    font-family: 'Sora', sans-serif;
+    font-size: 32px;
+    font-weight: 800;
+    color: #0e7490;
+    line-height: 1.15;
+    margin-top: 4px;
+  }}
+  .pct-unchanged {{
+    font-family: 'Sora', sans-serif;
+    font-size: 32px;
+    font-weight: 800;
+    color: {INK};
+    line-height: 1.15;
+    margin-top: 4px;
+  }}
+  .sub-cnt {{
+    font-size: 14px;
+    color: {MUTED};
+    margin-top: 2px;
+  }}
+  @media (max-width: 640px) {{
+    .grid {{ grid-template-columns: 1fr; }}
+  }}
+</style>
+</head>
+<body>
+  <div class="card" id="normExportCard">
+    <div class="hover-bar" title="Export card">
+      <button class="cam-btn" id="downloadCardPng" type="button" title="Download plot as PNG" aria-label="Download plot as PNG">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M9 4L7.17 6H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-3.17L15 4H9zm3 13c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
+        </svg>
+      </button>
+    </div>
+    <div class="grid">
+      <div class="donut-box">
+        <svg id="donutSvg" width="230" height="230" viewBox="0 0 230 230">
+          <g id="donutSlices" transform="translate(115, 115)"></g>
+        </svg>
+        <div class="donut-center">
+          <b>{norm_total:,}</b>
+          <span>Total records</span>
+        </div>
+      </div>
+      <div class="stats">
+        <div>
+          <div class="stat-label">
+            <span class="dot" style="background:{CYAN};"></span>
+            Changed
+          </div>
+          <div class="pct-changed">{norm_rate:.2f}%</div>
+          <div class="sub-cnt">{norm_changed:,} records</div>
+        </div>
+        <div>
+          <div class="stat-label">
+            <span class="dot" style="background:#94a3b8;"></span>
+            Unchanged
+          </div>
+          <div class="pct-unchanged">{unchanged_rate:.2f}%</div>
+          <div class="sub-cnt">{norm_unchanged:,} records</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const totalVal = {norm_total};
+    const changedVal = {norm_changed};
+    const unchangedVal = {norm_unchanged};
+    const rateText = "{norm_rate:.2f}%";
+    const unchangedText = "{unchanged_rate:.2f}%";
+
+    const rOuter = 104;
+    const rInner = 70;
+    const g = document.getElementById("donutSlices");
+
+    function polarToCartesian(r, angleDeg) {{
+      const rad = (angleDeg - 90) * Math.PI / 180.0;
+      return {{ x: r * Math.cos(rad), y: r * Math.sin(rad) }};
+    }}
+
+    function donutArcPath(rIn, rOut, startDeg, endDeg) {{
+      if (endDeg - startDeg >= 359.99) endDeg = startDeg + 359.99;
+      const largeArc = (endDeg - startDeg) > 180 ? 1 : 0;
+      const p1 = polarToCartesian(rOut, startDeg);
+      const p2 = polarToCartesian(rOut, endDeg);
+      const p3 = polarToCartesian(rIn, endDeg);
+      const p4 = polarToCartesian(rIn, startDeg);
+      return [
+        `M ${{p1.x.toFixed(2)}} ${{p1.y.toFixed(2)}}`,
+        `A ${{rOut}} ${{rOut}} 0 ${{largeArc}} 1 ${{p2.x.toFixed(2)}} ${{p2.y.toFixed(2)}}`,
+        `L ${{p3.x.toFixed(2)}} ${{p3.y.toFixed(2)}}`,
+        `A ${{rIn}} ${{rIn}} 0 ${{largeArc}} 0 ${{p4.x.toFixed(2)}} ${{p4.y.toFixed(2)}}`,
+        "Z"
+      ].join(" ");
+    }}
+
+    const changedAngle = totalVal > 0 ? (changedVal / totalVal) * 360 : 0;
+    const slices = [
+      {{ start: 0, end: changedAngle, fill: "{CYAN}" }},
+      {{ start: changedAngle, end: 360, fill: "#cbd5e1" }},
+    ];
+
+    slices.forEach(s => {{
+      if (s.end > s.start) {{
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", donutArcPath(rInner, rOuter, s.start, s.end));
+        path.setAttribute("fill", s.fill);
+        g.appendChild(path);
+      }}
+    }});
+
+    document.getElementById("downloadCardPng").addEventListener("click", () => {{
+      const scale = 2;
+      const w = 760;
+      const h = 320;
+      const canvas = document.createElement("canvas");
+      canvas.width = w * scale;
+      canvas.height = h * scale;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(scale, scale);
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = 205;
+      const cy = h / 2;
+      const outerR = 108;
+      const innerR = 72;
+      const startRad = -Math.PI / 2;
+      const splitRad = startRad + (changedAngle * Math.PI) / 180;
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, outerR, startRad, splitRad, false);
+      ctx.arc(cx, cy, innerR, splitRad, startRad, true);
+      ctx.closePath();
+      ctx.fillStyle = "{CYAN}";
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, outerR, splitRad, startRad + Math.PI * 2, false);
+      ctx.arc(cx, cy, innerR, startRad + Math.PI * 2, splitRad, true);
+      ctx.closePath();
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fill();
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "{INK}";
+      ctx.font = "800 30px Sora, sans-serif";
+      ctx.fillText(totalVal.toLocaleString(), cx, cy - 2);
+      ctx.fillStyle = "{MUTED}";
+      ctx.font = "500 14px 'DM Sans', sans-serif";
+      ctx.fillText("Total records", cx, cy + 22);
+
+      const sx = 405;
+      ctx.textAlign = "left";
+
+      ctx.beginPath();
+      ctx.arc(sx + 6, 88, 6, 0, Math.PI * 2);
+      ctx.fillStyle = "{CYAN}";
+      ctx.fill();
+
+      ctx.fillStyle = "{SLATE}";
+      ctx.font = "500 16px 'DM Sans', sans-serif";
+      ctx.fillText("Changed", sx + 22, 93);
+
+      ctx.fillStyle = "#0e7490";
+      ctx.font = "800 34px Sora, sans-serif";
+      ctx.fillText(rateText, sx, 134);
+
+      ctx.fillStyle = "{MUTED}";
+      ctx.font = "400 15px 'DM Sans', sans-serif";
+      ctx.fillText(`${{changedVal.toLocaleString()}} records`, sx, 158);
+
+      ctx.beginPath();
+      ctx.arc(sx + 6, 198, 6, 0, Math.PI * 2);
+      ctx.fillStyle = "#94a3b8";
+      ctx.fill();
+
+      ctx.fillStyle = "{SLATE}";
+      ctx.font = "500 16px 'DM Sans', sans-serif";
+      ctx.fillText("Unchanged", sx + 22, 203);
+
+      ctx.fillStyle = "{INK}";
+      ctx.font = "800 34px Sora, sans-serif";
+      ctx.fillText(unchangedText, sx, 244);
+
+      ctx.fillStyle = "{MUTED}";
+      ctx.font = "400 15px 'DM Sans', sans-serif";
+      ctx.fillText(`${{unchangedVal.toLocaleString()}} records`, sx, 268);
+
+      const link = document.createElement("a");
+      link.download = "normalization_change_analysis.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    }});
+  </script>
+</body>
+</html>
+"""
+    components.html(norm_card_html, height=300, scrolling=False)
+    st.caption("Change rate measures text differences, not normalization correctness or classification improvement.")
+    st.markdown("<br>", unsafe_allow_html=True)
+
+    section("Normalization Quality Assessment")
+    st.caption("Preliminary assessment of 100 sampled records. Assessment considers the appropriateness of normalization and preservation of original meaning.")
+    qual_card_html = f"""<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @import url('{FONT_URL}');
+  * {{ box-sizing: border-box; }}
+  html, body {{
+    margin: 0;
+    padding: 0;
+    background: transparent !important;
+    font-family: 'DM Sans', sans-serif;
+    color: {INK};
+  }}
+  .card {{
+    position: relative;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0;
+    padding: 12px 20px;
+    box-shadow: none !important;
+  }}
+  .hover-bar {{
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 6px;
+    border-radius: 6px;
+    background: rgba(68, 68, 68, 0.78);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease;
+    z-index: 10;
+  }}
+  .card:hover .hover-bar {{
+    opacity: 1;
+    pointer-events: auto;
+  }}
+  .cam-btn {{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 24px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: rgba(255, 255, 255, 0.85);
+    cursor: pointer;
+    padding: 0;
+    transition: background 0.15s ease, color 0.15s ease;
+  }}
+  .cam-btn:hover {{
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+  }}
+  .grid {{
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    align-items: center;
+    gap: 20px;
+  }}
+  .donut-box {{
+    position: relative;
+    width: 100%;
+    max-width: 280px;
+    height: 250px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }}
+  .donut-center {{
+    position: absolute;
+    text-align: center;
+    pointer-events: none;
+  }}
+  .donut-center b {{
+    display: block;
+    font-family: 'Sora', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    color: {INK};
+    line-height: 1.15;
+  }}
+  .donut-center span {{
+    display: block;
+    font-size: 13px;
+    color: {MUTED};
+    margin-top: 2px;
+  }}
+  .stats {{
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 6px 12px;
+  }}
+  .stat-label {{
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    color: {SLATE};
+    font-weight: 500;
+  }}
+  .dot {{
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    display: inline-block;
+  }}
+  .pct-correct {{
+    font-family: 'Sora', sans-serif;
+    font-size: 32px;
+    font-weight: 800;
+    color: #0e7490;
+    line-height: 1.15;
+    margin-top: 4px;
+  }}
+  .pct-partial {{
+    font-family: 'Sora', sans-serif;
+    font-size: 32px;
+    font-weight: 800;
+    color: #b45309;
+    line-height: 1.15;
+    margin-top: 4px;
+  }}
+  .pct-other {{
+    font-family: 'Sora', sans-serif;
+    font-size: 26px;
+    font-weight: 800;
+    color: {INK};
+    line-height: 1.15;
+    margin-top: 4px;
+  }}
+  .sub-cnt {{
+    font-size: 14px;
+    color: {MUTED};
+    margin-top: 2px;
+  }}
+  @media (max-width: 640px) {{
+    .grid {{ grid-template-columns: 1fr; }}
+  }}
+</style>
+</head>
+<body>
+  <div class="card" id="qualExportCard">
+    <div class="hover-bar" title="Export card">
+      <button class="cam-btn" id="downloadQualPng" type="button" title="Download plot as PNG" aria-label="Download plot as PNG">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M9 4L7.17 6H4c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-3.17L15 4H9zm3 13c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
+        </svg>
+      </button>
+    </div>
+    <div class="grid">
+      <div class="donut-box">
+        <svg id="qualDonutSvg" width="230" height="230" viewBox="0 0 230 230">
+          <g id="qualDonutSlices" transform="translate(115, 115)"></g>
+        </svg>
+        <div class="donut-center">
+          <b>100</b>
+          <span>Sampled records</span>
+        </div>
+      </div>
+      <div class="stats">
+        <div>
+          <div class="stat-label">
+            <span class="dot" style="background:{CYAN};"></span>
+            Correct
+          </div>
+          <div class="pct-correct">61%</div>
+          <div class="sub-cnt">61 records</div>
+        </div>
+        <div>
+          <div class="stat-label">
+            <span class="dot" style="background:{AMBER};"></span>
+            Partially Correct
+          </div>
+          <div class="pct-partial">33%</div>
+          <div class="sub-cnt">33 records</div>
+        </div>
+        <div>
+          <div class="stat-label">
+            <span class="dot" style="background:#cbd5e1;"></span>
+            Other / Incorrect
+          </div>
+          <div class="pct-other">6%</div>
+          <div class="sub-cnt">6 records</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const qTotal = 100;
+    const qCorrect = 61;
+    const qPartial = 33;
+    const qOther = 6;
+
+    const qrOuter = 104;
+    const qrInner = 70;
+    const qg = document.getElementById("qualDonutSlices");
+
+    function qPolar(r, angleDeg) {{
+      const rad = (angleDeg - 90) * Math.PI / 180.0;
+      return {{ x: r * Math.cos(rad), y: r * Math.sin(rad) }};
+    }}
+
+    function qDonutPath(rIn, rOut, startDeg, endDeg) {{
+      if (endDeg - startDeg >= 359.99) endDeg = startDeg + 359.99;
+      const largeArc = (endDeg - startDeg) > 180 ? 1 : 0;
+      const p1 = qPolar(rOut, startDeg);
+      const p2 = qPolar(rOut, endDeg);
+      const p3 = qPolar(rIn, endDeg);
+      const p4 = qPolar(rIn, startDeg);
+      return [
+        `M ${{p1.x.toFixed(2)}} ${{p1.y.toFixed(2)}}`,
+        `A ${{rOut}} ${{rOut}} 0 ${{largeArc}} 1 ${{p2.x.toFixed(2)}} ${{p2.y.toFixed(2)}}`,
+        `L ${{p3.x.toFixed(2)}} ${{p3.y.toFixed(2)}}`,
+        `A ${{rIn}} ${{rIn}} 0 ${{largeArc}} 0 ${{p4.x.toFixed(2)}} ${{p4.y.toFixed(2)}}`,
+        "Z"
+      ].join(" ");
+    }}
+
+    const a1 = (qCorrect / qTotal) * 360;
+    const a2 = a1 + (qPartial / qTotal) * 360;
+    const qSlices = [
+      {{ start: 0, end: a1, fill: "{CYAN}" }},
+      {{ start: a1, end: a2, fill: "{AMBER}" }},
+      {{ start: a2, end: 360, fill: "#cbd5e1" }},
+    ];
+
+    qSlices.forEach(s => {{
+      if (s.end > s.start) {{
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", qDonutPath(qrInner, qrOuter, s.start, s.end));
+        path.setAttribute("fill", s.fill);
+        qg.appendChild(path);
+      }}
+    }});
+
+    document.getElementById("downloadQualPng").addEventListener("click", () => {{
+      const scale = 2;
+      const w = 760;
+      const h = 340;
+      const canvas = document.createElement("canvas");
+      canvas.width = w * scale;
+      canvas.height = h * scale;
+      const ctx = canvas.getContext("2d");
+      ctx.scale(scale, scale);
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = 205;
+      const cy = h / 2;
+      const outerR = 108;
+      const innerR = 72;
+      const startRad = -Math.PI / 2;
+      const rad1 = startRad + (a1 * Math.PI) / 180;
+      const rad2 = startRad + (a2 * Math.PI) / 180;
+      const endRad = startRad + Math.PI * 2;
+
+      function drawSeg(sRad, eRad, color) {{
+        ctx.beginPath();
+        ctx.arc(cx, cy, outerR, sRad, eRad, false);
+        ctx.arc(cx, cy, innerR, eRad, sRad, true);
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.fill();
+      }}
+
+      drawSeg(startRad, rad1, "{CYAN}");
+      drawSeg(rad1, rad2, "{AMBER}");
+      drawSeg(rad2, endRad, "#cbd5e1");
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = "{INK}";
+      ctx.font = "800 30px Sora, sans-serif";
+      ctx.fillText("100", cx, cy - 2);
+      ctx.fillStyle = "{MUTED}";
+      ctx.font = "500 14px 'DM Sans', sans-serif";
+      ctx.fillText("Sampled records", cx, cy + 22);
+
+      const sx = 405;
+      ctx.textAlign = "left";
+
+      ctx.beginPath(); ctx.arc(sx + 6, 68, 6, 0, Math.PI * 2); ctx.fillStyle = "{CYAN}"; ctx.fill();
+      ctx.fillStyle = "{SLATE}"; ctx.font = "500 15px 'DM Sans', sans-serif"; ctx.fillText("Correct", sx + 22, 73);
+      ctx.fillStyle = "#0e7490"; ctx.font = "800 30px Sora, sans-serif"; ctx.fillText("61%", sx, 108);
+      ctx.fillStyle = "{MUTED}"; ctx.font = "400 14px 'DM Sans', sans-serif"; ctx.fillText("61 records", sx, 128);
+
+      ctx.beginPath(); ctx.arc(sx + 6, 158, 6, 0, Math.PI * 2); ctx.fillStyle = "{AMBER}"; ctx.fill();
+      ctx.fillStyle = "{SLATE}"; ctx.font = "500 15px 'DM Sans', sans-serif"; ctx.fillText("Partially Correct", sx + 22, 163);
+      ctx.fillStyle = "#b45309"; ctx.font = "800 30px Sora, sans-serif"; ctx.fillText("33%", sx, 198);
+      ctx.fillStyle = "{MUTED}"; ctx.font = "400 14px 'DM Sans', sans-serif"; ctx.fillText("33 records", sx, 218);
+
+      ctx.beginPath(); ctx.arc(sx + 6, 248, 6, 0, Math.PI * 2); ctx.fillStyle = "#cbd5e1"; ctx.fill();
+      ctx.fillStyle = "{SLATE}"; ctx.font = "500 15px 'DM Sans', sans-serif"; ctx.fillText("Other / Incorrect", sx + 22, 253);
+      ctx.fillStyle = "{INK}"; ctx.font = "800 26px Sora, sans-serif"; ctx.fillText("6%", sx, 285);
+      ctx.fillStyle = "{MUTED}"; ctx.font = "400 14px 'DM Sans', sans-serif"; ctx.fillText("6 records", sx, 305);
+
+      const link = document.createElement("a");
+      link.download = "normalization_quality_assessment.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    }});
+  </script>
+</body>
+</html>
+"""
+    components.html(qual_card_html, height=340, scrolling=False)
+    st.markdown("<br>", unsafe_allow_html=True)
+
+    section("Selected Normalization Examples")
+    st.caption("Selected actual examples illustrating language variations. Bold words show changes.")
+    if norm_ready:
+        selected_pairs = [
+            ('dia tak brake dia ke kanan terus', 'dia tidak brek dia ke kanan terus'),
+            ('tak jaga jarak bila kereta depan dah eksiden tak cukup jarak nak elak pastu panik', 'tidak jaga jarak bila kereta depan dah kemalangan tidak cukup jarak hendak elak pastu panik'),
+            ('tak berbaloi menghadap jem harini sebab dia accident masuk longkang', 'tidak berbaloi menghadap kesesakan harini sebab dia kemalangan masuk longkang'),
+            ('will motor blame car in emergency lane hmm', 'will motosikal blame car in emergency lane hmm'),
+            ('tak guna gak kalau diorang boleh bawak keta sambil mabuk ingat diorang kesah ke pasal lesen kereta', 'tidak guna juga kalau diorang boleh bawa kereta sambil mabuk ingat diorang kesah ke sebab lesen kereta'),
+            ('real accident also look like ai jalan lurus pon boleh eksiden', 'real kemalangan also look like ai jalan lurus pon boleh kemalangan'),
+            ('tolong la bagi hukuman berat kat driver yg mcm ni membahayakan nyawa orang lain', 'tolong la bagi hukuman berat dekat driver yang macam ni membahayakan nyawa orang lain'),
+            ('week in week out asyik ada kemalangan langgar stationary vehicle kat plus highway pls be careful gais', 'week in week out asyik ada kemalangan langgar stationary vehicle kat plus highway pls be careful gais'),
+            ('pompuan kalau bawak kete abis lebar jalan die sapu buat racing line', 'pompuan kalau bawa kereta abis lebar jalan die sapu buat racing line'),
+            ('yg wanita mabuk accident semalam dapat sehari je penjara undang2 cam gampang', 'yang wanita mabuk kemalangan semalam dapat sehari sahaja penjara undang2 macam gampang'),
+        ]
+        available_pairs = set(valid_norm.loc[changed_mask, ["cleaned_text", "normalized_text"]].itertuples(index=False, name=None))
+        examples = [pair for pair in selected_pairs if pair in available_pairs]
+
+        def highlight_changes(before, after):
+            left, right = before.split(), after.split()
+            left_html, right_html = [], []
+            for tag, i, j, k, l in SequenceMatcher(None, left, right, autojunk=False).get_opcodes():
+                a = html.escape(" ".join(left[i:j]))
+                b = html.escape(" ".join(right[k:l]))
+                if tag != "equal":
+                    a = f"<strong>{a}</strong>" if a else ""
+                    b = f"<strong>{b}</strong>" if b else ""
+                if a: left_html.append(a)
+                if b: right_html.append(b)
+            return " ".join(left_html), " ".join(right_html)
+
+        if examples:
+            tbl = "<table class='manglish-table'><thead><tr><th>Before Normalization</th><th>After Normalization</th></tr></thead><tbody>"
+            for before, after in examples:
+                left, right = highlight_changes(before, after)
+                tbl += f"<tr><td>{left}</td><td>{right}</td></tr>"
+            st.markdown(tbl + "</tbody></table>", unsafe_allow_html=True)
+        else:
+            st.info("The selected examples were not found in the current workbook.")
+    else:
+        st.info("Actual examples require data/normalization_comparison.xlsx with cleaned_text and normalized_text columns.")
+
+    st.markdown("<br>", unsafe_allow_html=True)
+    section("Tokenization and Context-Safe Stopword Removal")
+    st.markdown("Random Forest uses regex word tokenization, combining NLTK English stopwords with a custom Malay stopword list. Negation and accident-related words are excluded from the removal list.")
+    st.caption("Protected terms from the source code")
+    with st.expander("View protected vocabulary"):
+        st.write(", ".join(['akibat', "aren't", 'banjir', 'bas', 'belum', 'bergesel', 'berhenti', 'brek', 'bukan', 'cannot', 'cant', "couldn't", 'cuai', "didn't", "don't", 'elak', 'enjin', 'gagal', 'gelap', 'hilang', 'hujan', "isn't", 'jalan', 'jambatan', 'jangan', 'kaki', 'kawalan', 'kemalangan', 'kena', 'kerana', 'kereta', 'laju', 'langgar', 'lebuh', 'licin', 'lori', 'lubang', 'mabuk', 'melanggar', 'melulu', 'memandu', 'mencilok', 'mengantuk', 'mengejut', 'mengelak', 'merempuh', 'mesej', 'motosikal', 'never', 'no', 'none', 'nor', 'not', 'orang', 'pancit', 'pandu', 'pejalan', 'pemandu', 'penunggang', 'perlanggaran', 'punca', 'raya', 'rempuh', 'rosak', 'sebab', 'selekoh', 'sempat', "shouldn't", 'simpang', 'stereng', 'tak', 'tanpa', 'tayar', 'telefon', 'terbabas', 'terbalik', 'terlanggar', 'terlelap', 'tiada', 'tidak', 'tidur', 'trafik', "wasn't", "weren't", 'without', "wouldn't"]))
+    if prep is not None and required.issubset(prep.columns) and not prep.empty:
+        before = int(prep["token_count_before"].sum())
+        after = int(prep["token_count_after"].sum())
+        removed = before - after
+        a,b,c,d = st.columns(4)
+        a.metric("Tokens before", f"{before:,}")
+        b.metric("Tokens after", f"{after:,}")
+        c.metric("Net reduction", f"{removed:,}")
+        d.metric("Reduction rate", f"{100*removed/before:.2f}%" if before else "N/A")
+        fig = px.bar(pd.DataFrame({"Stage": ["Before filtering", "After filtering"], "Tokens": [before, after]}), x="Stage", y="Tokens", text="Tokens", color="Stage", color_discrete_sequence=[CYAN, VIOLET])
+        fig.update_traces(texttemplate="%{text:,}", textposition="outside")
+        fig.update_layout(showlegend=False, height=340, margin=dict(t=35,b=20), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
+        st.plotly_chart(fig, use_container_width=True)
+        st.caption(f"Empty tokenized records: {int(prep['tokenized_text'].fillna('').astype(str).str.strip().eq('').sum()):,}. Net reduction includes any differences introduced by regex tokenization.")
+    st.markdown("**Illustrative example:** `dia tidak sempat tekan brek kerana jalan itu licin` → `tidak sempat tekan brek kerana jalan licin`.")
+    st.caption("Negation and causal terms are protected; the example is illustrative, not a saved dataset record.")
 
     section("Textual Feature Identification")
     st.caption("Random Forest: stratified 80/20 split (seed 42), TF-IDF unigrams and bigrams, maximum 15,000 features, minimum document frequency 2. Vocabulary is fitted on training data only; SMOTE is applied only to training features. XLM-R uses contextual encodings and weighted cross-entropy; exact tokenizer settings are not available in the supplied training script.")
