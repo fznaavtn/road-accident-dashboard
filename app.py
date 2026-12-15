@@ -732,8 +732,8 @@ with tab_features:
       <div class="stage-tag">Preprocessing</div>
       <div class="shared-grid">
         <div class="node-card"><b>Text Cleaning</b><span>Remove textual noise</span></div>
-        <div class="node-card"><b>Manglish Dictionary</b><span>Standardize local language variations</span></div>
-        <div class="node-card"><b>Malaya NLP</b><span>Further text normalization</span></div>
+        <div class="node-card"><b>Malaya NLP</b><span>Whitespace and elongation handling, then optional NLP normalization</span></div>
+        <div class="node-card"><b>Manglish Dictionary</b><span>Two replacement passes, then final whitespace cleanup</span></div>
       </div>
     </div>
     <div class="arrow-down">↓</div>
@@ -760,7 +760,7 @@ with tab_features:
         <div class="step-pill">Contextual Representation</div>
       </div>
     </div>
-    <div class="pipe-note">Both approaches use the same multilingual normalization process but differ in how textual features are represented.</div>
+    <div class="pipe-note">Random Forest uses filtered word tokens; XLM-R uses separately prepared contextual encodings.</div>
   </div>
 </body>
 </html>
@@ -768,6 +768,72 @@ with tab_features:
     components.html(pipeline_html, height=560, scrolling=False)
 
     st.markdown("<br>", unsafe_allow_html=True)
+    section("Text Cleaning and Noise Removal")
+    st.caption("Cleaning is applied to combined post titles and content before multilingual normalization.")
+    st.dataframe(pd.DataFrame([
+        ("Lowercase conversion", "KERETA Accident", "kereta accident"),
+        ("URL removal", "accident https://example.com", "accident"),
+        ("Mention removal", "@user accident", "accident"),
+        ("Reddit mention removal", "u/user on accident", "accident"),
+        ("Hashtag handling", "#kemalangan", "kemalangan"),
+        ("HTML and entity removal", "<b>accident</b>", "accident"),
+        ("Character whitelist", "accident!!! 😭", "accident"),
+        ("Whitespace normalization", "kereta   accident", "kereta accident"),
+    ], columns=["Technique", "Illustrative input", "Illustrative output"]), use_container_width=True, hide_index=True)
+    st.caption("Only ASCII letters, digits and whitespace are retained. Empty cleaned records are removed; the original pre-cleaning dataset is needed to quantify those removals.")
+
+    section("Enhanced Manglish Normalization")
+    st.markdown("1. Normalize whitespace.\n2. Reduce runs of three or more identical letters to two (e.g. `brekkkk` → `brekk`).\n3. Apply Malaya NLP when initialization and normalization succeed.\n4. Apply the custom traffic dictionary twice using case-insensitive whole-term matching, with longer terms matched first.\n5. Remove extra whitespace.")
+    st.caption("The saved dataset contains final normalization outputs only. Malaya NLP may fall back to dictionary-only processing; individual historical changes cannot be attributed to a particular pass.")
+    section("Interactive Manglish Dictionary")
+    dictionary = pd.DataFrame([('Accident And Collision Terms', 'eksiden', 'kemalangan'), ('Accident And Collision Terms', 'aksiden', 'kemalangan'), ('Accident And Collision Terms', 'accident', 'kemalangan'), ('Accident And Collision Terms', 'acc', 'kemalangan'), ('Accident And Collision Terms', 'xden', 'kemalangan'), ('Accident And Collision Terms', 'xcdent', 'kemalangan'), ('Accident And Collision Terms', 'langgaq', 'langgar'), ('Accident And Collision Terms', 'langgar', 'melanggar'), ('Accident And Collision Terms', 'rempuh', 'merempuh'), ('Accident And Collision Terms', 'sondol', 'melanggar'), ('Accident And Collision Terms', 'babas', 'terbabas'), ('Accident And Collision Terms', 'terbabas', 'terbabas'), ('Accident And Collision Terms', 'gesel', 'bergesel'), ('Accident And Collision Terms', 'crash', 'kemalangan'), ('Accident And Collision Terms', 'collision', 'perlanggaran'), ('Accident And Collision Terms', 'terbalik', 'terbalik'), ('Accident And Collision Terms', 'terlanggar', 'terlanggar'), ('Road And Infrastructure', 'jln', 'jalan'), ('Road And Infrastructure', 'jlnraya', 'jalan raya'), ('Road And Infrastructure', 'hway', 'lebuh raya'), ('Road And Infrastructure', 'hwy', 'lebuh raya'), ('Road And Infrastructure', 'highway', 'lebuh raya'), ('Road And Infrastructure', 'l/raya', 'lebuh raya'), ('Road And Infrastructure', 'simpg', 'simpang'), ('Road And Infrastructure', 'simpang', 'simpang'), ('Road And Infrastructure', 'uturn', 'pusingan u'), ('Road And Infrastructure', 'u-turn', 'pusingan u'), ('Road And Infrastructure', 'roundabout', 'bulatan'), ('Road And Infrastructure', 'trfk', 'trafik'), ('Road And Infrastructure', 'traffic', 'trafik'), ('Road And Infrastructure', 'jmbatan', 'jambatan'), ('Road And Infrastructure', 'pothole', 'lubang jalan'), ('Road And Infrastructure', 'jem', 'kesesakan'), ('Road And Infrastructure', 'jammed', 'sesak'), ('Vehicles And Vehicle Parts', 'kete', 'kereta'), ('Vehicles And Vehicle Parts', 'keta', 'kereta'), ('Vehicles And Vehicle Parts', 'kreta', 'kereta'), ('Vehicles And Vehicle Parts', 'moto', 'motosikal'), ('Vehicles And Vehicle Parts', 'motor', 'motosikal'), ('Vehicles And Vehicle Parts', 'motorsikal', 'motosikal'), ('Vehicles And Vehicle Parts', 'motot', 'motosikal'), ('Vehicles And Vehicle Parts', 'kapcai', 'motosikal'), ('Vehicles And Vehicle Parts', 'lorry', 'lori'), ('Vehicles And Vehicle Parts', 'truck', 'lori'), ('Vehicles And Vehicle Parts', 'taya', 'tayar'), ('Vehicles And Vehicle Parts', 'tayau', 'tayar'), ('Vehicles And Vehicle Parts', 'tyre', 'tayar'), ('Vehicles And Vehicle Parts', 'tire', 'tayar'), ('Vehicles And Vehicle Parts', 'brake', 'brek'), ('Vehicles And Vehicle Parts', 'brakes', 'brek'), ('Vehicles And Vehicle Parts', 'steering', 'stereng'), ('Vehicles And Vehicle Parts', 'engine', 'enjin'), ('Human Factors And Driving Behaviour', 'bwk', 'bawa'), ('Human Factors And Driving Behaviour', 'bawak', 'bawa'), ('Human Factors And Driving Behaviour', 'drv', 'pandu'), ('Human Factors And Driving Behaviour', 'drive', 'pandu'), ('Human Factors And Driving Behaviour', 'driving', 'memandu'), ('Human Factors And Driving Behaviour', 'ngantuk', 'mengantuk'), ('Human Factors And Driving Behaviour', 'tido', 'tidur'), ('Human Factors And Driving Behaviour', 'tidow', 'tidur'), ('Human Factors And Driving Behaviour', 'lelap', 'terlelap'), ('Human Factors And Driving Behaviour', 'speeding', 'memandu laju'), ('Human Factors And Driving Behaviour', 'slow', 'perlahan'), ('Human Factors And Driving Behaviour', 'cilok', 'mencilok'), ('Human Factors And Driving Behaviour', 'mabok', 'mabuk'), ('Human Factors And Driving Behaviour', 'drunk', 'mabuk'), ('Human Factors And Driving Behaviour', 'careless', 'cuai'), ('Human Factors And Driving Behaviour', 'reckless', 'melulu'), ('Human Factors And Driving Behaviour', 'brenti', 'berhenti'), ('Human Factors And Driving Behaviour', 'berenti', 'berhenti'), ('Phone And Driver Distraction', 'hp', 'telefon'), ('Phone And Driver Distraction', 'fon', 'telefon'), ('Phone And Driver Distraction', 'phone', 'telefon'), ('Phone And Driver Distraction', 'foning', 'telefon'), ('Phone And Driver Distraction', 'ws', 'whatsapp'), ('Phone And Driver Distraction', 'wasap', 'whatsapp'), ('Phone And Driver Distraction', 'texting', 'menghantar mesej'), ('Location And Time', 'kt', 'dekat'), ('Location And Time', 'kat', 'dekat'), ('Location And Time', 'dkt', 'dekat'), ('Location And Time', 'area', 'kawasan'), ('Location And Time', 'skrg', 'sekarang'), ('Location And Time', 'skang', 'sekarang'), ('Location And Time', 'td', 'tadi'), ('Location And Time', 'tdi', 'tadi'), ('Location And Time', 'mlm', 'malam'), ('Location And Time', 'ptg', 'petang'), ('Location And Time', 'pg', 'pagi'), ('Location And Time', 'ari', 'hari'), ('Negation (Important For Accident Context)', 'x', 'tidak'), ('Negation (Important For Accident Context)', 'tk', 'tidak'), ('Negation (Important For Accident Context)', 'tak', 'tidak'), ('Negation (Important For Accident Context)', 'takdak', 'tiada'), ('Negation (Important For Accident Context)', 'xdak', 'tiada'), ('Negation (Important For Accident Context)', 'xde', 'tiada'), ('Negation (Important For Accident Context)', 'takde', 'tiada'), ('Negation (Important For Accident Context)', 'xleh', 'tidak boleh'), ('Negation (Important For Accident Context)', 'takleh', 'tidak boleh'), ('Negation (Important For Accident Context)', 'xtau', 'tidak tahu'), ('Negation (Important For Accident Context)', 'taktau', 'tidak tahu'), ('Negation (Important For Accident Context)', 'bkn', 'bukan'), ('Negation (Important For Accident Context)', 'belom', 'belum'), ('Negation (Important For Accident Context)', 'blm', 'belum'), ('Connectors And Prepositions', 'sbb', 'sebab'), ('Connectors And Prepositions', 'sb', 'sebab'), ('Connectors And Prepositions', 'sebb', 'sebab'), ('Connectors And Prepositions', 'pasai', 'sebab'), ('Connectors And Prepositions', 'pasal', 'sebab'), ('Connectors And Prepositions', 'yg', 'yang'), ('Connectors And Prepositions', 'dr', 'dari'), ('Connectors And Prepositions', 'drpd', 'daripada'), ('Connectors And Prepositions', 'dlm', 'dalam'), ('Connectors And Prepositions', 'pd', 'pada'), ('Connectors And Prepositions', 'utk', 'untuk'), ('Connectors And Prepositions', 'dgn', 'dengan'), ('Pronouns', 'sy', 'saya'), ('Pronouns', 'sya', 'saya'), ('Pronouns', 'aq', 'aku'), ('Pronouns', 'akuh', 'aku'), ('Pronouns', 'ko', 'kamu'), ('Pronouns', 'korang', 'kalian'), ('Pronouns', 'dorang', 'mereka'), ('Pronouns', 'org', 'orang'), ('Common Manglish Abbreviations', 'blh', 'boleh'), ('Common Manglish Abbreviations', 'knp', 'kenapa'), ('Common Manglish Abbreviations', 'apsal', 'kenapa'), ('Common Manglish Abbreviations', 'nape', 'kenapa'), ('Common Manglish Abbreviations', 'klu', 'kalau'), ('Common Manglish Abbreviations', 'kalu', 'kalau'), ('Common Manglish Abbreviations', 'nk', 'hendak'), ('Common Manglish Abbreviations', 'nak', 'hendak'), ('Common Manglish Abbreviations', 'jg', 'juga'), ('Common Manglish Abbreviations', 'jgk', 'juga'), ('Common Manglish Abbreviations', 'gak', 'juga'), ('Common Manglish Abbreviations', 'je', 'sahaja'), ('Common Manglish Abbreviations', 'jer', 'sahaja'), ('Common Manglish Abbreviations', 'ja', 'sahaja'), ('Common Manglish Abbreviations', 'mcm', 'macam'), ('Common Manglish Abbreviations', 'cm', 'macam'), ('Common Manglish Abbreviations', 'cam', 'macam'), ('Common Manglish Abbreviations', 'cmni', 'macam ini'), ('Common Manglish Abbreviations', 'mmg', 'memang'), ('Common Manglish Abbreviations', 'btul', 'betul'), ('Common Manglish Abbreviations', 'btl', 'betul'), ('Common Manglish Abbreviations', 'betoi', 'betul'), ('Common Manglish Abbreviations', 'smpai', 'sampai'), ('Common Manglish Abbreviations', 'tibe', 'tiba'), ('Common Manglish Abbreviations', 'tiba2', 'tiba tiba'), ('Common Manglish Abbreviations', 'msuk', 'masuk'), ('Common Manglish Abbreviations', 'masok', 'masuk'), ('Common Manglish Abbreviations', 'keluaq', 'keluar'), ('Common Manglish Abbreviations', 'kuar', 'keluar'), ('Common Manglish Abbreviations', 'ambik', 'ambil'), ('Common Manglish Abbreviations', 'jatoh', 'jatuh'), ('Common Manglish Abbreviations', 'dpt', 'dapat'), ('Common Manglish Abbreviations', 'gi', 'pergi'), ('Common Manglish Abbreviations', 'pi', 'pergi'), ('Common Manglish Abbreviations', 'mai', 'mari'), ('Traffic-Specific Spelling Variations', 'mngejut', 'mengejut'), ('Traffic-Specific Spelling Variations', 'terkjut', 'terkejut'), ('Traffic-Specific Spelling Variations', 'brsepai', 'bersepai'), ('Traffic-Specific Spelling Variations', 'takdan', 'tidak sempat'), ('Traffic-Specific Spelling Variations', 'terlanggaq', 'terlanggar'), ('Traffic-Specific Spelling Variations', 'terbabaq', 'terbabas'), ('Traffic-Specific Spelling Variations', 'brekk', 'brek'), ('Traffic-Specific Spelling Variations', 'brekkk', 'brek'), ('Traffic-Specific Spelling Variations', 'lajuuu', 'laju'), ('Traffic-Specific Spelling Variations', 'langgarr', 'langgar'), ('Non-Informative Chat Expressions', 'haha', '(removed)'), ('Non-Informative Chat Expressions', 'hahaha', '(removed)'), ('Non-Informative Chat Expressions', 'hehe', '(removed)'), ('Non-Informative Chat Expressions', 'huhu', '(removed)'), ('Non-Informative Chat Expressions', 'lol', '(removed)'), ('Non-Informative Chat Expressions', 'lmao', '(removed)'), ('Non-Informative Chat Expressions', 'weh', '(removed)'), ('Non-Informative Chat Expressions', 'woi', '(removed)'), ('Non-Informative Chat Expressions', 'lahh', 'lah'), ('Non-Informative Chat Expressions', 'laa', 'lah'), ('Non-Informative Chat Expressions', 'moge', 'semoga'), ('Non-Informative Chat Expressions', 'aamiin', 'amin')], columns=["Category", "Original term", "Replacement"])
+    c1, c2 = st.columns(2)
+    c1.metric("Dictionary entries", len(dictionary))
+    c2.metric("Categories", dictionary["Category"].nunique())
+    cat = st.selectbox("Dictionary category", ["All categories"] + dictionary["Category"].unique().tolist(), key="dict_cat")
+    query = st.text_input("Search original or replacement term", key="dict_search").strip()
+    shown = dictionary if cat == "All categories" else dictionary[dictionary["Category"] == cat]
+    if query:
+        shown = shown[shown["Original term"].str.contains(query, case=False, regex=False) | shown["Replacement"].str.contains(query, case=False, regex=False)]
+    st.dataframe(shown, use_container_width=True, hide_index=True, height=300)
+    st.caption("Mappings are taken from the supplied normalization source code, not inferred from dataset differences.")
+
+    section("Step-by-Step Text Transformation")
+    @st.cache_data
+    def load_preprocessing_examples(path):
+        return pd.read_excel(path)
+    prep_path = DATA_DIR / "tokenized_stopped_dataset.xlsx"
+    prep = None
+    if prep_path.exists():
+        try:
+            prep = load_preprocessing_examples(prep_path)
+        except Exception as exc:
+            st.warning(f"Unable to load preprocessing workbook: {exc}")
+    required = {"combined_text", "cleaned_text", "normalized_text", "tokenized_text", "token_count_before", "token_count_after", "tokens_removed"}
+    if prep is not None and required.issubset(prep.columns) and not prep.empty:
+        valid = prep.dropna(subset=list(required)).copy()
+        platform = st.selectbox("Sample platform", ["All platforms"] + sorted(valid["platform"].dropna().astype(str).unique().tolist()), key="prep_platform") if "platform" in valid else "All platforms"
+        pool = valid if platform == "All platforms" else valid[valid["platform"].astype(str) == platform]
+        changed_only = st.checkbox("Show records changed by normalization only", value=True, key="prep_changed")
+        if changed_only:
+            pool = pool[pool["cleaned_text"].astype(str) != pool["normalized_text"].astype(str)]
+        if not pool.empty:
+            pool = pool.assign(_length=pool["combined_text"].astype(str).str.len()).sort_values("_length").head(100)
+            idx = st.selectbox("Select actual dataset record", pool.index.tolist(), format_func=lambda i: f"Record {i+1}: {str(pool.loc[i, 'combined_text'])[:85]}", key="prep_record")
+            record = pool.loc[idx]
+            for title, col in [("1. Original combined text", "combined_text"), ("2. Cleaned text", "cleaned_text"), ("3. Normalized text", "normalized_text"), ("4. Random Forest: tokenized and filtered text", "tokenized_text")]:
+                st.markdown(f"**{title}**")
+                st.text(str(record[col]))
+            a,b,c = st.columns(3)
+            a.metric("Tokens before", int(record["token_count_before"]))
+            b.metric("Tokens after", int(record["token_count_after"]))
+            c.metric("Net token reduction", int(record["tokens_removed"]))
+            st.caption("Counts use whitespace splitting as in the original quality-check code. XLM-R uses a separate encoding pipeline.")
+        else:
+            st.info("No matching records.")
+    else:
+        st.info("Add data/tokenized_stopped_dataset.xlsx to display actual transformations and token statistics.")
+
     section("Normalization Change Analysis")
     norm_card_html = f"""<!DOCTYPE html>
 <html>
@@ -1446,7 +1512,30 @@ with tab_features:
         st.info("Actual examples require data/normalization_comparison.xlsx with cleaned_text and normalized_text columns.")
 
     st.markdown("<br>", unsafe_allow_html=True)
+    section("Tokenization and Context-Safe Stopword Removal")
+    st.markdown("Random Forest uses regex word tokenization, combining NLTK English stopwords with a custom Malay stopword list. Negation and accident-related words are excluded from the removal list.")
+    st.caption("Protected terms from the source code")
+    with st.expander("View protected vocabulary"):
+        st.write(", ".join(['akibat', "aren't", 'banjir', 'bas', 'belum', 'bergesel', 'berhenti', 'brek', 'bukan', 'cannot', 'cant', "couldn't", 'cuai', "didn't", "don't", 'elak', 'enjin', 'gagal', 'gelap', 'hilang', 'hujan', "isn't", 'jalan', 'jambatan', 'jangan', 'kaki', 'kawalan', 'kemalangan', 'kena', 'kerana', 'kereta', 'laju', 'langgar', 'lebuh', 'licin', 'lori', 'lubang', 'mabuk', 'melanggar', 'melulu', 'memandu', 'mencilok', 'mengantuk', 'mengejut', 'mengelak', 'merempuh', 'mesej', 'motosikal', 'never', 'no', 'none', 'nor', 'not', 'orang', 'pancit', 'pandu', 'pejalan', 'pemandu', 'penunggang', 'perlanggaran', 'punca', 'raya', 'rempuh', 'rosak', 'sebab', 'selekoh', 'sempat', "shouldn't", 'simpang', 'stereng', 'tak', 'tanpa', 'tayar', 'telefon', 'terbabas', 'terbalik', 'terlanggar', 'terlelap', 'tiada', 'tidak', 'tidur', 'trafik', "wasn't", "weren't", 'without', "wouldn't"]))
+    if prep is not None and required.issubset(prep.columns) and not prep.empty:
+        before = int(prep["token_count_before"].sum())
+        after = int(prep["token_count_after"].sum())
+        removed = before - after
+        a,b,c,d = st.columns(4)
+        a.metric("Tokens before", f"{before:,}")
+        b.metric("Tokens after", f"{after:,}")
+        c.metric("Net reduction", f"{removed:,}")
+        d.metric("Reduction rate", f"{100*removed/before:.2f}%" if before else "N/A")
+        fig = px.bar(pd.DataFrame({"Stage": ["Before filtering", "After filtering"], "Tokens": [before, after]}), x="Stage", y="Tokens", text="Tokens", color="Stage", color_discrete_sequence=[CYAN, VIOLET])
+        fig.update_traces(texttemplate="%{text:,}", textposition="outside")
+        fig.update_layout(showlegend=False, height=340, margin=dict(t=35,b=20), paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)")
+        st.plotly_chart(fig, use_container_width=True)
+        st.caption(f"Empty tokenized records: {int(prep['tokenized_text'].fillna('').astype(str).str.strip().eq('').sum()):,}. Net reduction includes any differences introduced by regex tokenization.")
+    st.markdown("**Illustrative example:** `dia tidak sempat tekan brek kerana jalan itu licin` → `tidak sempat tekan brek kerana jalan licin`.")
+    st.caption("Negation and causal terms are protected; the example is illustrative, not a saved dataset record.")
+
     section("Textual Feature Identification")
+    st.caption("Random Forest: stratified 80/20 split (seed 42), TF-IDF unigrams and bigrams, maximum 15,000 features, minimum document frequency 2. Vocabulary is fitted on training data only; SMOTE is applied only to training features. XLM-R uses contextual encodings and weighted cross-entropy; exact tokenizer settings are not available in the supplied training script.")
     kw_causes = ["All Causes"]
     if not feature_data["keywords"].empty:
         first_c = feature_data["keywords"].columns[0]
