@@ -59,8 +59,8 @@ header[data-testid="stHeader"] {{ background: transparent; }}
 
 /* ---------- GLASS CARDS ---------- */
 [data-testid="stVerticalBlockBorderWrapper"] {{
-    background: rgba(255,255,255,.76); backdrop-filter: blur(14px);
-    border: 1px solid rgba(255,255,255,.95); border-radius: 22px; padding: 12px;
+    background: rgba(255,255,255,.78); backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,.95); border-radius: 22px; padding: 14px 16px;
     box-shadow: 0 1px 0 rgba(255,255,255,.8) inset, 0 18px 40px -18px rgba(15,23,42,.18);
 }}
 [data-testid="stMetric"] {{
@@ -107,7 +107,7 @@ div[role="radiogroup"] > label > div:first-child {{ display: none; }}
 hr {{ border-color: rgba(15,23,42,.08) !important; }}
 
 /* ---------- SECTION HEADINGS ---------- */
-.sec {{ display: flex; align-items: center; gap: 12px; margin: 14px 0 12px; }}
+.sec {{ display: flex; align-items: center; gap: 12px; margin: 16px 0 14px; }}
 .sec i {{ width: 6px; height: 26px; border-radius: 4px; background: linear-gradient({AMBER}, {CYAN}); }}
 .sec h3 {{ margin: 0 !important; font-size: 1.3rem !important; }}
 
@@ -122,9 +122,10 @@ hr {{ border-color: rgba(15,23,42,.08) !important; }}
     align-items: center;
     gap: 12px;
     flex-wrap: wrap;
-    margin-bottom: 10px;
-    padding-bottom: 10px;
+    margin-bottom: 12px;
+    padding-bottom: 12px;
     border-bottom: 1px solid rgba(15,23,42,.07);
+    animation: rise .45s cubic-bezier(.2,.8,.2,1) backwards;
 }}
 .stage-panel-title {{
     font-family: 'Sora', sans-serif;
@@ -148,6 +149,7 @@ hr {{ border-color: rgba(15,23,42,.08) !important; }}
     font-size: 0.96rem;
     line-height: 1.65;
     margin: 0 0 14px;
+    animation: rise .5s .06s cubic-bezier(.2,.8,.2,1) backwards;
 }}
 .token-tags {{
     display: flex;
@@ -163,11 +165,12 @@ hr {{ border-color: rgba(15,23,42,.08) !important; }}
     padding: 5px 12px;
     font-size: 12.5px;
     font-weight: 600;
-    transition: transform .15s ease, border-color .15s ease;
+    transition: transform .15s ease, border-color .15s ease, background .15s ease;
 }}
 .token-tag:hover {{
-    transform: translateY(-1px);
+    transform: translateY(-2px);
     border-color: {CYAN};
+    background: #ffffff;
 }}
 
 /* ---------- STEP-BY-STEP TRANSFORMATION FLOW ---------- */
@@ -175,15 +178,26 @@ hr {{ border-color: rgba(15,23,42,.08) !important; }}
     display: flex;
     flex-direction: column;
     gap: 0;
-    margin-bottom: 16px;
+    margin-bottom: 18px;
 }}
 .tx-step {{
     background: #ffffff;
     border: 1px solid #e2e8f0;
     border-left: 5px solid var(--accent, {CYAN});
     border-radius: 16px;
-    padding: 14px 18px;
+    padding: 15px 18px;
     box-shadow: 0 10px 24px -18px rgba(15,23,42,.24);
+    transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+    animation: rise .55s cubic-bezier(.2,.8,.2,1) backwards;
+}}
+.tx-step:nth-of-type(1) {{ animation-delay: .04s; }}
+.tx-step:nth-of-type(3) {{ animation-delay: .12s; }}
+.tx-step:nth-of-type(5) {{ animation-delay: .20s; }}
+.tx-step:nth-of-type(7) {{ animation-delay: .28s; }}
+.tx-step:hover {{
+    transform: translateY(-2px);
+    box-shadow: 0 16px 30px -18px rgba(15,23,42,.32);
+    border-color: #cbd5e1;
 }}
 .tx-step-head {{
     display: flex;
@@ -191,7 +205,7 @@ hr {{ border-color: rgba(15,23,42,.08) !important; }}
     justify-content: space-between;
     gap: 10px;
     flex-wrap: wrap;
-    margin-bottom: 8px;
+    margin-bottom: 9px;
 }}
 .tx-step-left {{
     display: flex;
@@ -231,10 +245,10 @@ hr {{ border-color: rgba(15,23,42,.08) !important; }}
     background: #f8fafc;
     border: 1px solid #eef2f6;
     border-radius: 12px;
-    padding: 11px 14px;
+    padding: 12px 14px;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
     font-size: 13.5px;
-    line-height: 1.6;
+    line-height: 1.62;
     color: {INK};
     white-space: pre-wrap;
     word-break: break-word;
@@ -244,10 +258,11 @@ hr {{ border-color: rgba(15,23,42,.08) !important; }}
     align-items: center;
     justify-content: center;
     gap: 8px;
-    padding: 5px 0;
+    padding: 7px 0;
     color: {MUTED};
     font-size: 12px;
     font-weight: 700;
+    animation: fadeIn .5s ease backwards;
 }}
 .tx-connector span {{
     display: inline-flex;
