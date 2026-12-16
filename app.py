@@ -170,6 +170,98 @@ hr {{ border-color: rgba(15,23,42,.08) !important; }}
     border-color: {CYAN};
 }}
 
+/* ---------- STEP-BY-STEP TRANSFORMATION FLOW ---------- */
+.tx-flow {{
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin-bottom: 16px;
+}}
+.tx-step {{
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-left: 5px solid var(--accent, {CYAN});
+    border-radius: 16px;
+    padding: 14px 18px;
+    box-shadow: 0 10px 24px -18px rgba(15,23,42,.24);
+}}
+.tx-step-head {{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}}
+.tx-step-left {{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}}
+.tx-num {{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    background: var(--accent, {INK});
+    color: #ffffff;
+    font-family: 'Sora', sans-serif;
+    font-size: 12px;
+    font-weight: 800;
+    flex-shrink: 0;
+}}
+.tx-title {{
+    font-family: 'Sora', sans-serif;
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: {INK};
+}}
+.tx-tag {{
+    font-size: 11.5px;
+    font-weight: 700;
+    color: {MUTED};
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 999px;
+    padding: 3px 10px;
+}}
+.tx-body {{
+    background: #f8fafc;
+    border: 1px solid #eef2f6;
+    border-radius: 12px;
+    padding: 11px 14px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    font-size: 13.5px;
+    line-height: 1.6;
+    color: {INK};
+    white-space: pre-wrap;
+    word-break: break-word;
+}}
+.tx-connector {{
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 5px 0;
+    color: {MUTED};
+    font-size: 12px;
+    font-weight: 700;
+}}
+.tx-connector span {{
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    color: {INK};
+    box-shadow: 0 4px 10px -6px rgba(15,23,42,.25);
+}}
+
 /* ---------- MANGLISH TABLE ---------- */
 .manglish-table {{ width: 100%; border-collapse: separate; border-spacing: 0 8px; font-size: 15px; }}
 .manglish-table th {{ text-align: left; padding: 10px 20px; font-family: 'Sora', sans-serif; font-weight: 700; font-size: .9rem; color: {MUTED}; }}
@@ -1557,14 +1649,30 @@ with tab_features:
             idx = st.selectbox("Select record", pool.index.tolist(), format_func=lambda i: f"Record {i+1}: {str(pool.loc[i].get('text_content', pool.loc[i, 'combined_text']))[:85]}", key="prep_record")
             record = pool.loc[idx]
             with st.container(border=True):
-                for title, col in [
-                    ("1. Original combined text", "combined_text"),
-                    ("2. Cleaned text", "cleaned_text"),
-                    ("3. Normalized text", "normalized_text"),
-                    ("4. Random Forest tokenized & filtered text", "tokenized_text"),
-                ]:
-                    st.markdown(f"**{title}**")
-                    st.code(str(record[col]), language=None)
+                steps = [
+                    ("1", "Original combined text", "Raw input", CYAN, str(record["combined_text"]), "Clean noise & ASCII"),
+                    ("2", "Cleaned text", "Stage 01", AMBER, str(record["cleaned_text"]), "Standardize Malay & Manglish"),
+                    ("3", "Normalized text", "Shared checkpoint", VIOLET, str(record["normalized_text"]), "Tokenize & filter stopwords"),
+                    ("4", "Random Forest tokenized & filtered text", "Model-ready tokens", INK, str(record["tokenized_text"]), None),
+                ]
+                flow_parts = ["<div class='tx-flow'>"]
+                for num_txt, step_title, badge_txt, accent_col, body_txt, next_label in steps:
+                    flow_parts.append(
+                        f"<div class='tx-step' style='--accent:{accent_col}'>"
+                        f"<div class='tx-step-head'>"
+                        f"<div class='tx-step-left'><span class='tx-num'>{num_txt}</span><span class='tx-title'>{html.escape(step_title)}</span></div>"
+                        f"<span class='tx-tag'>{html.escape(badge_txt)}</span>"
+                        f"</div>"
+                        f"<div class='tx-body'>{html.escape(body_txt)}</div>"
+                        f"</div>"
+                    )
+                    if next_label:
+                        flow_parts.append(
+                            f"<div class='tx-connector'><span>↓</span> {html.escape(next_label)}</div>"
+                        )
+                flow_parts.append("</div>")
+                st.markdown("".join(flow_parts), unsafe_allow_html=True)
+
                 a, b, c = st.columns(3)
                 a.metric("Tokens before", int(record["token_count_before"]))
                 b.metric("Tokens after", int(record["token_count_after"]))
