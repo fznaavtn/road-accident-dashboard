@@ -483,6 +483,30 @@ xlmr_models = [m for m in all_models if m["family"] == "XLM-RoBERTa"]
 # ============================================================
 # HELPERS
 # ============================================================
+def transformation_diff(before, after):
+    """Return exact output with changed tokens bold, plus removed source tokens."""
+    pattern = r"\w+|[^\w\s]+|\s+"
+    a, b = re.findall(pattern, before), re.findall(pattern, after)
+    # Compare non-whitespace tokens; retain original output spacing.
+    aa = [x for x in a if not x.isspace()]
+    bb = [x for x in b if not x.isspace()]
+    changed, removed = set(), []
+    for tag, i, j, k, l in SequenceMatcher(None, aa, bb, autojunk=False).get_opcodes():
+        if tag != "equal":
+            changed.update(range(k, l))
+        if tag in ("delete", "replace"):
+            removed.extend(aa[i:j])
+    parts, pos = [], 0
+    for token in b:
+        escaped = html.escape(token)
+        if not token.isspace():
+            if pos in changed:
+                escaped = f"<strong>{escaped}</strong>"
+            pos += 1
+        parts.append(escaped)
+    return "".join(parts), removed
+
+
 def select_transformation_records(pool, limit=10):
     """Select relevant, diverse real records for demonstration, not evaluation."""
     def canonical(value):
@@ -502,12 +526,19 @@ def select_transformation_records(pool, limit=10):
         body_hits = len(set(cause.findall(body)))
         if not (accident.search(body) or body_hits):
             continue
-        if len(body.split()) < 5:
+        # Bound the complete saved input, not just the comment preview.
+        raw = str(row["combined_text"])
+        length = len(raw.split())
+        if not 5 <= length <= 20 or len(raw) > 180:
+            continue
+        if not cause.search(body + " " + normalized):
             continue
         score = (4 * bool(accident.search(body)) + 2 * min(body_hits, 4)
                  + min(len(set(cause.findall(normalized))), 4)
-                 + 2 * (8 <= len(body.split()) <= 65)
-                 + int(row["cleaned_text"] != row["normalized_text"]))
+                 + 2 * (8 <= length <= 15)
+                 + 3 * int(raw != str(row["cleaned_text"]))
+                 + 4 * int(row["cleaned_text"] != row["normalized_text"])
+                 + 3 * int(row["normalized_text"] != row["tokenized_text"]))
         category = normalize_label(row.get("cause_category", "Unclassified"))
         platform = str(row.get("platform", ""))
         candidates.append((score, idx, body, title, combined, category, platform))
@@ -1660,9 +1691,10 @@ with tab_features:
             pool = pool[pool["cleaned_text"].astype(str) != pool["normalized_text"].astype(str)]
         pool = select_transformation_records(pool)
         if not pool.empty:
-            st.caption(f"Showing {len(pool)} diverse accident-related examples (maximum 10). Repeated post titles and similar comments are excluded; examples are selected for demonstration, not statistical evaluation.")
-            idx = st.selectbox("Select record", pool.index.tolist(), format_func=lambda i: f"Record {i+1}: {str(pool.loc[i].get('text_content', pool.loc[i, 'combined_text']))[:85]}", key="prep_record")
+            st.caption(f"Showing {len(pool)} actual accident-related records (maximum 10; 5–20 words, up to 180 characters in the original combined text). Repeated titles and similar comments are excluded. Examples are for demonstration, not statistical evaluation.")
+            idx = st.selectbox("Select record", pool.index.tolist(), format_func=lambda i: f"Record {i+1}: {str(pool.loc[i, 'combined_text'])[:85]}", key="prep_record")
             record = pool.loc[idx]
+            st.caption("Bold = new or modified text compared with the previous stage. Strikethrough below a stage = previous text removed or replaced. Whitespace-only changes are noted separately.")
             with st.container(border=True):
                 steps = [
                     ("1", "Original combined text", "Raw input", CYAN, str(record["combined_text"]), "Clean noise & ASCII"),
@@ -1671,14 +1703,27 @@ with tab_features:
                     ("4", "Random Forest tokenized & filtered text", "Model-ready tokens", INK, str(record["tokenized_text"]), None),
                 ]
                 flow_parts = ["<div class='tx-flow'>"]
+                previous = None
                 for num_txt, step_title, badge_txt, accent_col, body_txt, next_label in steps:
+                    rendered = html.escape(body_txt)
+                    change_note = ""
+                    if previous is not None:
+                        rendered, removed = transformation_diff(previous, body_txt)
+                        if removed:
+                            old = " ".join(html.escape(t) for t in removed)
+                            change_note = f"<div style='margin-top:8px;font-size:12px;color:#64748b'>Removed or replaced: <del><strong>{old}</strong></del></div>"
+                        elif previous == body_txt:
+                            change_note = "<div style='margin-top:8px;font-size:12px;color:#64748b'>No text changes</div>"
+                        elif previous.split() == body_txt.split():
+                            change_note = "<div style='margin-top:8px;font-size:12px;color:#64748b'>Whitespace changed</div>"
+                    previous = body_txt
                     flow_parts.append(
                         f"<div class='tx-step' style='--accent:{accent_col}'>"
                         f"<div class='tx-step-head'>"
                         f"<div class='tx-step-left'><span class='tx-num'>{num_txt}</span><span class='tx-title'>{html.escape(step_title)}</span></div>"
                         f"<span class='tx-tag'>{html.escape(badge_txt)}</span>"
                         f"</div>"
-                        f"<div class='tx-body'>{html.escape(body_txt)}</div>"
+                        f"<div class='tx-body'>{rendered}</div>{change_note}"
                         f"</div>"
                     )
                     if next_label:
@@ -1693,7 +1738,7 @@ with tab_features:
                 b.metric("Tokens after", int(record["token_count_after"]))
                 c.metric("Net token reduction", int(record["tokens_removed"]))
         else:
-            st.info("No sufficiently relevant and distinct records match these filters. Try another platform or disable the normalization-change filter.")
+            st.info("No short, sufficiently relevant and distinct records match these filters. Try another platform or disable the normalization-change filter.")
     else:
         st.info("Add data/tokenized_stopped_dataset.xlsx to display actual transformations and token statistics.")
 
