@@ -377,6 +377,60 @@ xlmr_models = [m for m in all_models if m["family"] == "XLM-RoBERTa"]
 # ============================================================
 # HELPERS
 # ============================================================
+def select_transformation_records(pool, limit=10):
+    """Select relevant, diverse real records for demonstration, not evaluation."""
+    def canonical(value):
+        return " ".join(re.findall(r"[a-z0-9]+", str(value).lower()))
+
+    accident = re.compile(r"\b(?:accidents?|crash(?:es|ed)?|collision|kemalangan|eksiden|nahas|(?:di|me|ter)?langgar|(?:di|me|ter)?rempuh|terbabas|terbalik|bertembung)\b", re.I)
+    cause = re.compile(r"\b(?:brek|brakes?|licin|lubang|potholes?|mengantuk|ngantuk|mabuk|cuai|laju|speeding|reckless|hujan|tayar|tyres?|tires?|pancit|rosak|telefon|phone|simpang|selekoh|jarak|mengelak|memandu|pemandu|rider|motor|motosikal|kereta|car|lorry|lori)\b", re.I)
+    candidates = []
+    for idx, row in pool.iterrows():
+        body = canonical(row.get("text_content", "")) if pd.notna(row.get("text_content")) else ""
+        title = canonical(row.get("post_title", "")) if pd.notna(row.get("post_title")) else ""
+        combined = canonical(row["combined_text"])
+        body = body or combined
+        normalized = canonical(row["normalized_text"])
+        if not accident.search(combined + " " + normalized):
+            continue
+        body_hits = len(set(cause.findall(body)))
+        if not (accident.search(body) or body_hits):
+            continue
+        if len(body.split()) < 5:
+            continue
+        score = (4 * bool(accident.search(body)) + 2 * min(body_hits, 4)
+                 + min(len(set(cause.findall(normalized))), 4)
+                 + 2 * (8 <= len(body.split()) <= 65)
+                 + int(row["cleaned_text"] != row["normalized_text"]))
+        category = normalize_label(row.get("cause_category", "Unclassified"))
+        platform = str(row.get("platform", ""))
+        candidates.append((score, idx, body, title, combined, category, platform))
+    candidates.sort(key=lambda x: -x[0])
+    chosen, titles, bodies, combined_seen = [], set(), set(), set()
+    groups, platforms = {}, {}
+    while candidates and len(chosen) < limit:
+        candidates.sort(key=lambda x: -(x[0] - 3 * groups.get(x[5], 0) - 2 * platforms.get(x[6], 0)))
+        accepted = False
+        for item in candidates:
+            score, idx, body, title, combined, category, platform = item
+            title_key = (platform, title)
+            if (title and title_key in titles) or body in bodies or combined in combined_seen:
+                continue
+            words = set(body.split())
+            if any(len(words & prev) / max(1, len(words | prev)) >= .65 for prev in [set(x[2].split()) for x in chosen]):
+                continue
+            chosen.append(item)
+            titles.add(title_key); bodies.add(body); combined_seen.add(combined)
+            groups[category] = groups.get(category, 0) + 1
+            platforms[platform] = platforms.get(platform, 0) + 1
+            candidates.remove(item)
+            accepted = True
+            break
+        if not accepted:
+            break
+    return pool.loc[[x[1] for x in chosen]]
+
+
 def section(title):
     st.markdown(f"<div class='sec'><i></i><h3>{title}</h3></div>", unsafe_allow_html=True)
 
@@ -1459,10 +1513,10 @@ with tab_features:
         pool = valid if platform == "All platforms" else valid[valid["platform"].astype(str) == platform]
         if changed_only:
             pool = pool[pool["cleaned_text"].astype(str) != pool["normalized_text"].astype(str)]
+        pool = select_transformation_records(pool)
         if not pool.empty:
-            pool = pool.assign(_length=pool["combined_text"].astype(str).str.len()).sort_values("_length", kind="stable").head(10)
-            st.caption(f"Showing {len(pool)} matching records (maximum 10).")
-            idx = st.selectbox("Select record", pool.index.tolist(), format_func=lambda i: f"Record {i+1}: {str(pool.loc[i, 'combined_text'])[:85]}", key="prep_record")
+            st.caption(f"Showing {len(pool)} diverse accident-related examples (maximum 10). Repeated post titles and similar comments are excluded; examples are selected for demonstration, not statistical evaluation.")
+            idx = st.selectbox("Select record", pool.index.tolist(), format_func=lambda i: f"Record {i+1}: {str(pool.loc[i].get('text_content', pool.loc[i, 'combined_text']))[:85]}", key="prep_record")
             record = pool.loc[idx]
             with st.container(border=True):
                 for title, col in [
@@ -1478,7 +1532,7 @@ with tab_features:
                 b.metric("Tokens after", int(record["token_count_after"]))
                 c.metric("Net token reduction", int(record["tokens_removed"]))
         else:
-            st.info("No matching records.")
+            st.info("No sufficiently relevant and distinct records match these filters. Try another platform or disable the normalization-change filter.")
     else:
         st.info("Add data/tokenized_stopped_dataset.xlsx to display actual transformations and token statistics.")
 
