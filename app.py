@@ -1380,6 +1380,13 @@ with tab_features:
                 st.markdown("**Sample Quality Review (n = 100)**")
                 components.html(qual_card_html, height=225, scrolling=False)
 
+        st.markdown("<br>", unsafe_allow_html=True)
+        section("Dataset Label Validation")
+        c1, c2, c3 = st.columns(3)
+        c1.metric("Manually reviewed records", "250")
+        c2.metric("Raw agreement", "78%")
+        c3.metric("Cohen's Kappa", "0.629")
+
     elif selected_stage == "Manglish Dictionary":
         # --- Selected Normalization Examples ---
         st.markdown("<br>", unsafe_allow_html=True)
@@ -1453,7 +1460,8 @@ with tab_features:
         if changed_only:
             pool = pool[pool["cleaned_text"].astype(str) != pool["normalized_text"].astype(str)]
         if not pool.empty:
-            pool = pool.assign(_length=pool["combined_text"].astype(str).str.len()).sort_values("_length").head(100)
+            pool = pool.assign(_length=pool["combined_text"].astype(str).str.len()).sort_values("_length", kind="stable").head(10)
+            st.caption(f"Showing {len(pool)} matching records (maximum 10).")
             idx = st.selectbox("Select record", pool.index.tolist(), format_func=lambda i: f"Record {i+1}: {str(pool.loc[i, 'combined_text'])[:85]}", key="prep_record")
             record = pool.loc[idx]
             with st.container(border=True):
@@ -1474,12 +1482,6 @@ with tab_features:
     else:
         st.info("Add data/tokenized_stopped_dataset.xlsx to display actual transformations and token statistics.")
 
-    st.markdown("<br>", unsafe_allow_html=True)
-    section("Dataset Label Validation")
-    c1, c2, c3 = st.columns(3)
-    c1.metric("Manually reviewed records", "250")
-    c2.metric("Raw agreement", "78%")
-    c3.metric("Cohen's Kappa", "0.629")
 
 # ============================================================
 # TAB 3: MODEL PERFORMANCE
