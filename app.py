@@ -59,12 +59,12 @@ header[data-testid="stHeader"] {{ background: transparent; }}
 
 /* ---------- GLASS CARDS ---------- */
 [data-testid="stVerticalBlockBorderWrapper"] {{
-    background: rgba(255,255,255,.72); backdrop-filter: blur(14px);
-    border: 1px solid rgba(255,255,255,.9); border-radius: 22px; padding: 10px;
+    background: rgba(255,255,255,.76); backdrop-filter: blur(14px);
+    border: 1px solid rgba(255,255,255,.95); border-radius: 22px; padding: 12px;
     box-shadow: 0 1px 0 rgba(255,255,255,.8) inset, 0 18px 40px -18px rgba(15,23,42,.18);
 }}
 [data-testid="stMetric"] {{
-    background: rgba(255,255,255,.82); backdrop-filter: blur(12px); border: 1px solid #fff; border-radius: 20px;
+    background: rgba(255,255,255,.86); backdrop-filter: blur(12px); border: 1px solid #fff; border-radius: 20px;
     padding: 18px 20px 15px; box-shadow: 0 14px 30px -16px rgba(15,23,42,.22); border-left: 5px solid {AMBER};
 }}
 [data-testid="stMetricLabel"], [data-testid="stMetricLabel"] > div, [data-testid="stMetricLabel"] p {{
@@ -114,45 +114,39 @@ hr {{ border-color: rgba(15,23,42,.08) !important; }}
 /* Hide only the workflow radio; keep it mounted for diagram click handling. */
 [data-testid="stElementContainer"]:has(#workflow-radio-anchor),
 [data-testid="stElementContainer"]:has(#workflow-radio-anchor) + [data-testid="stElementContainer"]:has([data-testid="stRadio"]) {{ display: none !important; }}
+
 /* ---------- STAGE INSPECTOR CARD ---------- */
-.stage-panel {{
-    background: rgba(255,255,255,.88);
-    backdrop-filter: blur(12px);
-    border: 1px solid #ffffff;
-    border-left: 5px solid {CYAN};
-    border-radius: 22px;
-    padding: 20px 24px;
-    box-shadow: 0 16px 34px -20px rgba(15,23,42,.22);
-    margin-top: 12px;
-}}
 .stage-panel-head {{
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 12px;
     flex-wrap: wrap;
-    margin-bottom: 8px;
+    margin-bottom: 10px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(15,23,42,.07);
 }}
 .stage-panel-title {{
     font-family: 'Sora', sans-serif;
-    font-size: 1.12rem;
+    font-size: 1.15rem;
     font-weight: 700;
     color: {INK};
     margin: 0;
 }}
 .stage-chip {{
     display: inline-block;
-    padding: 4px 12px;
+    padding: 5px 13px;
     border-radius: 999px;
     font-size: 12px;
     font-weight: 700;
-    background: rgba(6,182,212,.14);
+    background: linear-gradient(90deg, rgba(6,182,212,.16), rgba(139,92,246,.14));
     color: #0e7490;
+    border: 1px solid rgba(6,182,212,.25);
 }}
 .stage-desc {{
     color: {SLATE};
-    font-size: 0.95rem;
-    line-height: 1.6;
+    font-size: 0.96rem;
+    line-height: 1.65;
     margin: 0 0 14px;
 }}
 .token-tags {{
@@ -162,13 +156,18 @@ hr {{ border-color: rgba(15,23,42,.08) !important; }}
     margin-top: 8px;
 }}
 .token-tag {{
-    background: #f1f5f9;
+    background: #f8fafc;
     color: {INK};
     border: 1px solid #e2e8f0;
     border-radius: 999px;
-    padding: 4px 11px;
+    padding: 5px 12px;
     font-size: 12.5px;
     font-weight: 600;
+    transition: transform .15s ease, border-color .15s ease;
+}}
+.token-tag:hover {{
+    transform: translateY(-1px);
+    border-color: {CYAN};
 }}
 
 /* ---------- MANGLISH TABLE ---------- */
@@ -794,7 +793,7 @@ with tab_home:
 # ============================================================
 with tab_features:
     section("Text Preprocessing Workflow")
-    st.caption("Click any stage in the diagram to inspect its rules and details.")
+    st.caption("Click any stage in the pipeline diagram below to inspect its rules, metrics, and examples.")
 
     required = {"combined_text", "cleaned_text", "normalized_text", "tokenized_text", "token_count_before", "token_count_after", "tokens_removed"}
     stage_keys = [
@@ -818,29 +817,39 @@ with tab_features:
     <meta charset="utf-8">
     <style>
       @import url('{FONT_URL}');
-      * {{ box-sizing: border-box; }}
+      *, *::before, *::after {{ box-sizing: border-box; }}
       html, body {{
         margin: 0;
-        padding: 2px;
+        padding: 4px;
         background: transparent;
         font-family: 'DM Sans', sans-serif;
         color: {INK};
       }}
       .prep-shell {{
-        background: rgba(255, 255, 255, 0.92);
-        border: 1px solid #e2e8f0;
-        border-radius: 22px;
-        padding: 18px 20px;
-        box-shadow: 0 14px 30px -18px rgba(15, 23, 42, 0.2);
+        background: linear-gradient(145deg, rgba(255,255,255,.94), rgba(248,250,252,.88));
+        border: 1px solid rgba(255,255,255,.95);
+        border-radius: 24px;
+        padding: 20px 22px;
+        box-shadow: 0 18px 36px -20px rgba(15,23,42,.22);
       }}
       .prep-kicker {{
         font-family: 'Sora', sans-serif;
         font-size: 11px;
         font-weight: 800;
-        letter-spacing: 0.08em;
+        letter-spacing: 0.09em;
         color: #0284c7;
-        margin-bottom: 10px;
+        margin-bottom: 12px;
         text-transform: uppercase;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }}
+      .prep-kicker::before {{
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, {CYAN}, {AMBER});
       }}
       .prep-grid {{
         display: grid;
@@ -850,31 +859,51 @@ with tab_features:
       .node {{
         background: #ffffff;
         border: 1.5px solid #e2e8f0;
-        border-radius: 15px;
-        padding: 12px 14px;
+        border-top: 3px solid #cbd5e1;
+        border-radius: 16px;
+        padding: 13px 15px;
         text-align: left;
         cursor: pointer;
-        transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+        transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
         width: 100%;
+        box-shadow: 0 6px 16px -12px rgba(15,23,42,.18);
       }}
+      .node:nth-child(1) {{ border-top-color: {CYAN}; }}
+      .node:nth-child(2) {{ border-top-color: {AMBER}; }}
+      .node:nth-child(3) {{ border-top-color: {VIOLET}; }}
       .node:hover {{
         transform: translateY(-2px);
         border-color: #94a3b8;
+        box-shadow: 0 12px 22px -14px rgba(15,23,42,.25);
       }}
       .node.active {{
         border-color: {INK};
-        background: #f8fafc;
-        box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08);
+        border-top-color: {INK};
+        background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+        box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.09), 0 12px 22px -14px rgba(15,23,42,.28);
+      }}
+      .node-top {{
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 4px;
       }}
       .node b {{
-        display: block;
         font-family: 'Sora', sans-serif;
         font-size: 13.5px;
         font-weight: 700;
         color: {INK};
-        margin-bottom: 3px;
       }}
-      .node span {{
+      .step-badge {{
+        font-size: 10.5px;
+        font-weight: 700;
+        color: {MUTED};
+        background: #f1f5f9;
+        padding: 2px 7px;
+        border-radius: 999px;
+      }}
+      .node span.desc {{
         display: block;
         font-size: 12px;
         color: {MUTED};
@@ -884,6 +913,7 @@ with tab_features:
         text-align: center;
         color: #64748b;
         font-size: 15px;
+        font-weight: 700;
         margin: 8px 0;
         line-height: 1;
       }}
@@ -892,21 +922,23 @@ with tab_features:
         justify-content: center;
       }}
       .dataset-pill {{
-        background: #0b1220;
+        background: linear-gradient(135deg, #0b1220 0%, #1e293b 100%);
         color: #ffffff;
         border: 2px solid transparent;
-        border-radius: 16px;
-        padding: 10px 24px;
+        border-radius: 18px;
+        padding: 11px 28px;
         text-align: center;
         cursor: pointer;
-        box-shadow: 0 12px 24px -14px rgba(11, 18, 32, 0.5);
-        transition: transform 0.15s ease, border-color 0.15s ease;
+        box-shadow: 0 14px 26px -14px rgba(11, 18, 32, 0.55);
+        transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
       }}
       .dataset-pill:hover {{
         transform: translateY(-2px);
+        box-shadow: 0 18px 30px -14px rgba(11, 18, 32, 0.65);
       }}
       .dataset-pill.active {{
         border-color: {AMBER};
+        box-shadow: 0 0 0 3px rgba(255, 159, 28, 0.25), 0 16px 28px -14px rgba(11, 18, 32, 0.65);
       }}
       .dataset-pill b {{
         display: block;
@@ -923,9 +955,10 @@ with tab_features:
       .branch-arrows {{
         display: flex;
         justify-content: center;
-        gap: 90px;
+        gap: 110px;
         color: #64748b;
         font-size: 15px;
+        font-weight: 700;
         margin: 8px 0 10px;
       }}
       .branches {{
@@ -938,7 +971,7 @@ with tab_features:
         border: 1px solid #e2e8f0;
         border-radius: 20px;
         padding: 15px 16px 16px;
-        box-shadow: 0 10px 22px -16px rgba(15, 23, 42, 0.2);
+        box-shadow: 0 12px 24px -16px rgba(15, 23, 42, 0.22);
       }}
       .branch-card.rf {{
         border-top: 4px solid {AMBER};
@@ -959,28 +992,33 @@ with tab_features:
         color: {INK};
       }}
       .branch-head span {{
-        font-size: 12px;
+        font-size: 11.5px;
+        font-weight: 600;
         color: {MUTED};
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        padding: 2px 9px;
+        border-radius: 999px;
       }}
       .step-stack {{
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 6px;
+        gap: 5px;
       }}
       .step-btn {{
         width: 100%;
         background: #f8fafc;
         border: 1px solid #e2e8f0;
         border-radius: 13px;
-        padding: 9px 12px;
+        padding: 9px 13px;
         font-family: 'DM Sans', sans-serif;
         font-size: 13px;
         font-weight: 700;
         color: {INK};
         cursor: pointer;
         text-align: center;
-        transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+        transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease, color 0.14s ease;
       }}
       .step-btn:hover {{
         transform: translateY(-1px);
@@ -989,19 +1027,21 @@ with tab_features:
       }}
       .step-btn.active {{
         border-color: {INK};
-        background: #0f172a;
+        background: {INK};
         color: #ffffff;
+        box-shadow: 0 8px 18px -10px rgba(15, 23, 42, 0.45);
       }}
       .mini-arrow {{
         color: #94a3b8;
         font-size: 12px;
+        font-weight: 700;
         line-height: 1;
       }}
       .foot-note {{
         text-align: center;
         font-size: 12px;
         color: {MUTED};
-        margin-top: 12px;
+        margin-top: 13px;
       }}
       @media (max-width: 768px) {{
         .prep-grid, .branches {{ grid-template-columns: 1fr; }}
@@ -1010,19 +1050,19 @@ with tab_features:
     </head>
     <body>
       <div class="prep-shell">
-        <div class="prep-kicker">PREPROCESSING</div>
+        <div class="prep-kicker">PREPROCESSING PIPELINE</div>
         <div class="prep-grid">
           <button type="button" class="node" data-stage="Text Cleaning">
-            <b>Text Cleaning</b>
-            <span>Remove textual noise</span>
+            <div class="node-top"><b>Text Cleaning</b><span class="step-badge">01</span></div>
+            <span class="desc">Remove textual noise</span>
           </button>
           <button type="button" class="node" data-stage="Malaya NLP">
-            <b>Malaya NLP</b>
-            <span>Whitespace and elongation handling, then optional NLP normalization</span>
+            <div class="node-top"><b>Malaya NLP</b><span class="step-badge">02A</span></div>
+            <span class="desc">Whitespace and elongation handling, then optional NLP normalization</span>
           </button>
           <button type="button" class="node" data-stage="Manglish Dictionary">
-            <b>Manglish Dictionary</b>
-            <span>Two replacement passes, then final whitespace cleanup</span>
+            <div class="node-top"><b>Manglish Dictionary</b><span class="step-badge">02B</span></div>
+            <span class="desc">Two replacement passes, then final whitespace cleanup</span>
           </button>
         </div>
 
@@ -1044,7 +1084,7 @@ with tab_features:
           <div class="branch-card rf">
             <div class="branch-head">
               <b>Random Forest</b>
-              <span>Statistical approach</span>
+              <span>Statistical</span>
             </div>
             <div class="step-stack">
               <button type="button" class="step-btn" data-stage="Word Tokenization">Word Tokenization</button>
@@ -1058,7 +1098,7 @@ with tab_features:
           <div class="branch-card xlm">
             <div class="branch-head">
               <b>XLM-RoBERTa</b>
-              <span>Contextual approach</span>
+              <span>Contextual</span>
             </div>
             <div class="step-stack">
               <button type="button" class="step-btn" data-stage="Subword Tokenization">Subword Tokenization</button>
@@ -1107,7 +1147,7 @@ with tab_features:
     </body>
     </html>
     """
-    components.html(diagram_html, height=540, scrolling=False)
+    components.html(diagram_html, height=555, scrolling=False)
 
     st.markdown("<span id='workflow-radio-anchor'></span>", unsafe_allow_html=True)
     selected_stage = st.radio(
@@ -1118,135 +1158,135 @@ with tab_features:
         label_visibility="collapsed",
     )
 
-    if selected_stage == "Text Cleaning":
-        st.markdown(
-            "<div class='stage-panel-head'>"
-            "<h4 class='stage-panel-title'>Text Cleaning</h4>"
-            "<span class='stage-chip'>Stage 01 · Noise Removal</span>"
-            "</div>"
-            "<p class='stage-desc'>Applied to combined post titles and content before normalization. Retains only ASCII letters, digits, and whitespace; empty cleaned records are dropped.</p>",
-            unsafe_allow_html=True,
-        )
-        st.dataframe(pd.DataFrame([
-            ("Lowercase conversion", "KERETA Accident", "kereta accident"),
-            ("URL & mention removal", "@user u/user accident https://example.com", "accident"),
-            ("Hashtag & HTML cleanup", "<b>#kemalangan</b>", "kemalangan"),
-            ("Character whitelist & spacing", "accident!!! 😭   jalan", "accident jalan"),
-        ], columns=["Technique", "Illustrative input", "Illustrative output"]), use_container_width=True, hide_index=True)
+    with st.container(border=True):
+        if selected_stage == "Text Cleaning":
+            st.markdown(
+                "<div class='stage-panel-head'>"
+                "<h4 class='stage-panel-title'>Text Cleaning</h4>"
+                "<span class='stage-chip'>Stage 01 · Noise Removal</span>"
+                "</div>"
+                "<p class='stage-desc'>Applied to combined post titles and content before normalization. Retains only ASCII letters, digits, and whitespace; empty cleaned records are dropped.</p>",
+                unsafe_allow_html=True,
+            )
+            pretty_table(pd.DataFrame([
+                ("Lowercase conversion", "KERETA Accident", "kereta accident"),
+                ("URL & mention removal", "@user u/user accident https://example.com", "accident"),
+                ("Hashtag & HTML cleanup", "<b>#kemalangan</b>", "kemalangan"),
+                ("Character whitelist & spacing", "accident!!! 😭   jalan", "accident jalan"),
+            ], columns=["Technique", "Illustrative Input", "Illustrative Output"]), bars=False)
 
-    elif selected_stage == "Malaya NLP":
-        st.markdown(
-            "<div class='stage-panel-head'>"
-            "<h4 class='stage-panel-title'>Malaya NLP Normalization</h4>"
-            "<span class='stage-chip'>Stage 02A · Elongation & Standard Malay</span>"
-            "</div>"
-            "<p class='stage-desc'>Normalizes whitespace, collapses runs of three or more identical characters to two (e.g., <code>brekkkk</code> → <code>brekk</code>), and runs Malaya NLP when initialization succeeds (falling back to dictionary-only processing if unavailable).</p>",
-            unsafe_allow_html=True,
-        )
-        c1, c2 = st.columns(2)
-        c1.metric("Changed records (combined normalization)", f"{norm_changed:,}", f"{norm_rate:.2f}%")
-        c2.metric("Unchanged records (combined normalization)", f"{norm_unchanged:,}", f"{unchanged_rate:.2f}%")
+        elif selected_stage == "Malaya NLP":
+            st.markdown(
+                "<div class='stage-panel-head'>"
+                "<h4 class='stage-panel-title'>Malaya NLP Normalization</h4>"
+                "<span class='stage-chip'>Stage 02A · Elongation & Standard Malay</span>"
+                "</div>"
+                "<p class='stage-desc'>Normalizes whitespace, collapses runs of three or more identical characters to two (e.g., <code>brekkkk</code> → <code>brekk</code>), and runs Malaya NLP when initialization succeeds (falling back to dictionary-only processing if unavailable).</p>",
+                unsafe_allow_html=True,
+            )
+            c1, c2 = st.columns(2)
+            c1.metric("Changed records (combined normalization)", f"{norm_changed:,}", f"{norm_rate:.2f}%")
+            c2.metric("Unchanged records (combined normalization)", f"{norm_unchanged:,}", f"{unchanged_rate:.2f}%")
 
-    elif selected_stage == "Manglish Dictionary":
-        st.markdown(
-            "<div class='stage-panel-head'>"
-            "<h4 class='stage-panel-title'>Manglish Dictionary</h4>"
-            "<span class='stage-chip'>Stage 02B · Traffic & Slang Mapping</span>"
-            "</div>"
-            "<p class='stage-desc'>Applies the custom traffic dictionary twice using case-insensitive whole-term matching (longest terms first) with final whitespace cleanup. The examples below show the combined normalization output, including dictionary replacements.</p>",
-            unsafe_allow_html=True,
-        )
-        st.code("tak → tidak | brake → brek | eksiden → kemalangan | keta → kereta", language=None)
+        elif selected_stage == "Manglish Dictionary":
+            st.markdown(
+                "<div class='stage-panel-head'>"
+                "<h4 class='stage-panel-title'>Manglish Dictionary</h4>"
+                "<span class='stage-chip'>Stage 02B · Traffic & Slang Mapping</span>"
+                "</div>"
+                "<p class='stage-desc'>Applies the custom traffic dictionary twice using case-insensitive whole-term matching (longest terms first) with final whitespace cleanup. The examples below show the combined normalization output, including dictionary replacements.</p>",
+                unsafe_allow_html=True,
+            )
+            st.code("tak → tidak | brake → brek | eksiden → kemalangan | keta → kereta", language=None)
 
-    elif selected_stage == "Normalized Dataset":
-        st.markdown(
-            "<div class='stage-panel-head'>"
-            "<h4 class='stage-panel-title'>Normalized Dataset</h4>"
-            "<span class='stage-chip'>Shared Checkpoint</span>"
-            "</div>"
-            f"<p class='stage-desc'>Holds <b>{norm_total:,}</b> preprocessed records (<b>{norm_changed:,}</b> changed, <b>{norm_unchanged:,}</b> unchanged) before splitting into statistical (Random Forest) and contextual (XLM-RoBERTa) branches.</p>",
-            unsafe_allow_html=True,
-        )
+        elif selected_stage == "Normalized Dataset":
+            st.markdown(
+                "<div class='stage-panel-head'>"
+                "<h4 class='stage-panel-title'>Normalized Dataset</h4>"
+                "<span class='stage-chip'>Shared Checkpoint</span>"
+                "</div>"
+                f"<p class='stage-desc'>Holds <b>{norm_total:,}</b> preprocessed records (<b>{norm_changed:,}</b> changed, <b>{norm_unchanged:,}</b> unchanged) before splitting into statistical (Random Forest) and contextual (XLM-RoBERTa) branches.</p>",
+                unsafe_allow_html=True,
+            )
 
-    elif selected_stage == "Word Tokenization":
-        st.markdown(
-            "<div class='stage-panel-head'>"
-            "<h4 class='stage-panel-title'>Word Tokenization</h4>"
-            "<span class='stage-chip'>Random Forest · Step 1</span>"
-            "</div>"
-            "<p class='stage-desc'>Regex tokenization splits normalized text into word and numeric tokens while keeping internal apostrophes intact.</p>",
-            unsafe_allow_html=True,
-        )
-        st.code("kereta | kemalangan | sebab | jalan | licin", language=None)
-        if prep is not None and required.issubset(prep.columns):
-            st.metric("Tokens before filtering (whitespace count)", f"{int(prep['token_count_before'].sum()):,}")
+        elif selected_stage == "Word Tokenization":
+            st.markdown(
+                "<div class='stage-panel-head'>"
+                "<h4 class='stage-panel-title'>Word Tokenization</h4>"
+                "<span class='stage-chip'>Random Forest · Step 1</span>"
+                "</div>"
+                "<p class='stage-desc'>Regex tokenization splits normalized text into word and numeric tokens while keeping internal apostrophes intact.</p>",
+                unsafe_allow_html=True,
+            )
+            st.code("kereta | kemalangan | sebab | jalan | licin", language=None)
+            if prep is not None and required.issubset(prep.columns):
+                st.metric("Tokens before filtering (whitespace count)", f"{int(prep['token_count_before'].sum()):,}")
 
-    elif selected_stage == "Stopword Removal":
-        st.markdown(
-            "<div class='stage-panel-head'>"
-            "<h4 class='stage-panel-title'>Stopword Removal</h4>"
-            "<span class='stage-chip'>Random Forest · Step 2</span>"
-            "</div>"
-            "<p class='stage-desc'>Combines NLTK English stopwords with a custom Malay stopword list while protecting negation and road-accident/cause terms.</p>",
-            unsafe_allow_html=True,
-        )
-        protected_terms = ['akibat', "aren't", 'banjir', 'bas', 'belum', 'bergesel', 'berhenti', 'brek', 'bukan', 'cannot', 'cant', "couldn't", 'cuai', "didn't", "don't", 'elak', 'enjin', 'gagal', 'gelap', 'hilang', 'hujan', "isn't", 'jalan', 'jambatan', 'jangan', 'kaki', 'kawalan', 'kemalangan', 'kena', 'kerana', 'kereta', 'laju', 'langgar', 'lebuh', 'licin', 'lori', 'lubang', 'mabuk', 'melanggar', 'melulu', 'memandu', 'mencilok', 'mengantuk', 'mengejut', 'mengelak', 'merempuh', 'mesej', 'motosikal', 'never', 'no', 'none', 'nor', 'not', 'orang', 'pancit', 'pandu', 'pejalan', 'pemandu', 'penunggang', 'perlanggaran', 'punca', 'raya', 'rempuh', 'rosak', 'sebab', 'selekoh', 'sempat', "shouldn't", 'simpang', 'stereng', 'tak', 'tanpa', 'tayar', 'telefon', 'terbabas', 'terbalik', 'terlanggar', 'terlelap', 'tiada', 'tidak', 'tidur', 'trafik', "wasn't", "weren't", 'without', "wouldn't"]
-        tags_html = "".join(f"<span class='token-tag'>{html.escape(t)}</span>" for t in protected_terms)
-        st.markdown(f"<div class='token-tags'>{tags_html}</div>", unsafe_allow_html=True)
-        if prep is not None and required.issubset(prep.columns) and not prep.empty:
-            before = int(prep["token_count_before"].sum())
-            after = int(prep["token_count_after"].sum())
-            removed = before - after
-            st.markdown("<br>", unsafe_allow_html=True)
-            a, b, c, d = st.columns(4)
-            a.metric("Tokens before", f"{before:,}")
-            b.metric("Tokens after", f"{after:,}")
-            c.metric("Net reduction", f"{removed:,}")
-            d.metric("Reduction rate", f"{100 * removed / before:.2f}%" if before else "N/A")
+        elif selected_stage == "Stopword Removal":
+            st.markdown(
+                "<div class='stage-panel-head'>"
+                "<h4 class='stage-panel-title'>Stopword Removal</h4>"
+                "<span class='stage-chip'>Random Forest · Step 2</span>"
+                "</div>"
+                "<p class='stage-desc'>Combines NLTK English stopwords with a custom Malay stopword list while protecting negation and road-accident/cause terms.</p>",
+                unsafe_allow_html=True,
+            )
+            protected_terms = ['akibat', "aren't", 'banjir', 'bas', 'belum', 'bergesel', 'berhenti', 'brek', 'bukan', 'cannot', 'cant', "couldn't", 'cuai', "didn't", "don't", 'elak', 'enjin', 'gagal', 'gelap', 'hilang', 'hujan', "isn't", 'jalan', 'jambatan', 'jangan', 'kaki', 'kawalan', 'kemalangan', 'kena', 'kerana', 'kereta', 'laju', 'langgar', 'lebuh', 'licin', 'lori', 'lubang', 'mabuk', 'melanggar', 'melulu', 'memandu', 'mencilok', 'mengantuk', 'mengejut', 'mengelak', 'merempuh', 'mesej', 'motosikal', 'never', 'no', 'none', 'nor', 'not', 'orang', 'pancit', 'pandu', 'pejalan', 'pemandu', 'penunggang', 'perlanggaran', 'punca', 'raya', 'rempuh', 'rosak', 'sebab', 'selekoh', 'sempat', "shouldn't", 'simpang', 'stereng', 'tak', 'tanpa', 'tayar', 'telefon', 'terbabas', 'terbalik', 'terlanggar', 'terlelap', 'tiada', 'tidak', 'tidur', 'trafik', "wasn't", "weren't", 'without', "wouldn't"]
+            tags_html = "".join(f"<span class='token-tag'>{html.escape(t)}</span>" for t in protected_terms)
+            st.markdown(f"<div class='token-tags'>{tags_html}</div>", unsafe_allow_html=True)
+            if prep is not None and required.issubset(prep.columns) and not prep.empty:
+                before = int(prep["token_count_before"].sum())
+                after = int(prep["token_count_after"].sum())
+                removed = before - after
+                st.markdown("<br>", unsafe_allow_html=True)
+                a, b, c, d = st.columns(4)
+                a.metric("Tokens before", f"{before:,}")
+                b.metric("Tokens after", f"{after:,}")
+                c.metric("Net reduction", f"{removed:,}")
+                d.metric("Reduction rate", f"{100 * removed / before:.2f}%" if before else "N/A")
 
-    elif selected_stage == "TF-IDF Representation":
-        st.markdown(
-            "<div class='stage-panel-head'>"
-            "<h4 class='stage-panel-title'>TF-IDF Representation</h4>"
-            "<span class='stage-chip'>Random Forest · Step 3</span>"
-            "</div>"
-            "<p class='stage-desc'>Extracts unigrams and bigrams up to 15,000 features (min_df = 2) on a stratified 80/20 split (seed 42). Vocabulary is fitted on training data only, and SMOTE is applied strictly to training features.</p>",
-            unsafe_allow_html=True,
-        )
+        elif selected_stage == "TF-IDF Representation":
+            st.markdown(
+                "<div class='stage-panel-head'>"
+                "<h4 class='stage-panel-title'>TF-IDF Representation</h4>"
+                "<span class='stage-chip'>Random Forest · Step 3</span>"
+                "</div>"
+                "<p class='stage-desc'>Extracts unigrams and bigrams up to 15,000 features (min_df = 2) on a stratified 80/20 split (seed 42). Vocabulary is fitted on training data only, and SMOTE is applied strictly to training features.</p>",
+                unsafe_allow_html=True,
+            )
 
-    elif selected_stage == "Subword Tokenization":
-        st.markdown(
-            "<div class='stage-panel-head'>"
-            "<h4 class='stage-panel-title'>Subword Tokenization</h4>"
-            "<span class='stage-chip'>XLM-RoBERTa · Step 1</span>"
-            "</div>"
-            "<p class='stage-desc'>Uses XLM-RoBERTa subword tokens instead of statistical word-level stopword filtering to represent code-switched Malay and English text.</p>",
-            unsafe_allow_html=True,
-        )
+        elif selected_stage == "Subword Tokenization":
+            st.markdown(
+                "<div class='stage-panel-head'>"
+                "<h4 class='stage-panel-title'>Subword Tokenization</h4>"
+                "<span class='stage-chip'>XLM-RoBERTa · Step 1</span>"
+                "</div>"
+                "<p class='stage-desc'>Uses XLM-RoBERTa subword tokens instead of statistical word-level stopword filtering to represent code-switched Malay and English text.</p>",
+                unsafe_allow_html=True,
+            )
 
-    elif selected_stage == "Input Encoding":
-        st.markdown(
-            "<div class='stage-panel-head'>"
-            "<h4 class='stage-panel-title'>Input Encoding</h4>"
-            "<span class='stage-chip'>XLM-RoBERTa · Step 2</span>"
-            "</div>"
-            "<p class='stage-desc'>Consumes pre-built token encodings and class labels for transformer sequence classification.</p>",
-            unsafe_allow_html=True,
-        )
+        elif selected_stage == "Input Encoding":
+            st.markdown(
+                "<div class='stage-panel-head'>"
+                "<h4 class='stage-panel-title'>Input Encoding</h4>"
+                "<span class='stage-chip'>XLM-RoBERTa · Step 2</span>"
+                "</div>"
+                "<p class='stage-desc'>Consumes pre-built token encodings and class labels for transformer sequence classification.</p>",
+                unsafe_allow_html=True,
+            )
 
-    elif selected_stage == "Contextual Representation":
-        st.markdown(
-            "<div class='stage-panel-head'>"
-            "<h4 class='stage-panel-title'>Contextual Representation</h4>"
-            "<span class='stage-chip'>XLM-RoBERTa · Step 3</span>"
-            "</div>"
-            "<p class='stage-desc'>Models bidirectional token context across multilingual posts and optimizes classification using weighted cross-entropy.</p>",
-            unsafe_allow_html=True,
-        )
+        elif selected_stage == "Contextual Representation":
+            st.markdown(
+                "<div class='stage-panel-head'>"
+                "<h4 class='stage-panel-title'>Contextual Representation</h4>"
+                "<span class='stage-chip'>XLM-RoBERTa · Step 3</span>"
+                "</div>"
+                "<p class='stage-desc'>Models bidirectional token context across multilingual posts and optimizes classification using weighted cross-entropy.</p>",
+                unsafe_allow_html=True,
+            )
 
     # Display stage-specific results only for the selected workflow stage.
     if selected_stage == "Normalized Dataset":
-        # --- Normalization Change & Quality ---
         st.markdown("<br>", unsafe_allow_html=True)
         section("Normalization Change & Quality Assessment")
         st.caption("Left: full-dataset text difference rate. Right: preliminary quality review of 100 sampled records.")
@@ -1258,7 +1298,7 @@ with tab_features:
         <meta charset="utf-8">
         <style>
           @import url('{FONT_URL}');
-          * {{ box-sizing: border-box; }}
+          *, *::before, *::after {{ box-sizing: border-box; }}
           html, body {{
             margin: 0; padding: 0; background: transparent !important;
             font-family: 'DM Sans', sans-serif; color: {INK};
@@ -1359,7 +1399,7 @@ with tab_features:
         <meta charset="utf-8">
         <style>
           @import url('{FONT_URL}');
-          * {{ box-sizing: border-box; }}
+          *, *::before, *::after {{ box-sizing: border-box; }}
           html, body {{
             margin: 0; padding: 0; background: transparent !important;
             font-family: 'DM Sans', sans-serif; color: {INK};
@@ -1442,7 +1482,6 @@ with tab_features:
         c3.metric("Cohen's Kappa", "0.629")
 
     elif selected_stage == "Manglish Dictionary":
-        # --- Selected Normalization Examples ---
         st.markdown("<br>", unsafe_allow_html=True)
         section("Selected Normalization Examples")
         st.caption("Actual post pairs showing language variations; bold text highlights differences.")
@@ -1487,7 +1526,6 @@ with tab_features:
             st.info("Actual examples require data/normalization_comparison.xlsx with cleaned_text and normalized_text columns.")
 
     elif selected_stage == "TF-IDF Representation":
-        # --- Keywords ---
         st.markdown("<br>", unsafe_allow_html=True)
         section("Top Keywords per Cause")
         kw_causes = ["All Causes"]
