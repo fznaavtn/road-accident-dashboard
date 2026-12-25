@@ -1141,7 +1141,7 @@ with tab_features:
         border: 1px solid #e2e8f0;
         border-radius: 20px;
         padding: 15px 16px 16px;
-        box-shadow: 0 12px 24px -16px rgba(15, 23, 42, 0.22);
+        box-shadow: 0 12px 24px -16px rgba(15,23,42,0.22);
       }}
       .branch-card.rf {{
         border-top: 4px solid {AMBER};
@@ -1863,27 +1863,14 @@ with tab_models:
     elif view == "XLM-RoBERTa Comparison":
         selected = max(validation_models, key=lambda row: row["metrics"]["F1 (Weighted)"])
         lr = selected["learning_rate"]
-        section("1. XLM-R validation results")
-        st.caption("Both learning rates were trained for six epochs on 11,305 records and evaluated on 1,615 validation records.")
-        show_comparison(validation_models)
-        st.info(f"Learning rate **{lr}** achieved the highest validation weighted F1 (**{selected['metrics']['F1 (Weighted)']:.2f}%**) and was selected for testing.")
-        with st.expander("Inspect validation confusion matrices and per-cause scores"):
-            names = [row["name"] for row in validation_models]
-            name = st.selectbox("Validation model to inspect", names, index=names.index(selected["name"]))
-            inspected = next(row for row in validation_models if row["name"] == name)
-            v1, v2 = st.columns(2)
-            with v1: show_confusion_matrix(inspected)
-            with v2: show_classification_report(inspected)
-
-        st.divider()
-        section(f"2. XLM-R testing results · {lr}")
+        section(f"XLM-R testing results · {lr}")
         m = next((row for row in xlmr_models if row["learning_rate"] == lr), None)
         if m is None:
             st.warning("No test results are available for the selected learning rate.")
             st.stop()
         st.caption("Only the selected model was evaluated on the 3,230 test records in this run. Preliminary experiments had used these records for model selection.")
         scores = pd.DataFrame([m["metrics"]])
-        pretty_table(scores, bars={k: (0, 100) for k in scores}, fmt={k: "{:.2f}%" for k in scores})
+        pretty_table(scores, bars={k: (0, 100) for k in scores.columns}, fmt={k: "{:.2f}%" for k in scores.columns})
         section("Test results by cause")
         c1, c2 = st.columns(2)
         with c1:
@@ -1893,9 +1880,8 @@ with tab_models:
                 st.markdown("#### Per-cause Report")
                 show_classification_report(m)
                 st.markdown("#### Model Configuration")
-                lr_val = lr
                 cfg_rows = [
-                    {"Setting": "Learning Rate", "Value": lr_val},
+                    {"Setting": "Learning Rate", "Value": lr},
                     {"Setting": "Training Epochs", "Value": "6"},
                     {"Setting": "Batch Size", "Value": "16"},
                     {"Setting": "Gradient Accumulation Steps", "Value": "8"},
