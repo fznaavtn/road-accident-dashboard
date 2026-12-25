@@ -1802,14 +1802,14 @@ with tab_models:
 
     st.markdown("<br>", unsafe_allow_html=True)
 
-    view = st.radio("Comparison view", ["All models · Test", "Random Forest · Test", "XLM-R · Test", "XLM-R · Validation"], horizontal=True)
+    view = st.radio("Comparison view", ["All Models Comparison", "Random Forest Comparison", "XLM-RoBERTa Comparison"], horizontal=True)
     st.markdown("<br>", unsafe_allow_html=True)
 
-    if view == "Random Forest · Test" and not rf_models:
+    if view == "Random Forest Comparison" and not rf_models:
         st.info("No Random Forest results available.")
-    elif view == "XLM-R · Test" and not xlmr_models:
+    elif view == "XLM-RoBERTa Comparison" and not xlmr_models:
         st.info("No XLM-RoBERTa results available.")
-    elif view == "Random Forest · Test":
+    elif view == "Random Forest Comparison":
         section("Random Forest: Baseline and Tuned Models")
         st.caption("The tuned forest was selected by five-fold cross-validation on the 12,920-record training pool. Its mean validation weighted F1 was 95.31%. The table below shows test scores.")
         show_comparison(rf_models)
@@ -1834,23 +1834,31 @@ with tab_models:
                     ]
                     pretty_table(pd.DataFrame(cfg_rows), bars=False)
 
-    elif view in ("XLM-R · Test", "XLM-R · Validation"):
+    elif view == "XLM-RoBERTa Comparison":
         selected = max(validation_models, key=lambda row: row["metrics"]["F1 (Weighted)"])
-        if view == "XLM-R · Validation":
-            section("Learning rate selection · 1,615 validation records")
-            st.caption("The initial 80% training pool was split into 11,305 training and 1,615 validation records. Each learning rate ran for six epochs. The highest validation weighted F1 determined the checkpoint and learning rate.")
-            st.info(f"Selected {selected['learning_rate']} with {selected['metrics']['F1 (Weighted)']:.2f}% validation weighted F1.")
-            show_comparison(validation_models)
-            section("Validation by cause")
+        lr = selected["learning_rate"]
+        section("1. XLM-R validation results")
+        st.caption("Both learning rates were trained for six epochs on 11,305 records and evaluated on 1,615 validation records.")
+        show_comparison(validation_models)
+        st.info(f"Learning rate **{lr}** achieved the highest validation weighted F1 (**{selected['metrics']['F1 (Weighted)']:.2f}%**) and was selected for testing.")
+        with st.expander("Inspect validation confusion matrices and per-cause scores"):
             names = [row["name"] for row in validation_models]
-            name = st.selectbox("Validation learning rate", names, index=names.index(selected["name"]))
-            m = next(row for row in validation_models if row["name"] == name)
-        else:
-            m = xlmr_models[0]
-            section("Selected XLM-R model · 3,230 test records")
-            st.caption("Only the selected learning rate was tested in the revised experiment. These records were also used during preliminary model selection.")
-            show_comparison([m])
-            section("Test results by cause")
+            name = st.selectbox("Validation model to inspect", names, index=names.index(selected["name"]))
+            inspected = next(row for row in validation_models if row["name"] == name)
+            v1, v2 = st.columns(2)
+            with v1: show_confusion_matrix(inspected)
+            with v2: show_classification_report(inspected)
+
+        st.divider()
+        section(f"2. XLM-R testing results · {lr}")
+        m = next((row for row in xlmr_models if row["learning_rate"] == lr), None)
+        if m is None:
+            st.warning("No test results are available for the selected learning rate.")
+            st.stop()
+        st.caption("Only the selected model was evaluated on the 3,230 test records in this run. Preliminary experiments had used these records for model selection.")
+        scores = pd.DataFrame([m["metrics"]])
+        pretty_table(scores, bars={k: (0,100) for k in scores}, fmt={k: "{:.2f}%" for k in scores})
+        section("Test results by cause")
         c1, c2 = st.columns(2)
         with c1:
             show_confusion_matrix(m)
@@ -1859,7 +1867,7 @@ with tab_models:
                 st.markdown("#### Per-cause Report")
                 show_classification_report(m)
                 st.markdown("#### Model Configuration")
-                lr_val = "3e-05" if "3e5" in m.get("id", "") else ("5e-05" if "5e5" in m.get("id", "") else "Not specified")
+                lr_val = lr
                 cfg_rows = [
                     {"Setting": "Learning Rate", "Value": lr_val},
                     {"Setting": "Training Epochs", "Value": "6"},
