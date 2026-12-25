@@ -1911,12 +1911,12 @@ with tab_models:
         section("RF and XLM-R Test Results")
 
         show_comparison(all_models)
-        with st.expander("Best Model by Evaluation Metric"):
-            rows = []
-            for metric in ["Accuracy", "Precision (Weighted)", "Recall (Weighted)", "F1 (Macro)", "F1 (Weighted)"]:
-                w = max(all_models, key=lambda m: m["metrics"][metric])
-                rows.append({"Metric": metric, "Best Model": w["name"], "Score (%)": w["metrics"][metric]})
-            pretty_table(pd.DataFrame(rows), bars={"Score (%)": (0, 100)}, fmt={"Score (%)": "{:.2f}%"})
+        section("Best Model by Evaluation Metric")
+        rows = []
+        for metric in ["Accuracy", "Precision (Weighted)", "Recall (Weighted)", "F1 (Macro)", "F1 (Weighted)"]:
+            w = max(all_models, key=lambda m: m["metrics"][metric])
+            rows.append({"Metric": metric, "Best Model": w["name"], "Score (%)": w["metrics"][metric]})
+        pretty_table(pd.DataFrame(rows), bars={"Score (%)": (0, 100)}, fmt={"Score (%)": "{:.2f}%"})
         section("Test results by cause")
         name = st.selectbox("Select model to inspect", [m["name"] for m in all_models])
         m = next(x for x in all_models if x["name"] == name)
