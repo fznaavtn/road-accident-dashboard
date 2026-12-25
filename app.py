@@ -96,12 +96,41 @@ span[data-baseweb="tag"] span {{ color: #fff !important; }}
 .stTabs [aria-selected="true"] {{ background: {INK}; color: #fff !important; }}
 .stTabs [data-baseweb="tab-highlight"], .stTabs [data-baseweb="tab-border"] {{ display: none; }}
 
-/* ---------- SEGMENTED RADIO ---------- */
-div[role="radiogroup"] {{ gap: 8px; flex-wrap: wrap; }}
-div[role="radiogroup"] > label {{ background: rgba(255,255,255,.82); border: 1px solid #e2e8f0; border-radius: 999px; padding: 6px 15px; transition: all .15s; }}
-div[role="radiogroup"] > label:has(input:checked) {{ background: {INK}; border-color: {INK}; }}
-div[role="radiogroup"] > label:has(input:checked) p {{ color: #fff !important; }}
-div[role="radiogroup"] > label > div:first-child {{ display: none; }}
+/* ---------- SEGMENTED RADIO (scoped to stRadio only) ---------- */
+[data-testid="stRadio"] div[role="radiogroup"] {{ gap: 8px; flex-wrap: wrap; }}
+[data-testid="stRadio"] div[role="radiogroup"] > label {{ background: rgba(255,255,255,.82); border: 1px solid #e2e8f0; border-radius: 999px; padding: 6px 15px; transition: all .15s; }}
+[data-testid="stRadio"] div[role="radiogroup"] > label:has(input:checked) {{ background: {INK}; border-color: {INK}; }}
+[data-testid="stRadio"] div[role="radiogroup"] > label:has(input:checked) p {{ color: #fff !important; }}
+[data-testid="stRadio"] div[role="radiogroup"] > label > div:first-child {{ display: none; }}
+
+/* ---------- EXPANDER (prevent radio-CSS bleed & icon/text overlap) ---------- */
+[data-testid="stExpander"] {{
+    background: rgba(255,255,255,.82);
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    overflow: hidden;
+}}
+[data-testid="stExpander"] summary {{
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    padding: 12px 16px !important;
+    white-space: normal !important;
+    overflow: visible !important;
+}}
+[data-testid="stExpander"] summary > div,
+[data-testid="stExpander"] summary span,
+[data-testid="stExpander"] summary p {{
+    position: static !important;
+    margin: 0 !important;
+    text-indent: 0 !important;
+    overflow: visible !important;
+    white-space: normal !important;
+}}
+[data-testid="stExpander"] summary svg {{
+    flex-shrink: 0 !important;
+    position: static !important;
+}}
 
 [data-testid="stDataFrame"] {{ border-radius: 14px; overflow: hidden; }}
 hr {{ border-color: rgba(15,23,42,.08) !important; }}
@@ -326,8 +355,8 @@ hr {{ border-color: rgba(15,23,42,.08) !important; }}
 .stTabs [data-baseweb="tab-panel"] {{ animation: fadeIn .5s ease backwards; }}
 .stTabs [data-baseweb="tab"] {{ transition: background .25s ease, color .25s ease, transform .2s ease; }}
 .stTabs [data-baseweb="tab"]:hover {{ color: {INK}; transform: translateY(-1px); }}
-div[role="radiogroup"] > label:hover {{ transform: translateY(-2px); box-shadow: 0 8px 18px -10px rgba(15,23,42,.35); }}
-div[role="radiogroup"] > label {{ transition: all .2s ease; }}
+[data-testid="stRadio"] div[role="radiogroup"] > label:hover {{ transform: translateY(-2px); box-shadow: 0 8px 18px -10px rgba(15,23,42,.35); }}
+[data-testid="stRadio"] div[role="radiogroup"] > label {{ transition: all .2s ease; }}
 [data-testid="stFormSubmitButton"] button:hover {{ transform: translateY(-2px); }}
 [data-testid="stFormSubmitButton"] button:active {{ transform: scale(.96); }}
 .js-plotly-plot {{ animation: fadeIn .9s ease backwards; }}
@@ -491,7 +520,6 @@ def transformation_diff(before, after):
     """Return exact output with changed tokens bold, plus removed source tokens."""
     pattern = r"\w+|[^\w\s]+|\s+"
     a, b = re.findall(pattern, before), re.findall(pattern, after)
-    # Compare non-whitespace tokens; retain original output spacing.
     aa = [x for x in a if not x.isspace()]
     bb = [x for x in b if not x.isspace()]
     changed, removed = set(), []
@@ -530,7 +558,6 @@ def select_transformation_records(pool, limit=10):
         body_hits = len(set(cause.findall(body)))
         if not (accident.search(body) or body_hits):
             continue
-        # Bound the complete saved input, not just the comment preview.
         raw = str(row["combined_text"])
         length = len(raw.split())
         if not 5 <= length <= 20 or len(raw) > 180:
@@ -1428,7 +1455,6 @@ with tab_features:
                 unsafe_allow_html=True,
             )
 
-    # Display stage-specific results only for the selected workflow stage.
     if selected_stage == "Normalized Dataset":
         st.markdown("<br>", unsafe_allow_html=True)
         section("Normalization Change & Quality Assessment")
@@ -1857,7 +1883,7 @@ with tab_models:
             st.stop()
         st.caption("Only the selected model was evaluated on the 3,230 test records in this run. Preliminary experiments had used these records for model selection.")
         scores = pd.DataFrame([m["metrics"]])
-        pretty_table(scores, bars={k: (0,100) for k in scores}, fmt={k: "{:.2f}%" for k in scores})
+        pretty_table(scores, bars={k: (0, 100) for k in scores}, fmt={k: "{:.2f}%" for k in scores})
         section("Test results by cause")
         c1, c2 = st.columns(2)
         with c1:
