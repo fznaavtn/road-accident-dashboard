@@ -7,178 +7,12 @@
   ],
   "models": [
     {
-      "id": "xlmr_5e5_manglish",
-      "name": "XLM-R (LR 5e-05) — Manglish",
-      "family": "XLM-RoBERTa",
-      "tag": "Özeren et al. (2025) | Manglish",
-      "slot": 2,
-      "metrics": {
-        "Accuracy": 95.91,
-        "Precision (Weighted)": 95.89,
-        "Recall (Weighted)": 95.91,
-        "F1 (Macro)": 85.73,
-        "F1 (Weighted)": 95.9
-      },
-      "report": {
-        "Human Factors": {
-          "precision": 0.9668,
-          "recall": 0.9685,
-          "f1": 0.9677,
-          "support": 1653
-        },
-        "Road/Environmental Factors": {
-          "precision": 0.65,
-          "recall": 0.5652,
-          "f1": 0.6047,
-          "support": 23
-        },
-        "Unknown": {
-          "precision": 0.9621,
-          "recall": 0.9608,
-          "f1": 0.9615,
-          "support": 1402
-        },
-        "Vehicle Factors": {
-          "precision": 0.8896,
-          "recall": 0.9013,
-          "f1": 0.8954,
-          "support": 152
-        }
-      },
-      "confusion_matrix": [
-        [
-          1601,
-          0,
-          46,
-          6
-        ],
-        [
-          5,
-          13,
-          2,
-          3
-        ],
-        [
-          40,
-          7,
-          1347,
-          8
-        ],
-        [
-          10,
-          0,
-          5,
-          137
-        ]
-      ],
-      "preprocessing": "Manglish"
-    },
-    {
-      "id": "xlmr_3e5_manglish",
-      "name": "XLM-R (LR 3e-05) — Manglish",
-      "family": "XLM-RoBERTa",
-      "tag": "exploratory | Manglish",
-      "slot": 4,
-      "metrics": {
-        "Accuracy": 94.58,
-        "Precision (Weighted)": 94.64,
-        "Recall (Weighted)": 94.58,
-        "F1 (Macro)": 84.77,
-        "F1 (Weighted)": 94.56
-      },
-      "report": {
-        "Human Factors": {
-          "precision": 0.9683,
-          "recall": 0.9413,
-          "f1": 0.9546,
-          "support": 1653
-        },
-        "Road/Environmental Factors": {
-          "precision": 0.8,
-          "recall": 0.5217,
-          "f1": 0.6316,
-          "support": 23
-        },
-        "Unknown": {
-          "precision": 0.9363,
-          "recall": 0.9643,
-          "f1": 0.9501,
-          "support": 1402
-        },
-        "Vehicle Factors": {
-          "precision": 0.8232,
-          "recall": 0.8882,
-          "f1": 0.8544,
-          "support": 152
-        }
-      },
-      "confusion_matrix": [
-        [
-          1556,
-          0,
-          81,
-          16
-        ],
-        [
-          6,
-          12,
-          4,
-          1
-        ],
-        [
-          35,
-          3,
-          1352,
-          12
-        ],
-        [
-          10,
-          0,
-          7,
-          135
-        ]
-      ],
-      "preprocessing": "Manglish"
-    },
-    {
       "id": "rf_base",
-      "name": "RF (Baseline) — Manglish",
+      "name": "RF (Baseline)",
       "family": "Random Forest",
-      "tag": "baseline | Manglish",
       "slot": 3,
-      "metrics": {
-        "Accuracy": 95.36,
-        "Precision (Weighted)": 95.45,
-        "Recall (Weighted)": 95.36,
-        "F1 (Macro)": 87.49,
-        "F1 (Weighted)": 95.3
-      },
-      "report": {
-        "Human Factors": {
-          "precision": 0.98,
-          "recall": 0.94,
-          "f1": 0.96,
-          "support": 1653
-        },
-        "Road/Environmental Factors": {
-          "precision": 0.83,
-          "recall": 0.65,
-          "f1": 0.73,
-          "support": 23
-        },
-        "Unknown": {
-          "precision": 0.93,
-          "recall": 0.99,
-          "f1": 0.96,
-          "support": 1402
-        },
-        "Vehicle Factors": {
-          "precision": 0.92,
-          "recall": 0.79,
-          "f1": 0.85,
-          "support": 152
-        }
-      },
+      "split": "test",
+      "preprocessing": "Manglish",
       "confusion_matrix": [
         [
           1552,
@@ -205,55 +39,56 @@
           120
         ]
       ],
+      "metrics": {
+        "Accuracy": 95.36,
+        "Precision (Weighted)": 95.45,
+        "Recall (Weighted)": 95.36,
+        "F1 (Macro)": 87.49,
+        "F1 (Weighted)": 95.3
+      },
+      "report": {
+        "Human Factors": {
+          "precision": 0.9817,
+          "recall": 0.9389,
+          "f1": 0.9598,
+          "support": 1653
+        },
+        "Road/Environmental Factors": {
+          "precision": 0.8333,
+          "recall": 0.6522,
+          "f1": 0.7317,
+          "support": 23
+        },
+        "Unknown": {
+          "precision": 0.9287,
+          "recall": 0.9936,
+          "f1": 0.96,
+          "support": 1402
+        },
+        "Vehicle Factors": {
+          "precision": 0.916,
+          "recall": 0.7895,
+          "f1": 0.8481,
+          "support": 152
+        }
+      },
+      "tag": "baseline",
+      "cv_f1_weighted": null,
       "hyperparameters": {
         "n_estimators": 100,
         "max_depth": null,
         "min_samples_split": 2,
         "min_samples_leaf": 1,
         "bootstrap": true
-      },
-      "cv_f1_weighted": null,
-      "preprocessing": "Manglish"
+      }
     },
     {
       "id": "rf_tuned",
-      "name": "RF (Tuned) — Manglish",
+      "name": "RF (Tuned)",
       "family": "Random Forest",
-      "tag": "GridSearchCV | Manglish",
       "slot": 4,
-      "metrics": {
-        "Accuracy": 95.42,
-        "Precision (Weighted)": 95.51,
-        "Recall (Weighted)": 95.42,
-        "F1 (Macro)": 87.55,
-        "F1 (Weighted)": 95.37
-      },
-      "report": {
-        "Human Factors": {
-          "precision": 0.98,
-          "recall": 0.94,
-          "f1": 0.96,
-          "support": 1653
-        },
-        "Road/Environmental Factors": {
-          "precision": 0.83,
-          "recall": 0.65,
-          "f1": 0.73,
-          "support": 23
-        },
-        "Unknown": {
-          "precision": 0.93,
-          "recall": 0.99,
-          "f1": 0.96,
-          "support": 1402
-        },
-        "Vehicle Factors": {
-          "precision": 0.91,
-          "recall": 0.8,
-          "f1": 0.85,
-          "support": 152
-        }
-      },
+      "split": "test",
+      "preprocessing": "Manglish",
       "confusion_matrix": [
         [
           1552,
@@ -280,15 +115,257 @@
           121
         ]
       ],
+      "metrics": {
+        "Accuracy": 95.42,
+        "Precision (Weighted)": 95.51,
+        "Recall (Weighted)": 95.42,
+        "F1 (Macro)": 87.55,
+        "F1 (Weighted)": 95.37
+      },
+      "report": {
+        "Human Factors": {
+          "precision": 0.9823,
+          "recall": 0.9389,
+          "f1": 0.9601,
+          "support": 1653
+        },
+        "Road/Environmental Factors": {
+          "precision": 0.8333,
+          "recall": 0.6522,
+          "f1": 0.7317,
+          "support": 23
+        },
+        "Unknown": {
+          "precision": 0.93,
+          "recall": 0.9943,
+          "f1": 0.961,
+          "support": 1402
+        },
+        "Vehicle Factors": {
+          "precision": 0.9098,
+          "recall": 0.7961,
+          "f1": 0.8491,
+          "support": 152
+        }
+      },
+      "tag": "GridSearchCV",
+      "cv_f1_weighted": 95.31,
       "hyperparameters": {
         "n_estimators": 200,
         "max_depth": null,
         "min_samples_split": 2,
         "min_samples_leaf": 1,
         "bootstrap": true
+      }
+    },
+    {
+      "id": "xlmr_5e5_manglish",
+      "name": "XLM-R (LR 5e-05)",
+      "family": "XLM-RoBERTa",
+      "slot": 2,
+      "split": "test",
+      "preprocessing": "Manglish",
+      "confusion_matrix": [
+        [
+          1598,
+          0,
+          47,
+          8
+        ],
+        [
+          6,
+          13,
+          3,
+          1
+        ],
+        [
+          44,
+          8,
+          1343,
+          7
+        ],
+        [
+          10,
+          0,
+          5,
+          137
+        ]
+      ],
+      "metrics": {
+        "Accuracy": 95.7,
+        "Precision (Weighted)": 95.68,
+        "Recall (Weighted)": 95.7,
+        "F1 (Macro)": 85.35,
+        "F1 (Weighted)": 95.69
       },
-      "cv_f1_weighted": 95.31,
-      "preprocessing": "Manglish"
+      "report": {
+        "Human Factors": {
+          "precision": 0.9638,
+          "recall": 0.9667,
+          "f1": 0.9653,
+          "support": 1653
+        },
+        "Road/Environmental Factors": {
+          "precision": 0.619,
+          "recall": 0.5652,
+          "f1": 0.5909,
+          "support": 23
+        },
+        "Unknown": {
+          "precision": 0.9607,
+          "recall": 0.9579,
+          "f1": 0.9593,
+          "support": 1402
+        },
+        "Vehicle Factors": {
+          "precision": 0.8954,
+          "recall": 0.9013,
+          "f1": 0.8984,
+          "support": 152
+        }
+      },
+      "tag": "test",
+      "learning_rate": "5e-05"
+    }
+  ],
+  "validation": [
+    {
+      "id": "validation_3e5",
+      "name": "XLM-R (LR 3e-05)",
+      "family": "XLM-RoBERTa",
+      "slot": 1,
+      "split": "validation",
+      "preprocessing": "Manglish",
+      "confusion_matrix": [
+        [
+          789,
+          1,
+          31,
+          6
+        ],
+        [
+          3,
+          8,
+          0,
+          0
+        ],
+        [
+          19,
+          0,
+          677,
+          5
+        ],
+        [
+          4,
+          0,
+          3,
+          69
+        ]
+      ],
+      "metrics": {
+        "Accuracy": 95.54,
+        "Precision (Weighted)": 95.57,
+        "Recall (Weighted)": 95.54,
+        "F1 (Macro)": 90.11,
+        "F1 (Weighted)": 95.54
+      },
+      "report": {
+        "Human Factors": {
+          "precision": 0.9681,
+          "recall": 0.9541,
+          "f1": 0.961,
+          "support": 827
+        },
+        "Road/Environmental Factors": {
+          "precision": 0.8889,
+          "recall": 0.7273,
+          "f1": 0.8,
+          "support": 11
+        },
+        "Unknown": {
+          "precision": 0.9522,
+          "recall": 0.9658,
+          "f1": 0.9589,
+          "support": 701
+        },
+        "Vehicle Factors": {
+          "precision": 0.8625,
+          "recall": 0.9079,
+          "f1": 0.8846,
+          "support": 76
+        }
+      },
+      "tag": "validation",
+      "learning_rate": "3e-05"
+    },
+    {
+      "id": "validation_5e5",
+      "name": "XLM-R (LR 5e-05)",
+      "family": "XLM-RoBERTa",
+      "slot": 2,
+      "split": "validation",
+      "preprocessing": "Manglish",
+      "confusion_matrix": [
+        [
+          803,
+          1,
+          22,
+          1
+        ],
+        [
+          2,
+          9,
+          0,
+          0
+        ],
+        [
+          16,
+          2,
+          680,
+          3
+        ],
+        [
+          4,
+          0,
+          3,
+          69
+        ]
+      ],
+      "metrics": {
+        "Accuracy": 96.66,
+        "Precision (Weighted)": 96.67,
+        "Recall (Weighted)": 96.66,
+        "F1 (Macro)": 91.21,
+        "F1 (Weighted)": 96.66
+      },
+      "report": {
+        "Human Factors": {
+          "precision": 0.9733,
+          "recall": 0.971,
+          "f1": 0.9722,
+          "support": 827
+        },
+        "Road/Environmental Factors": {
+          "precision": 0.75,
+          "recall": 0.8182,
+          "f1": 0.7826,
+          "support": 11
+        },
+        "Unknown": {
+          "precision": 0.9645,
+          "recall": 0.97,
+          "f1": 0.9673,
+          "support": 701
+        },
+        "Vehicle Factors": {
+          "precision": 0.9452,
+          "recall": 0.9079,
+          "f1": 0.9262,
+          "support": 76
+        }
+      },
+      "tag": "validation",
+      "learning_rate": "5e-05"
     }
   ]
 }
