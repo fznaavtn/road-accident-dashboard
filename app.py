@@ -410,7 +410,7 @@ def load_model_data():
     with open(DATA_DIR / "model_results.json", "r", encoding="utf-8") as f:
         data = json.load(f)
     data["labels"] = [normalize_label(l) for l in data.get("labels", [])]
-    for m in data.get("models", []):
+    for m in data.get("models", []) + data.get("validation", []):
         m["name"] = clean_model_name(m.get("name", ""))
         if "report" in m and isinstance(m["report"], dict):
             m["report"] = {normalize_label(k): v for k, v in m["report"].items()}
@@ -452,7 +452,11 @@ if prep_path.exists():
         st.warning(f"Unable to load preprocessing workbook: {exc}")
 
 labels = model_data["labels"]
-all_models = model_data.get("models", [])
+all_models = [m for m in model_data.get("models", []) if m.get("split") == "test"]
+validation_models = model_data.get("validation", [])
+if not validation_models:
+    st.error("Please install the updated data/model_results.json alongside app.py.")
+    st.stop()
 if not all_models:
     st.error("No saved model results are available.")
     st.stop()
@@ -690,6 +694,7 @@ def show_comparison(models):
     disp = ["Accuracy", "Precision", "Recall", "Macro-F1", "Weighted-F1"]
     keys = ["Accuracy", "Precision (Weighted)", "Recall (Weighted)", "F1 (Macro)", "F1 (Weighted)"]
     mt = pd.DataFrame([{"Model": m["name"], "Family": m.get("family", "Model"), **{d: m["metrics"].get(k, np.nan) for d, k in zip(disp, keys)}} for m in ms])
+    st.caption("Precision and recall are weighted by the number of records in each category.")
     section("Performance Metrics")
     pretty_table(mt, bars={d: (0, 100) for d in disp}, fmt={d: "{:.2f}%" for d in disp}, best=disp)
 
@@ -1747,7 +1752,8 @@ with tab_features:
 # TAB 3: MODEL PERFORMANCE
 # ============================================================
 with tab_models:
-    section("Classification Performance Summary")
+    section("Final test results")
+    st.caption("3,230 test records per model · Scores compare predictions with dataset labels. Validation scores are excluded from these rankings.")
     summary_specs = [
         ("Highest Accuracy", "Accuracy", CYAN),
         ("Highest Macro F1", "F1 (Macro)", AMBER),
@@ -1796,15 +1802,16 @@ with tab_models:
 
     st.markdown("<br>", unsafe_allow_html=True)
 
-    view = st.radio("Comparison view", ["Random Forest Comparison", "XLM-RoBERTa Comparison", "All Models Benchmark"], horizontal=True)
+    view = st.radio("Comparison view", ["All models · Test", "Random Forest · Test", "XLM-R · Test", "XLM-R · Validation"], horizontal=True)
     st.markdown("<br>", unsafe_allow_html=True)
 
-    if view == "Random Forest Comparison" and not rf_models:
+    if view == "Random Forest · Test" and not rf_models:
         st.info("No Random Forest results available.")
-    elif view == "XLM-RoBERTa Comparison" and not xlmr_models:
+    elif view == "XLM-R · Test" and not xlmr_models:
         st.info("No XLM-RoBERTa results available.")
-    elif view == "Random Forest Comparison":
+    elif view == "Random Forest · Test":
         section("Random Forest: Baseline and Tuned Models")
+        st.caption("The tuned forest was selected by five-fold cross-validation on the 12,920-record training pool. Its mean validation weighted F1 was 95.31%. The table below shows test scores.")
         show_comparison(rf_models)
         section("Detailed Analysis")
         name = st.selectbox("Select Random Forest model", [m["name"] for m in rf_models])
@@ -1820,23 +1827,30 @@ with tab_models:
                     hp = m["hyperparameters"]
                     cfg_rows = [
                         {"Setting": "Number of Trees", "Value": str(hp.get("n_estimators", "Default"))},
-                        {"Setting": "Maximum Depth", "Value": str(hp.get("max_depth", "Unlimited"))},
+                        {"Setting": "Maximum Depth", "Value": str(hp.get("max_depth") or "Unlimited")},
                         {"Setting": "Minimum Split Samples", "Value": str(hp.get("min_samples_split", "Default"))},
                         {"Setting": "Minimum Leaf Samples", "Value": str(hp.get("min_samples_leaf", "Default"))},
                         {"Setting": "Bootstrap Sampling", "Value": "Yes" if hp.get("bootstrap", True) else "No"},
                     ]
                     pretty_table(pd.DataFrame(cfg_rows), bars=False)
 
-    elif view == "XLM-RoBERTa Comparison":
-        section("XLM-RoBERTa Hyperparameter Comparison")
-        ordered_xlmr = sorted(
-            xlmr_models,
-            key=lambda m: (0 if "3e5" in m["id"] else (1 if "5e5" in m["id"] else 2), m.get("slot", 99))
-        )
-        show_comparison(ordered_xlmr)
-        section("Detailed analysis")
-        name = st.selectbox("Select XLM-RoBERTa model", [m["name"] for m in ordered_xlmr])
-        m = next(x for x in ordered_xlmr if x["name"] == name)
+    elif view in ("XLM-R · Test", "XLM-R · Validation"):
+        selected = max(validation_models, key=lambda row: row["metrics"]["F1 (Weighted)"])
+        if view == "XLM-R · Validation":
+            section("Learning rate selection · 1,615 validation records")
+            st.caption("The initial 80% training pool was split into 11,305 training and 1,615 validation records. Each learning rate ran for six epochs. The highest validation weighted F1 determined the checkpoint and learning rate.")
+            st.info(f"Selected {selected['learning_rate']} with {selected['metrics']['F1 (Weighted)']:.2f}% validation weighted F1.")
+            show_comparison(validation_models)
+            section("Validation by cause")
+            names = [row["name"] for row in validation_models]
+            name = st.selectbox("Validation learning rate", names, index=names.index(selected["name"]))
+            m = next(row for row in validation_models if row["name"] == name)
+        else:
+            m = xlmr_models[0]
+            section("Selected XLM-R model · 3,230 test records")
+            st.caption("Only the selected learning rate was tested in the revised experiment. These records were also used during preliminary model selection.")
+            show_comparison([m])
+            section("Test results by cause")
         c1, c2 = st.columns(2)
         with c1:
             show_confusion_matrix(m)
@@ -1856,7 +1870,8 @@ with tab_models:
                 pretty_table(pd.DataFrame(cfg_rows), bars=False)
 
     else:
-        section("Overall Benchmark: Random Forest vs XLM-RoBERTa")
+        section("Test comparison by model")
+        st.caption("The revised XLM-R run selected its learning rate on validation data. Preliminary experiments had already used the test records for selection.")
         show_comparison(all_models)
         section("Best Model by Evaluation Metric")
         rows = []
@@ -1864,7 +1879,7 @@ with tab_models:
             w = max(all_models, key=lambda m: m["metrics"][metric])
             rows.append({"Metric": metric, "Best Model": w["name"], "Score (%)": w["metrics"][metric]})
         pretty_table(pd.DataFrame(rows), bars={"Score (%)": (0, 100)}, fmt={"Score (%)": "{:.2f}%"})
-        section("Deep Dive: Any Model")
+        section("Test results by cause")
         name = st.selectbox("Select model to inspect", [m["name"] for m in all_models])
         m = next(x for x in all_models if x["name"] == name)
         c1, c2 = st.columns([1.2, 1])
