@@ -1141,7 +1141,7 @@ with tab_features:
         border: 1px solid #e2e8f0;
         border-radius: 20px;
         padding: 15px 16px 16px;
-        box-shadow: 0 12px 24px -16px rgba(15,23,42,0.22);
+        box-shadow: 0 12px 24px -16px rgba(15, 23, 42, 0.22);
       }}
       .branch-card.rf {{
         border-top: 4px solid {AMBER};
@@ -1863,7 +1863,23 @@ with tab_models:
     elif view == "XLM-RoBERTa Comparison":
         selected = max(validation_models, key=lambda row: row["metrics"]["F1 (Weighted)"])
         lr = selected["learning_rate"]
-        section(f"XLM-R testing results · {lr}")
+        section("1. XLM-R validation results")
+        st.caption("Both learning rates were trained for six epochs on 11,305 records and evaluated on 1,615 validation records.")
+        show_comparison(validation_models)
+        st.info(f"Learning rate **{lr}** achieved the highest validation weighted F1 (**{selected['metrics']['F1 (Weighted)']:.2f}%**) and was selected for testing.")
+        names = [row["name"] for row in validation_models]
+        name = st.selectbox("Validation model to inspect", names, index=names.index(selected["name"]))
+        inspected = next(row for row in validation_models if row["name"] == name)
+        v1, v2 = st.columns(2)
+        with v1:
+            show_confusion_matrix(inspected)
+        with v2:
+            with st.container(border=True):
+                st.markdown("#### Per-cause Report")
+                show_classification_report(inspected)
+
+        st.divider()
+        section(f"2. XLM-R testing results · {lr}")
         m = next((row for row in xlmr_models if row["learning_rate"] == lr), None)
         if m is None:
             st.warning("No test results are available for the selected learning rate.")
