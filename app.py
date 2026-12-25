@@ -9,7 +9,8 @@ import re
 from difflib import SequenceMatcher
 from pathlib import Path
 
-st.set_page_config(page_title="Road Accident Cause Dashboard", page_icon="🚧", layout="wide", initial_sidebar_state="collapsed")
+FYP_TITLE = "Text Preprocessing for Road Accidents Classification Using Social Media"
+st.set_page_config(page_title=FYP_TITLE, page_icon="🚧", layout="wide", initial_sidebar_state="collapsed")
 DATA_DIR = Path(__file__).resolve().parent / "data"
 
 # ============================================================
@@ -44,7 +45,7 @@ header[data-testid="stHeader"] {{ background: transparent; }}
                 radial-gradient(500px 300px at 0% 100%, rgba(255,159,28,.28), transparent 65%), #0b1220;
     box-shadow: 0 30px 60px -20px rgba(11,18,32,.55);
 }}
-.hero h1 {{ color: #fff !important; font-size: clamp(2rem, 4.2vw, 3.4rem); line-height: 1.05; margin: 0 0 14px; max-width: 760px; }}
+.hero h1 {{ color: #fff !important; font-size: clamp(2rem, 4.2vw, 3.4rem); line-height: 1.05; margin: 0 0 14px; max-width: 920px; }}
 .hero p {{ color: #cbd5e1; font-size: 1.05rem; max-width: 640px; margin: 0 0 24px; line-height: 1.6; }}
 .hero .pill {{
     display: inline-block; padding: 7px 14px; margin: 0 8px 8px 0; border-radius: 999px; font-size: .85rem; font-weight: 600;
@@ -718,7 +719,7 @@ def show_comparison(models):
         return
 
     ms = sorted(models, key=lambda m: (m.get("family", ""), m.get("slot", 99), m.get("name", "")))
-    disp = ["Accuracy", "Precision", "Recall", "Macro-F1", "Weighted-F1"]
+    disp = ["Accuracy", "Precision", "Recall", "Macro F1", "Weighted F1"]
     keys = ["Accuracy", "Precision (Weighted)", "Recall (Weighted)", "F1 (Macro)", "F1 (Weighted)"]
     mt = pd.DataFrame([{"Model": m["name"], "Family": m.get("family", "Model"), **{d: m["metrics"].get(k, np.nan) for d, k in zip(disp, keys)}} for m in ms])
     st.caption("Precision and recall are weighted by the number of records in each category.")
@@ -769,7 +770,7 @@ def show_confusion_matrix(model):
                       f'<b>{cm[i, j]:,}</b><small>{share * 100:.1f}%</small></td>')
         rows.append(f'<tr><th class="r">{nm}</th>{cells}<td class="s"><b>{rec[i] * 100:.1f}%</b><small>{cm[i, i]:,} / {rt[i]:,}</small></td></tr>')
     pcells = "".join(f'<td class="s"><b>{prec[j] * 100:.1f}%</b><small>{cm[j, j]:,} / {ct[j]:,}</small></td>' for j in range(n))
-    stats = [("Accuracy", f"{acc:.1f}%"), ("Macro-F1", f"{macro:.1f}%"), ("Weighted-F1", f"{wtd:.1f}%"),
+    stats = [("Accuracy", f"{acc:.1f}%"), ("Macro F1", f"{macro:.1f}%"), ("Weighted F1", f"{wtd:.1f}%"),
              ("Total samples", f"{total:,}"), ("Correct", f"{correct:,}"), ("Misclassified", f"{total - correct:,}")]
     cards = "".join(f'<div class="k"><small>{a}</small><b>{b}</b></div>' for a, b in stats)
 
@@ -805,7 +806,7 @@ def show_confusion_matrix(model):
     <div class="g">{cards}</div></div></body></html>"""
     with st.container(border=True):
         components.html(page, height=690, scrolling=True)
-        st.caption("Recall reads across each row; precision reads down each column. Macro-F1 treats all categories equally, Weighted-F1 accounts for category counts.")
+
 
 def show_classification_report(model):
     rep = model["report"]
@@ -827,8 +828,8 @@ def show_classification_report(model):
 # ============================================================
 st.markdown(f"""
 <div class="hero">
-  <h1>Understanding Malaysian Road Accident Discussions</h1>
-  <p>Multilingual text preprocessing, textual feature representation and classification of reported road accident causes from X, Reddit and Facebook.</p>
+  <h1>{FYP_TITLE}</h1>
+
   <span class="pill"><b>{len(df):,}</b> posts analysed</span>
   <span class="pill"><b>{df['platform'].nunique()}</b> platforms</span>
   <span class="pill"><b>{len(labels)}</b> categories</span>
@@ -837,7 +838,7 @@ st.markdown(f"""
 """, unsafe_allow_html=True)
 
 with st.form("dashboard_filters"):
-    section("Filter the data")
+    section("Dataset Overview Filters")
     c1, c2 = st.columns(2)
     with c1:
         plat_opts = sorted(df["platform"].dropna().unique().tolist())
@@ -848,22 +849,22 @@ with st.form("dashboard_filters"):
     st.form_submit_button("Apply filters")
 
 filtered_df = df[df["platform"].isin(sel_plat) & df["accident_cause"].isin(sel_cat)].copy()
-tab_home, tab_features, tab_models = st.tabs(["Overview", "Text Preprocessing & Features", "Model Evaluation"])
+tab_home, tab_features, tab_models = st.tabs(["Dataset Overview", "Text Preprocessing and Textual Features", "Classification Model Evaluation"])
 
 # ============================================================
 # TAB 1: OVERVIEW
 # ============================================================
 with tab_home:
-    st.caption("Overview filters apply to this tab only. Other tabs show full-dataset research results.")
+    st.caption("Filters apply only to Dataset Overview.")
     c1, c2, c3 = st.columns(3)
-    c1.metric("Total posts analysed", f"{len(filtered_df):,}")
-    c2.metric("Platforms covered", filtered_df["platform"].nunique())
+    c1.metric("Selected posts", f"{len(filtered_df):,}")
+    c2.metric("Selected platforms", filtered_df["platform"].nunique())
     c3.metric("Most frequent category", filtered_df["accident_cause"].mode().iloc[0] if not filtered_df.empty else "Unclassified")
     st.markdown("<br>", unsafe_allow_html=True)
 
     left, right = st.columns([1.5, 1])
     with left:
-        section("Reported Accident Cause Distribution")
+        section("Distribution by Road Accident Cause Category")
         if not filtered_df.empty:
             counts = filtered_df["accident_cause"].value_counts().reset_index()
             counts.columns = ["Accident Cause", "Post Count"]
@@ -883,7 +884,7 @@ with tab_home:
         else:
             st.info("No posts match the selected filters.")
     with right:
-        section("Platform Share")
+        section("Distribution by Platform")
         if not filtered_df.empty:
             pc = filtered_df["platform"].value_counts().reset_index()
             pc.columns = ["Platform", "Post Count"]
@@ -894,8 +895,8 @@ with tab_home:
                 st.plotly_chart(fig, use_container_width=True)
 
     st.markdown("<br>", unsafe_allow_html=True)
-    section("Sample Accident-related Posts")
-    st.caption("A scrolling selection of concise posts mentioning road accidents in their text content. Hover to pause.")
+    section("Sample Social Media Posts")
+    st.caption("Hover to pause.")
     confirmed = filtered_df[filtered_df["accident_cause"] != "Unclassified"].copy()
 
     def trim_words(text, max_chars):
@@ -963,13 +964,13 @@ with tab_home:
 # ============================================================
 with tab_features:
     section("Text Preprocessing Workflow")
-    st.caption("Click any stage in the pipeline diagram below to inspect its rules, metrics, and examples.")
+    st.caption("Select a stage to explore it.")
 
     required = {"combined_text", "cleaned_text", "normalized_text", "tokenized_text", "token_count_before", "token_count_after", "tokens_removed"}
     stage_keys = [
         "Text Cleaning",
+        "Custom Dictionary Mapping",
         "Malaya NLP",
-        "Manglish Dictionary",
         "Normalized Dataset",
         "Word Tokenization",
         "Stopword Removal",
@@ -1220,19 +1221,19 @@ with tab_features:
     </head>
     <body>
       <div class="prep-shell">
-        <div class="prep-kicker">PREPROCESSING PIPELINE</div>
+
         <div class="prep-grid">
           <button type="button" class="node" data-stage="Text Cleaning">
             <div class="node-top"><b>Text Cleaning</b><span class="step-badge">01</span></div>
             <span class="desc">Remove textual noise</span>
           </button>
-          <button type="button" class="node" data-stage="Malaya NLP">
-            <div class="node-top"><b>Malaya NLP</b><span class="step-badge">02A</span></div>
-            <span class="desc">Whitespace and elongation handling, then optional NLP normalization</span>
+          <button type="button" class="node" data-stage="Custom Dictionary Mapping">
+            <div class="node-top"><b>Custom Dictionary Mapping</b><span class="step-badge">02</span></div>
+            <span class="desc">Normalize traffic terms and slang</span>
           </button>
-          <button type="button" class="node" data-stage="Manglish Dictionary">
-            <div class="node-top"><b>Manglish Dictionary</b><span class="step-badge">02B</span></div>
-            <span class="desc">Two replacement passes, then final whitespace cleanup</span>
+          <button type="button" class="node" data-stage="Malaya NLP">
+            <div class="node-top"><b>Malaya NLP</b><span class="step-badge">02</span></div>
+            <span class="desc">Standardize Malay spelling</span>
           </button>
         </div>
 
@@ -1280,9 +1281,9 @@ with tab_features:
           </div>
         </div>
 
-        <div class="foot-note">
-          Random Forest uses filtered word tokens; XLM-R uses separately prepared contextual encodings.
-        </div>
+
+
+
       </div>
 
       <script>
@@ -1317,7 +1318,7 @@ with tab_features:
     </body>
     </html>
     """
-    components.html(diagram_html, height=555, scrolling=False)
+    components.html(diagram_html, height=520, scrolling=True)
 
     st.markdown("<span id='workflow-radio-anchor'></span>", unsafe_allow_html=True)
     selected_stage = st.radio(
@@ -1335,7 +1336,7 @@ with tab_features:
                 "<h4 class='stage-panel-title'>Text Cleaning</h4>"
                 "<span class='stage-chip'>Stage 01 · Noise Removal</span>"
                 "</div>"
-                "<p class='stage-desc'>Applied to combined post titles and content before normalization. Retains only ASCII letters, digits, and whitespace; empty cleaned records are dropped.</p>",
+                "<p class='stage-desc'>Only letters (A–Z), digits and spaces remain.</p>",
                 unsafe_allow_html=True,
             )
             pretty_table(pd.DataFrame([
@@ -1349,22 +1350,22 @@ with tab_features:
             st.markdown(
                 "<div class='stage-panel-head'>"
                 "<h4 class='stage-panel-title'>Malaya NLP Normalization</h4>"
-                "<span class='stage-chip'>Stage 02A · Elongation & Standard Malay</span>"
+                "<span class='stage-chip'>Stage 02 · Elongation & Standard Malay</span>"
                 "</div>"
-                "<p class='stage-desc'>Normalizes whitespace, collapses runs of three or more identical characters to two (e.g., <code>brekkkk</code> → <code>brekk</code>), and runs Malaya NLP when initialization succeeds (falling back to dictionary-only processing if unavailable).</p>",
+                "<p class='stage-desc'>Malaya NLP standardizes informal Malay spelling when available.</p>",
                 unsafe_allow_html=True,
             )
-            c1, c2 = st.columns(2)
-            c1.metric("Changed records (combined normalization)", f"{norm_changed:,}", f"{norm_rate:.2f}%")
-            c2.metric("Unchanged records (combined normalization)", f"{norm_unchanged:,}", f"{unchanged_rate:.2f}%")
 
-        elif selected_stage == "Manglish Dictionary":
+
+
+
+        elif selected_stage == "Custom Dictionary Mapping":
             st.markdown(
                 "<div class='stage-panel-head'>"
-                "<h4 class='stage-panel-title'>Manglish Dictionary</h4>"
-                "<span class='stage-chip'>Stage 02B · Traffic & Slang Mapping</span>"
+                "<h4 class='stage-panel-title'>Custom Dictionary Mapping</h4>"
+                "<span class='stage-chip'>Stage 02 · Traffic & Slang Mapping</span>"
                 "</div>"
-                "<p class='stage-desc'>Applies the custom traffic dictionary twice using case-insensitive whole-term matching (longest terms first) with final whitespace cleanup. The examples below show the combined normalization output, including dictionary replacements.</p>",
+                "<p class='stage-desc'>The custom traffic dictionary maps slang and abbreviations to standard terms.</p>",
                 unsafe_allow_html=True,
             )
             st.code("tak → tidak | brake → brek | eksiden → kemalangan | keta → kereta", language=None)
@@ -1373,9 +1374,9 @@ with tab_features:
             st.markdown(
                 "<div class='stage-panel-head'>"
                 "<h4 class='stage-panel-title'>Normalized Dataset</h4>"
-                "<span class='stage-chip'>Shared Checkpoint</span>"
+                "<span class='stage-chip'>RF and XLM-R</span>"
                 "</div>"
-                f"<p class='stage-desc'>Holds <b>{norm_total:,}</b> preprocessed records (<b>{norm_changed:,}</b> changed, <b>{norm_unchanged:,}</b> unchanged) before splitting into statistical (Random Forest) and contextual (XLM-RoBERTa) branches.</p>",
+                "<p class='stage-desc'>Both models use the normalized text.</p>",
                 unsafe_allow_html=True,
             )
 
@@ -1385,7 +1386,7 @@ with tab_features:
                 "<h4 class='stage-panel-title'>Word Tokenization</h4>"
                 "<span class='stage-chip'>Random Forest · Step 1</span>"
                 "</div>"
-                "<p class='stage-desc'>Regex tokenization splits normalized text into word and numeric tokens while keeping internal apostrophes intact.</p>",
+                "<p class='stage-desc'>Each word or number becomes a token.</p>",
                 unsafe_allow_html=True,
             )
             st.code("kereta | kemalangan | sebab | jalan | licin", language=None)
@@ -1398,7 +1399,7 @@ with tab_features:
                 "<h4 class='stage-panel-title'>Stopword Removal</h4>"
                 "<span class='stage-chip'>Random Forest · Step 2</span>"
                 "</div>"
-                "<p class='stage-desc'>Combines NLTK English stopwords with a custom Malay stopword list while protecting negation and road-accident/cause terms.</p>",
+                "<p class='stage-desc'>Malay and English stopwords are removed. Negations and accident-related terms are retained.</p>",
                 unsafe_allow_html=True,
             )
             protected_terms = ['akibat', "aren't", 'banjir', 'bas', 'belum', 'bergesel', 'berhenti', 'brek', 'bukan', 'cannot', 'cant', "couldn't", 'cuai', "didn't", "don't", 'elak', 'enjin', 'gagal', 'gelap', 'hilang', 'hujan', "isn't", 'jalan', 'jambatan', 'jangan', 'kaki', 'kawalan', 'kemalangan', 'kena', 'kerana', 'kereta', 'laju', 'langgar', 'lebuh', 'licin', 'lori', 'lubang', 'mabuk', 'melanggar', 'melulu', 'memandu', 'mencilok', 'mengantuk', 'mengejut', 'mengelak', 'merempuh', 'mesej', 'motosikal', 'never', 'no', 'none', 'nor', 'not', 'orang', 'pancit', 'pandu', 'pejalan', 'pemandu', 'penunggang', 'perlanggaran', 'punca', 'raya', 'rempuh', 'rosak', 'sebab', 'selekoh', 'sempat', "shouldn't", 'simpang', 'stereng', 'tak', 'tanpa', 'tayar', 'telefon', 'terbabas', 'terbalik', 'terlanggar', 'terlelap', 'tiada', 'tidak', 'tidur', 'trafik', "wasn't", "weren't", 'without', "wouldn't"]
@@ -1421,7 +1422,7 @@ with tab_features:
                 "<h4 class='stage-panel-title'>TF-IDF Representation</h4>"
                 "<span class='stage-chip'>Random Forest · Step 3</span>"
                 "</div>"
-                "<p class='stage-desc'>Extracts unigrams and bigrams up to 15,000 features (min_df = 2) on a stratified 80/20 split (seed 42). Vocabulary is fitted on training data only, and SMOTE is applied strictly to training features.</p>",
+                "<p class='stage-desc'>Unigrams and bigrams · Up to 15,000 features · Vocabulary fitting and SMOTE on training data only.</p>",
                 unsafe_allow_html=True,
             )
 
@@ -1431,7 +1432,7 @@ with tab_features:
                 "<h4 class='stage-panel-title'>Subword Tokenization</h4>"
                 "<span class='stage-chip'>XLM-RoBERTa · Step 1</span>"
                 "</div>"
-                "<p class='stage-desc'>Uses XLM-RoBERTa subword tokens instead of statistical word-level stopword filtering to represent code-switched Malay and English text.</p>",
+                "<p class='stage-desc'>XLM-R splits normalized text into subwords and retains stopwords.</p>",
                 unsafe_allow_html=True,
             )
 
@@ -1441,7 +1442,7 @@ with tab_features:
                 "<h4 class='stage-panel-title'>Input Encoding</h4>"
                 "<span class='stage-chip'>XLM-RoBERTa · Step 2</span>"
                 "</div>"
-                "<p class='stage-desc'>Consumes pre-built token encodings and class labels for transformer sequence classification.</p>",
+                "<p class='stage-desc'>Subwords are encoded as token IDs for XLM-R.</p>",
                 unsafe_allow_html=True,
             )
 
@@ -1451,14 +1452,14 @@ with tab_features:
                 "<h4 class='stage-panel-title'>Contextual Representation</h4>"
                 "<span class='stage-chip'>XLM-RoBERTa · Step 3</span>"
                 "</div>"
-                "<p class='stage-desc'>Models bidirectional token context across multilingual posts and optimizes classification using weighted cross-entropy.</p>",
+                "<p class='stage-desc'>Each token’s representation depends on the surrounding text.</p>",
                 unsafe_allow_html=True,
             )
 
     if selected_stage == "Normalized Dataset":
         st.markdown("<br>", unsafe_allow_html=True)
-        section("Normalization Change & Quality Assessment")
-        st.caption("Left: full-dataset text difference rate. Right: preliminary quality review of 100 sampled records.")
+        section("Text Normalization Outcomes")
+
         c_left, c_right = st.columns(2)
 
         norm_card_html = f"""<!DOCTYPE html>
@@ -1607,7 +1608,7 @@ with tab_features:
                   <div class="pct-p">33% <span class="sub-cnt">(33)</span></div>
                 </div>
                 <div>
-                  <div class="stat-label"><span class="dot" style="background:#cbd5e1;"></span>Other / Incorrect</div>
+                  <div class="stat-label"><span class="dot" style="background:#cbd5e1;"></span>Incorrect</div>
                   <div class="pct-o">6% <span class="sub-cnt">(6)</span></div>
                 </div>
               </div>
@@ -1640,20 +1641,20 @@ with tab_features:
                 components.html(norm_card_html, height=225, scrolling=False)
         with c_right:
             with st.container(border=True):
-                st.markdown("**Sample Quality Review (n = 100)**")
+                st.markdown("**Manual Normalization Assessment (n = 100)**")
                 components.html(qual_card_html, height=225, scrolling=False)
 
         st.markdown("<br>", unsafe_allow_html=True)
-        section("Dataset Label Validation")
+        section("Label Validation Results")
         c1, c2, c3 = st.columns(3)
         c1.metric("Manually reviewed records", "250")
-        c2.metric("Raw agreement", "78%")
+        c2.metric("Percentage agreement", "78%")
         c3.metric("Cohen's Kappa", "0.629")
 
-    elif selected_stage == "Manglish Dictionary":
+    elif selected_stage == "Custom Dictionary Mapping":
         st.markdown("<br>", unsafe_allow_html=True)
-        section("Selected Normalization Examples")
-        st.caption("Actual post pairs showing language variations; bold text highlights differences.")
+        section("Text Normalization Examples")
+        st.caption("Bold text shows changes after normalization.")
         if norm_ready:
             selected_pairs = [
                 ('dia tak brake dia ke kanan terus', 'dia tidak brek dia ke kanan terus'),
@@ -1696,7 +1697,7 @@ with tab_features:
 
     elif selected_stage == "TF-IDF Representation":
         st.markdown("<br>", unsafe_allow_html=True)
-        section("Top Keywords per Cause")
+        section("Top Matched Keywords by Cause Category")
         kw_causes = ["All Causes"]
         if not feature_data["keywords"].empty:
             first_c = feature_data["keywords"].columns[0]
@@ -1722,16 +1723,16 @@ with tab_features:
             pool = pool[pool["cleaned_text"].astype(str) != pool["normalized_text"].astype(str)]
         pool = select_transformation_records(pool)
         if not pool.empty:
-            st.caption(f"Showing {len(pool)} actual accident-related records (maximum 10; 5–20 words, up to 180 characters in the original combined text). Repeated titles and similar comments are excluded. Examples are for demonstration, not statistical evaluation.")
+
             idx = st.selectbox("Select record", pool.index.tolist(), format_func=lambda i: f"Record {i+1}: {str(pool.loc[i, 'combined_text'])[:85]}", key="prep_record")
             record = pool.loc[idx]
-            st.caption("Bold = new or modified text compared with the previous stage. Strikethrough below a stage = previous text removed or replaced. Whitespace-only changes are noted separately.")
+            st.caption("Bold marks additions or edits. Strikethrough marks removed text.")
             with st.container(border=True):
                 steps = [
-                    ("1", "Original combined text", "Raw input", CYAN, str(record["combined_text"]), "Clean noise & ASCII"),
+                    ("1", "Original combined text", "Raw input", CYAN, str(record["combined_text"]), "Remove noise"),
                     ("2", "Cleaned text", "Stage 01", AMBER, str(record["cleaned_text"]), "Standardize Malay & Manglish"),
-                    ("3", "Normalized text", "Shared checkpoint", VIOLET, str(record["normalized_text"]), "Tokenize & filter stopwords"),
-                    ("4", "Random Forest tokenized & filtered text", "Model-ready tokens", INK, str(record["tokenized_text"]), None),
+                    ("3", "Normalized text", "RF and XLM-R", VIOLET, str(record["normalized_text"]), "Tokenize & filter stopwords"),
+                    ("4", "Filtered tokens for RF", "Model-ready tokens", INK, str(record["tokenized_text"]), None),
                 ]
                 flow_parts = ["<div class='tx-flow'>"]
                 previous = None
@@ -1778,8 +1779,9 @@ with tab_features:
 # TAB 3: MODEL PERFORMANCE
 # ============================================================
 with tab_models:
-    section("Final test results")
-    st.caption("3,230 test records per model · Scores compare predictions with dataset labels. Validation scores are excluded from these rankings.")
+    section("Test Results")
+    st.caption("3,230 test records per model · Scores measured against dataset labels.")
+    st.caption("Earlier XLM-R experiments used the test records for model selection.")
     summary_specs = [
         ("Highest Accuracy", "Accuracy", CYAN),
         ("Highest Macro F1", "F1 (Macro)", AMBER),
@@ -1828,16 +1830,16 @@ with tab_models:
 
     st.markdown("<br>", unsafe_allow_html=True)
 
-    view = st.radio("Comparison view", ["All Models Comparison", "Random Forest Comparison", "XLM-RoBERTa Comparison"], horizontal=True)
+    view = st.radio("Comparison view", ["All Models", "Random Forest (RF)", "XLM-RoBERTa (XLM-R)"], horizontal=True)
     st.markdown("<br>", unsafe_allow_html=True)
 
-    if view == "Random Forest Comparison" and not rf_models:
+    if view == "Random Forest (RF)" and not rf_models:
         st.info("No Random Forest results available.")
-    elif view == "XLM-RoBERTa Comparison" and not xlmr_models:
+    elif view == "XLM-RoBERTa (XLM-R)" and not xlmr_models:
         st.info("No XLM-RoBERTa results available.")
-    elif view == "Random Forest Comparison":
-        section("Random Forest: Baseline and Tuned Models")
-        st.caption("The tuned forest was selected by five-fold cross-validation on the 12,920-record training pool. Its mean validation weighted F1 was 95.31%. The table below shows test scores.")
+    elif view == "Random Forest (RF)":
+        section("RF + TF-IDF · Baseline and Tuned Models")
+        st.caption("Five-fold cross-validation on 12,920 training records.")
         show_comparison(rf_models)
         section("Detailed Analysis")
         name = st.selectbox("Select Random Forest model", [m["name"] for m in rf_models])
@@ -1846,7 +1848,7 @@ with tab_models:
         with c1: show_confusion_matrix(m)
         with c2:
             with st.container(border=True):
-                st.markdown("#### Per-cause Report")
+                st.markdown("#### Classification Report by Cause Category")
                 show_classification_report(m)
                 if "hyperparameters" in m:
                     st.markdown("#### Model Configuration")
@@ -1860,13 +1862,13 @@ with tab_models:
                     ]
                     pretty_table(pd.DataFrame(cfg_rows), bars=False)
 
-    elif view == "XLM-RoBERTa Comparison":
+    elif view == "XLM-RoBERTa (XLM-R)":
         selected = max(validation_models, key=lambda row: row["metrics"]["F1 (Weighted)"])
         lr = selected["learning_rate"]
-        section("1. XLM-R validation results")
-        st.caption("Both learning rates were trained for six epochs on 11,305 records and evaluated on 1,615 validation records.")
+        section("1. XLM-R Validation Results")
+        st.caption("11,305 training records · 1,615 validation records · 6 epochs.")
         show_comparison(validation_models)
-        st.info(f"Learning rate **{lr}** achieved the highest validation weighted F1 (**{selected['metrics']['F1 (Weighted)']:.2f}%**) and was selected for testing.")
+        st.caption(f"Selected learning rate **{lr}** · Validation Weighted F1 **{selected['metrics']['F1 (Weighted)']:.2f}%**")
         names = [row["name"] for row in validation_models]
         name = st.selectbox("Validation model to inspect", names, index=names.index(selected["name"]))
         inspected = next(row for row in validation_models if row["name"] == name)
@@ -1875,16 +1877,16 @@ with tab_models:
             show_confusion_matrix(inspected)
         with v2:
             with st.container(border=True):
-                st.markdown("#### Per-cause Report")
+                st.markdown("#### Classification Report by Cause Category")
                 show_classification_report(inspected)
 
         st.divider()
-        section(f"2. XLM-R testing results · {lr}")
+        section(f"2. XLM-R Test Results · {lr}")
         m = next((row for row in xlmr_models if row["learning_rate"] == lr), None)
         if m is None:
             st.warning("No test results are available for the selected learning rate.")
             st.stop()
-        st.caption("Only the selected model was evaluated on the 3,230 test records in this run. Preliminary experiments had used these records for model selection.")
+
         scores = pd.DataFrame([m["metrics"]])
         pretty_table(scores, bars={k: (0, 100) for k in scores.columns}, fmt={k: "{:.2f}%" for k in scores.columns})
         section("Test results by cause")
@@ -1893,7 +1895,7 @@ with tab_models:
             show_confusion_matrix(m)
         with c2:
             with st.container(border=True):
-                st.markdown("#### Per-cause Report")
+                st.markdown("#### Classification Report by Cause Category")
                 show_classification_report(m)
                 st.markdown("#### Model Configuration")
                 cfg_rows = [
@@ -1906,15 +1908,15 @@ with tab_models:
                 pretty_table(pd.DataFrame(cfg_rows), bars=False)
 
     else:
-        section("Test comparison by model")
-        st.caption("The revised XLM-R run selected its learning rate on validation data. Preliminary experiments had already used the test records for selection.")
+        section("RF and XLM-R Test Results")
+
         show_comparison(all_models)
-        section("Best Model by Evaluation Metric")
-        rows = []
-        for metric in ["Accuracy", "Precision (Weighted)", "Recall (Weighted)", "F1 (Macro)", "F1 (Weighted)"]:
-            w = max(all_models, key=lambda m: m["metrics"][metric])
-            rows.append({"Metric": metric, "Best Model": w["name"], "Score (%)": w["metrics"][metric]})
-        pretty_table(pd.DataFrame(rows), bars={"Score (%)": (0, 100)}, fmt={"Score (%)": "{:.2f}%"})
+        with st.expander("Best Model by Evaluation Metric"):
+            rows = []
+            for metric in ["Accuracy", "Precision (Weighted)", "Recall (Weighted)", "F1 (Macro)", "F1 (Weighted)"]:
+                w = max(all_models, key=lambda m: m["metrics"][metric])
+                rows.append({"Metric": metric, "Best Model": w["name"], "Score (%)": w["metrics"][metric]})
+            pretty_table(pd.DataFrame(rows), bars={"Score (%)": (0, 100)}, fmt={"Score (%)": "{:.2f}%"})
         section("Test results by cause")
         name = st.selectbox("Select model to inspect", [m["name"] for m in all_models])
         m = next(x for x in all_models if x["name"] == name)
@@ -1922,5 +1924,5 @@ with tab_models:
         with c1: show_confusion_matrix(m)
         with c2:
             with st.container(border=True):
-                st.markdown("#### Per-cause Performance")
+                st.markdown("#### Classification Report by Cause Category")
                 show_classification_report(m)
