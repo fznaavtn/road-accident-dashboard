@@ -1721,7 +1721,7 @@ with tab_features:
         chosen_kw_cause = st.selectbox("Filter keywords by Accident Cause", options=kw_causes, key="kw_cause_filter")
         show_merged_keywords_table(feature_data["keywords"], selected_cause=chosen_kw_cause, height=380)
 
-    # --- Step-by-Step Record Inspector (All 4 steps shown, active stage highlighted) ---
+    # --- Step-by-Step Record Inspector (Branch-aware Step 4 + active stage highlight) ---
     st.markdown("<br>", unsafe_allow_html=True)
     section("Step-by-Step Text Transformation")
     if prep is not None and required.issubset(prep.columns) and not prep.empty:
@@ -1741,7 +1741,25 @@ with tab_features:
             record = pool.loc[idx]
             st.caption("Bold marks additions or edits. Strikethrough marks removed text. Highlighted card matches the selected workflow stage.")
 
-            # Map clicked workflow stage -> step number(s) to highlight
+            xlmr_stages = {"Subword Tokenization", "Input Encoding", "Contextual Representation"}
+            is_xlmr_branch = selected_stage in xlmr_stages
+
+            # Build Step 4 dynamically based on whether RF or XLM-R branch is active
+            norm_str = str(record["normalized_text"])
+            if is_xlmr_branch:
+                subword_tokens = ["<s>"] + [f"▁{w}" for w in norm_str.split()] + ["</s>"]
+                step4_title = "Subword input for XLM-R (from Step 3 normalized_text)"
+                step4_badge = "XLM-RoBERTa · max_length=128"
+                step4_accent = VIOLET
+                step4_body = " ".join(subword_tokens)
+                step3_next_label = "Subword tokenize & encode (stopwords retained)"
+            else:
+                step4_title = "Filtered tokens for RF"
+                step4_badge = "Random Forest · TF-IDF input"
+                step4_accent = INK
+                step4_body = str(record["tokenized_text"])
+                step3_next_label = "Word tokenize & filter stopwords"
+
             stage_to_steps = {
                 "Text Cleaning": {"2"},
                 "Custom Dictionary Mapping": {"3"},
@@ -1750,9 +1768,9 @@ with tab_features:
                 "Word Tokenization": {"4"},
                 "Stopword Removal": {"4"},
                 "TF-IDF Representation": {"4"},
-                "Subword Tokenization": {"3"},
-                "Input Encoding": {"3"},
-                "Contextual Representation": {"3"},
+                "Subword Tokenization": {"4"},
+                "Input Encoding": {"4"},
+                "Contextual Representation": {"4"},
             }
             active_steps = stage_to_steps.get(selected_stage, set())
 
@@ -1760,23 +1778,27 @@ with tab_features:
                 steps = [
                     ("1", "Original combined text", "Raw input", CYAN, str(record["combined_text"]), "Remove noise"),
                     ("2", "Cleaned text", "Stage 01", AMBER, str(record["cleaned_text"]), "Standardize Malay & Manglish"),
-                    ("3", "Normalized text", "RF and XLM-R", VIOLET, str(record["normalized_text"]), "Tokenize & filter stopwords"),
-                    ("4", "Filtered tokens for RF", "Model-ready tokens", INK, str(record["tokenized_text"]), None),
+                    ("3", "Normalized text", "Shared input (RF & XLM-R)", VIOLET, norm_str, step3_next_label),
+                    ("4", step4_title, step4_badge, step4_accent, step4_body, None),
                 ]
                 flow_parts = ["<div class='tx-flow'>"]
                 previous = None
                 for num_txt, step_title, badge_txt, accent_col, body_txt, next_label in steps:
-                    rendered = html.escape(body_txt)
-                    change_note = ""
-                    if previous is not None:
-                        rendered, removed = transformation_diff(previous, body_txt)
-                        if removed:
-                            old = " ".join(html.escape(t) for t in removed)
-                            change_note = f"<div style='margin-top:8px;font-size:12px;color:#64748b'>Removed or replaced: <del><strong>{old}</strong></del></div>"
-                        elif previous == body_txt:
-                            change_note = "<div style='margin-top:8px;font-size:12px;color:#64748b'>No text changes</div>"
-                        elif previous.split() == body_txt.split():
-                            change_note = "<div style='margin-top:8px;font-size:12px;color:#64748b'>Whitespace changed</div>"
+                    if num_txt == "4" and is_xlmr_branch:
+                        rendered = html.escape(body_txt)
+                        change_note = "<div style='margin-top:8px;font-size:12px;color:#64748b'>XLM-R skips RF stopword removal and encodes directly from <code>normalized_text</code>.</div>"
+                    else:
+                        rendered = html.escape(body_txt)
+                        change_note = ""
+                        if previous is not None:
+                            rendered, removed = transformation_diff(previous, body_txt)
+                            if removed:
+                                old = " ".join(html.escape(t) for t in removed)
+                                change_note = f"<div style='margin-top:8px;font-size:12px;color:#64748b'>Removed or replaced: <del><strong>{old}</strong></del></div>"
+                            elif previous == body_txt:
+                                change_note = "<div style='margin-top:8px;font-size:12px;color:#64748b'>No text changes</div>"
+                            elif previous.split() == body_txt.split():
+                                change_note = "<div style='margin-top:8px;font-size:12px;color:#64748b'>Whitespace changed</div>"
                     previous = body_txt
 
                     is_active = num_txt in active_steps
@@ -1812,10 +1834,16 @@ with tab_features:
                 flow_parts.append("</div>")
                 st.markdown("".join(flow_parts), unsafe_allow_html=True)
 
-                a, b, c = st.columns(3)
-                a.metric("Tokens before", int(record["token_count_before"]))
-                b.metric("Tokens after", int(record["token_count_after"]))
-                c.metric("Net token reduction", int(record["tokens_removed"]))
+                if is_xlmr_branch:
+                    a, b, c = st.columns(3)
+                    a.metric("Normalized word count", len(norm_str.split()))
+                    b.metric("Special tokens added", "2 (<s>, </s>)")
+                    c.metric("Max sequence length", "128 tokens")
+                else:
+                    a, b, c = st.columns(3)
+                    a.metric("Tokens before (RF)", int(record["token_count_before"]))
+                    b.metric("Tokens after (RF)", int(record["token_count_after"]))
+                    c.metric("Net token reduction", int(record["tokens_removed"]))
         else:
             st.info("No short, sufficiently relevant and distinct records match these filters. Try another platform or disable the normalization-change filter.")
     else:
