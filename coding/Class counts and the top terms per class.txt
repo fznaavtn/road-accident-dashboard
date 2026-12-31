@@ -1,0 +1,102 @@
+import pandas as pd, numpy as np
+import matplotlib.pyplot as plt
+from sklearn.model_selection import train_test_split
+from sklearn.feature_extraction.text import TfidfVectorizer
+
+# Load
+df = pd.read_excel("tokenized_stopped_dataset.xlsx")
+df = df.dropna(subset=["tokenized_text", "cause_category"]).copy()
+print("Final dataset size:", len(df))
+
+# 1. Class counts (full dataset) 
+counts = (df["cause_category"].value_counts()
+            .rename_axis("Cause Category").reset_index(name="Count"))
+counts["Percent (%)"] = (counts["Count"] / counts["Count"].sum() * 100).round(2)
+print(counts, "\n")
+counts.to_csv("class_counts.csv", index=False)
+
+if "platform" in df.columns:
+    by_platform = pd.crosstab(df["platform"], df["cause_category"], margins=True)
+    print(by_platform, "\n")
+    by_platform.to_csv("class_counts_by_platform.csv")
+
+# Bar chart of class counts
+ax = counts.plot.bar(x="Cause Category", y="Count", legend=False,
+                     color="#4F46E5", figsize=(7, 4))
+for p in ax.patches:
+    ax.annotate(f"{int(p.get_height()):,}", (p.get_x() + p.get_width()/2, p.get_height()),
+                ha="center", va="bottom", fontsize=9)
+plt.title("Class Distribution of the Final Dataset")
+plt.ylabel("Number of posts"); plt.xlabel("")
+plt.xticks(rotation=20, ha="right"); plt.tight_layout()
+plt.savefig("class_distribution.png", dpi=200); plt.show()
+
+# 2. Top TF-IDF terms per class
+# Use only posts whose label came from their OWN keywords (not copied from the parent post)
+is_prop = df["matched_keywords"].astype(str).str.startswith("[propagated")
+df_own = df[~is_prop].copy()
+print("Posts with own-keyword labels:", len(df_own), "of", len(df))
+print(df_own["cause_category"].value_counts(), "\n")
+
+# Noise words hidden from the descriptive table (retweet tag, number words, etc.)
+noise = ["rt", "kk", "every", "satu", "dua", "tiga", "empat", "lima", "enam",
+         "tujuh", "lapan", "sembilan", "sepuluh", "puluh", "tidak", "sebuah","shafiq", "ahmad", "la", "baling", "oversized", "oversized carpet" ]
+v = df[df.cause_category == "Vehicle Factors"]
+print(v["tokenized_text"].str.contains("carpet").mean())
+
+X_train, X_test, y_train, y_test = train_test_split(
+    df_own["tokenized_text"], df_own["cause_category"],
+    test_size=0.20, random_state=42, stratify=df_own["cause_category"])
+
+tfidf = TfidfVectorizer(ngram_range=(1, 2), max_features=5000, stop_words=noise)
+X_tr = tfidf.fit_transform(X_train)          # no SMOTE
+terms = np.array(tfidf.get_feature_names_out())
+y_tr = np.array(y_train)
+
+top_n = 10
+top_terms = {}
+for cls in sorted(set(y_tr)):
+    mean_scores = np.asarray(X_tr[y_tr == cls].mean(axis=0)).ravel()
+    top_terms[cls] = terms[mean_scores.argsort()[::-1][:top_n]]
+
+top_df = pd.DataFrame(top_terms, index=range(1, top_n + 1))
+top_df.index.name = "Rank"
+print(top_df)
+top_df.to_csv("top_tfidf_terms_per_class.csv")
+
+for cls in sorted(set(y_tr)):
+    m = (y_tr == cls)
+    diff = (np.asarray(X_tr[m].mean(axis=0)).ravel()
+            - np.asarray(X_tr[~m].mean(axis=0)).ravel())
+    print(cls, ":", ", ".join(terms[diff.argsort()[::-1][:10]]))
+	
+	# 1. How many labels were copied from the post to its comments?
+is_prop = df["matched_keywords"].astype(str).str.startswith("[propagated")
+print(is_prop.groupby(df["cause_category"]).agg(["sum", "mean"]))
+
+# 2. Top dictionary keywords per cause, excluding copied labels
+kw = df[(df["cause_category"] != "Unknown") & ~is_prop].copy()
+kw["kw"] = kw["matched_keywords"].astype(str).str.split(r",\s*")   # adjust if stored as a list
+top_kw = (kw.explode("kw").groupby(["cause_category", "kw"]).size()
+            .rename("count").reset_index()
+            .sort_values(["cause_category", "count"], ascending=[True, False])
+            .groupby("cause_category").head(10))
+print(top_kw)
+
+rows = []
+for cat, s in zip(kw["cause_category"], kw["matched_keywords"].astype(str)):
+    for part in s.split(";"):
+        part = part.strip()
+        if ":" in part:
+            c, k = [x.strip() for x in part.split(":", 1)]
+        else:
+            c, k = cat, part
+        if c == cat:                      # keep only the post's own category
+            rows.append((cat, k))
+
+top = (pd.DataFrame(rows, columns=["cause_category", "keyword"])
+         .value_counts().rename("count").reset_index()
+         .sort_values(["cause_category", "count"], ascending=[True, False])
+         .groupby("cause_category").head(10))
+print(top)
+top.to_csv("top_keywords_per_class.csv", index=False)
