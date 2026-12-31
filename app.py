@@ -217,7 +217,7 @@ hr {{ border-color: rgba(15,23,42,.08) !important; }}
     border-radius: 16px;
     padding: 15px 18px;
     box-shadow: 0 10px 24px -18px rgba(15,23,42,.24);
-    transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+    transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease, opacity .22s ease;
     animation: rise .55s cubic-bezier(.2,.8,.2,1) backwards;
 }}
 .tx-step:nth-of-type(1) {{ animation-delay: .04s; }}
@@ -241,6 +241,7 @@ hr {{ border-color: rgba(15,23,42,.08) !important; }}
     display: flex;
     align-items: center;
     gap: 10px;
+    flex-wrap: wrap;
 }}
 .tx-num {{
     display: inline-flex;
@@ -1123,7 +1124,7 @@ with tab_features:
         border: 1px solid #e2e8f0;
         border-radius: 20px;
         padding: 15px 16px 16px;
-        box-shadow: 0 12px 24px -16px rgba(15, 23, 42, 0.22);
+        box-shadow: 0 12px 24px -16px rgba(15,23,42, 0.22);
       }}
       .branch-card.rf {{
         border-top: 4px solid {AMBER};
@@ -1401,8 +1402,13 @@ with tab_features:
                 "<h4 class='stage-panel-title'>Subword Tokenization</h4>"
                 "<span class='stage-chip'>XLM-RoBERTa · Step 1</span>"
                 "</div>"
-                "<p class='stage-desc'>XLM-R splits normalized text into subwords and retains stopwords.</p>",
+                "<p class='stage-desc'>XLM-R uses the pretrained <code>xlm-roberta-base</code> SentencePiece tokenizer to split normalized text into subwords while retaining stopwords.</p>",
                 unsafe_allow_html=True,
+            )
+            st.code(
+                "from transformers import XLMRobertaTokenizer\n\n"
+                "tokenizer = XLMRobertaTokenizer.from_pretrained('xlm-roberta-base')",
+                language="python",
             )
 
         elif selected_stage == "Input Encoding":
@@ -1411,8 +1417,28 @@ with tab_features:
                 "<h4 class='stage-panel-title'>Input Encoding</h4>"
                 "<span class='stage-chip'>XLM-RoBERTa · Step 2</span>"
                 "</div>"
-                "<p class='stage-desc'>Subwords are encoded as token IDs for XLM-R.</p>",
+                "<p class='stage-desc'>Subwords are encoded into padded/truncated token IDs (<code>max_length=128</code>) and wrapped into a PyTorch Dataset with labels.</p>",
                 unsafe_allow_html=True,
+            )
+            st.code(
+                "train_encodings = tokenizer(\n"
+                "    X_train_text,\n"
+                "    truncation=True,\n"
+                "    padding=True,\n"
+                "    max_length=128\n"
+                ")\n\n"
+                "class AccidentDataset(torch.utils.data.Dataset):\n"
+                "    def __init__(self, encodings, labels):\n"
+                "        self.encodings = encodings\n"
+                "        self.labels = labels\n\n"
+                "    def __getitem__(self, idx):\n"
+                "        item = {\n"
+                "            key: torch.tensor(val[idx])\n"
+                "            for key, val in self.encodings.items()\n"
+                "        }\n"
+                "        item['labels'] = torch.tensor(self.labels[idx], dtype=torch.long)\n"
+                "        return item",
+                language="python",
             )
 
         elif selected_stage == "Contextual Representation":
@@ -1421,8 +1447,27 @@ with tab_features:
                 "<h4 class='stage-panel-title'>Contextual Representation</h4>"
                 "<span class='stage-chip'>XLM-RoBERTa · Step 3</span>"
                 "</div>"
-                "<p class='stage-desc'>Each token’s representation depends on the surrounding text.</p>",
+                "<p class='stage-desc'>Each token’s hidden representation is computed from the surrounding sentence by <code>XLMRobertaForSequenceClassification</code> and fine-tuned using class-weighted cross-entropy loss.</p>",
                 unsafe_allow_html=True,
+            )
+            st.code(
+                "model = XLMRobertaForSequenceClassification.from_pretrained(\n"
+                "    'xlm-roberta-base',\n"
+                "    num_labels=num_labels,\n"
+                "    id2label={i: str(label) for i, label in enumerate(class_names)},\n"
+                "    label2id={str(label): i for i, label in enumerate(class_names)}\n"
+                ")\n\n"
+                "class WeightedTrainer(Trainer):\n"
+                "    def compute_loss(self, model, inputs, return_outputs=False, **kwargs):\n"
+                "        labels = inputs.pop('labels')\n"
+                "        outputs = model(**inputs)\n"
+                "        logits = outputs.logits\n"
+                "        loss_fct = torch.nn.CrossEntropyLoss(\n"
+                "            weight=class_weights.to(logits.device)\n"
+                "        )\n"
+                "        loss = loss_fct(logits.float().view(-1, num_labels), labels.view(-1))\n"
+                "        return (loss, outputs) if return_outputs else loss",
+                language="python",
             )
 
     if selected_stage == "Normalized Dataset":
@@ -1676,81 +1721,105 @@ with tab_features:
         chosen_kw_cause = st.selectbox("Filter keywords by Accident Cause", options=kw_causes, key="kw_cause_filter")
         show_merged_keywords_table(feature_data["keywords"], selected_cause=chosen_kw_cause, height=380)
 
-    # --- Step-by-Step Record Inspector (Only for text-cleaning/tokenization stages) ---
-    rf_step_stages = {"Text Cleaning", "Custom Dictionary Mapping", "Malaya NLP", "Normalized Dataset", "Word Tokenization", "Stopword Removal"}
-    if selected_stage in rf_step_stages:
-        st.markdown("<br>", unsafe_allow_html=True)
-        section("Step-by-Step Text Transformation")
-        if prep is not None and required.issubset(prep.columns) and not prep.empty:
-            valid = prep.dropna(subset=list(required)).copy()
-            fc1, fc2 = st.columns([1, 1])
-            with fc1:
-                platform = st.selectbox("Platform", ["All platforms"] + sorted(valid["platform"].dropna().astype(str).unique().tolist()), key="prep_platform") if "platform" in valid else "All platforms"
-            with fc2:
-                changed_only = st.checkbox("Changed by normalization only", value=True, key="prep_changed")
+    # --- Step-by-Step Record Inspector (All 4 steps shown, active stage highlighted) ---
+    st.markdown("<br>", unsafe_allow_html=True)
+    section("Step-by-Step Text Transformation")
+    if prep is not None and required.issubset(prep.columns) and not prep.empty:
+        valid = prep.dropna(subset=list(required)).copy()
+        fc1, fc2 = st.columns([1, 1])
+        with fc1:
+            platform = st.selectbox("Platform", ["All platforms"] + sorted(valid["platform"].dropna().astype(str).unique().tolist()), key="prep_platform") if "platform" in valid else "All platforms"
+        with fc2:
+            changed_only = st.checkbox("Changed by normalization only", value=True, key="prep_changed")
 
-            pool = valid if platform == "All platforms" else valid[valid["platform"].astype(str) == platform]
-            if changed_only:
-                pool = pool[pool["cleaned_text"].astype(str) != pool["normalized_text"].astype(str)]
-            pool = select_transformation_records(pool)
-            if not pool.empty:
-                idx = st.selectbox("Select record", pool.index.tolist(), format_func=lambda i: f"Record {i+1}: {str(pool.loc[i, 'combined_text'])[:85]}", key="prep_record")
-                record = pool.loc[idx]
-                st.caption("Bold marks additions or edits. Strikethrough marks removed text.")
-                with st.container(border=True):
-                    all_steps = [
-                        ("1", "Original combined text", "Raw input", CYAN, str(record["combined_text"]), "Remove noise"),
-                        ("2", "Cleaned text", "Stage 01", AMBER, str(record["cleaned_text"]), "Standardize Malay & Manglish"),
-                        ("3", "Normalized text", "RF and XLM-R", VIOLET, str(record["normalized_text"]), "Tokenize & filter stopwords"),
-                        ("4", "Filtered tokens for RF", "Model-ready tokens", INK, str(record["tokenized_text"]), None),
-                    ]
-                    if selected_stage == "Text Cleaning":
-                        steps = [all_steps[0], all_steps[1]]
-                    elif selected_stage in {"Custom Dictionary Mapping", "Malaya NLP", "Normalized Dataset"}:
-                        steps = [all_steps[1], all_steps[2]]
-                    else:  # Word Tokenization / Stopword Removal
-                        steps = [all_steps[2], all_steps[3]]
+        pool = valid if platform == "All platforms" else valid[valid["platform"].astype(str) == platform]
+        if changed_only:
+            pool = pool[pool["cleaned_text"].astype(str) != pool["normalized_text"].astype(str)]
+        pool = select_transformation_records(pool)
+        if not pool.empty:
+            idx = st.selectbox("Select record", pool.index.tolist(), format_func=lambda i: f"Record {i+1}: {str(pool.loc[i, 'combined_text'])[:85]}", key="prep_record")
+            record = pool.loc[idx]
+            st.caption("Bold marks additions or edits. Strikethrough marks removed text. Highlighted card matches the selected workflow stage.")
 
-                    flow_parts = ["<div class='tx-flow'>"]
-                    previous = None
-                    for num_txt, step_title, badge_txt, accent_col, body_txt, next_label in steps:
-                        rendered = html.escape(body_txt)
-                        change_note = ""
-                        if previous is not None:
-                            rendered, removed = transformation_diff(previous, body_txt)
-                            if removed:
-                                old = " ".join(html.escape(t) for t in removed)
-                                change_note = f"<div style='margin-top:8px;font-size:12px;color:#64748b'>Removed or replaced: <del><strong>{old}</strong></del></div>"
-                            elif previous == body_txt:
-                                change_note = "<div style='margin-top:8px;font-size:12px;color:#64748b'>No text changes</div>"
-                            elif previous.split() == body_txt.split():
-                                change_note = "<div style='margin-top:8px;font-size:12px;color:#64748b'>Whitespace changed</div>"
-                        previous = body_txt
-                        flow_parts.append(
-                            f"<div class='tx-step' style='--accent:{accent_col}'>"
-                            f"<div class='tx-step-head'>"
-                            f"<div class='tx-step-left'><span class='tx-num'>{num_txt}</span><span class='tx-title'>{html.escape(step_title)}</span></div>"
-                            f"<span class='tx-tag'>{html.escape(badge_txt)}</span>"
-                            f"</div>"
-                            f"<div class='tx-body'>{rendered}</div>{change_note}"
-                            f"</div>"
+            # Map clicked workflow stage -> step number(s) to highlight
+            stage_to_steps = {
+                "Text Cleaning": {"2"},
+                "Custom Dictionary Mapping": {"3"},
+                "Malaya NLP": {"3"},
+                "Normalized Dataset": {"3"},
+                "Word Tokenization": {"4"},
+                "Stopword Removal": {"4"},
+                "TF-IDF Representation": {"4"},
+                "Subword Tokenization": {"3"},
+                "Input Encoding": {"3"},
+                "Contextual Representation": {"3"},
+            }
+            active_steps = stage_to_steps.get(selected_stage, set())
+
+            with st.container(border=True):
+                steps = [
+                    ("1", "Original combined text", "Raw input", CYAN, str(record["combined_text"]), "Remove noise"),
+                    ("2", "Cleaned text", "Stage 01", AMBER, str(record["cleaned_text"]), "Standardize Malay & Manglish"),
+                    ("3", "Normalized text", "RF and XLM-R", VIOLET, str(record["normalized_text"]), "Tokenize & filter stopwords"),
+                    ("4", "Filtered tokens for RF", "Model-ready tokens", INK, str(record["tokenized_text"]), None),
+                ]
+                flow_parts = ["<div class='tx-flow'>"]
+                previous = None
+                for num_txt, step_title, badge_txt, accent_col, body_txt, next_label in steps:
+                    rendered = html.escape(body_txt)
+                    change_note = ""
+                    if previous is not None:
+                        rendered, removed = transformation_diff(previous, body_txt)
+                        if removed:
+                            old = " ".join(html.escape(t) for t in removed)
+                            change_note = f"<div style='margin-top:8px;font-size:12px;color:#64748b'>Removed or replaced: <del><strong>{old}</strong></del></div>"
+                        elif previous == body_txt:
+                            change_note = "<div style='margin-top:8px;font-size:12px;color:#64748b'>No text changes</div>"
+                        elif previous.split() == body_txt.split():
+                            change_note = "<div style='margin-top:8px;font-size:12px;color:#64748b'>Whitespace changed</div>"
+                    previous = body_txt
+
+                    is_active = num_txt in active_steps
+                    card_style = (
+                        f"--accent:{accent_col};"
+                        + (
+                            f"background:color-mix(in srgb, {accent_col} 7%, white);"
+                            f"border-color:{accent_col};"
+                            f"box-shadow:0 0 0 3px color-mix(in srgb, {accent_col} 18%, transparent), 0 12px 24px -16px rgba(15,23,42,.28);"
+                            if is_active
+                            else "opacity:0.72;"
                         )
-                        if next_label and (num_txt, step_title) != (steps[-1][0], steps[-1][1]):
-                            flow_parts.append(
-                                f"<div class='tx-connector'><span>↓</span> {html.escape(next_label)}</div>"
-                            )
-                    flow_parts.append("</div>")
-                    st.markdown("".join(flow_parts), unsafe_allow_html=True)
+                    )
+                    active_pill = (
+                        f"<span style='font-size:11px;font-weight:700;color:#fff;background:{accent_col};padding:3px 9px;border-radius:999px;'>Active stage</span>"
+                        if is_active
+                        else ""
+                    )
 
-                    if selected_stage in {"Word Tokenization", "Stopword Removal"}:
-                        a, b, c = st.columns(3)
-                        a.metric("Tokens before", int(record["token_count_before"]))
-                        b.metric("Tokens after", int(record["token_count_after"]))
-                        c.metric("Net token reduction", int(record["tokens_removed"]))
-            else:
-                st.info("No short, sufficiently relevant and distinct records match these filters. Try another platform or disable the normalization-change filter.")
+                    flow_parts.append(
+                        f"<div class='tx-step' style='{card_style}'>"
+                        f"<div class='tx-step-head'>"
+                        f"<div class='tx-step-left'><span class='tx-num'>{num_txt}</span><span class='tx-title'>{html.escape(step_title)}</span>{active_pill}</div>"
+                        f"<span class='tx-tag'>{html.escape(badge_txt)}</span>"
+                        f"</div>"
+                        f"<div class='tx-body'>{rendered}</div>{change_note}"
+                        f"</div>"
+                    )
+                    if next_label:
+                        flow_parts.append(
+                            f"<div class='tx-connector'><span>↓</span> {html.escape(next_label)}</div>"
+                        )
+                flow_parts.append("</div>")
+                st.markdown("".join(flow_parts), unsafe_allow_html=True)
+
+                a, b, c = st.columns(3)
+                a.metric("Tokens before", int(record["token_count_before"]))
+                b.metric("Tokens after", int(record["token_count_after"]))
+                c.metric("Net token reduction", int(record["tokens_removed"]))
         else:
-            st.info("Add data/tokenized_stopped_dataset.xlsx to display actual transformations and token statistics.")
+            st.info("No short, sufficiently relevant and distinct records match these filters. Try another platform or disable the normalization-change filter.")
+    else:
+        st.info("Add data/tokenized_stopped_dataset.xlsx to display actual transformations and token statistics.")
 
 
 # ============================================================
