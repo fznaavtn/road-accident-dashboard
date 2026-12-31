@@ -1,0 +1,437 @@
+# INPUT:
+# normalized_dataset.xlsx
+#
+# OUTPUT:
+# tokenized_stopped_dataset.xlsx
+# tokenization_summary.csv
+
+import os
+import re
+import pandas as pd
+import nltk
+
+from nltk.corpus import stopwords
+from tqdm.auto import tqdm
+
+# 1. CONFIGURATION
+
+INPUT_FILE = "normalized_dataset.xlsx"
+
+OUTPUT_FILE = "tokenized_stopped_dataset.xlsx"
+
+SUMMARY_FILE = "tokenization_summary.csv"
+
+TEXT_COLUMN = "normalized_text"
+
+OUTPUT_COLUMN = "tokenized_text"
+
+nltk.download("stopwords", quiet=True)
+
+print("=" * 75)
+print(" CSP650: ENHANCED TOKENISATION & STOPWORD REMOVAL ")
+print("=" * 75)
+
+
+# 2. LOAD DATASET
+
+if not os.path.exists(INPUT_FILE):
+
+    raise FileNotFoundError(
+        f"Cannot find '{INPUT_FILE}'."
+    )
+
+df = pd.read_excel(INPUT_FILE)
+
+print(f"\n[Loading] Total records: {len(df):,}")
+
+if TEXT_COLUMN not in df.columns:
+
+    raise ValueError(
+        f"Column '{TEXT_COLUMN}' not found."
+    )
+
+initial_count = len(df)
+
+
+# 3. ENGLISH STOPWORDS
+
+english_stops = set(stopwords.words("english"))
+
+
+# 4. MALAY STOPWORDS
+
+malay_stops = {
+
+    "ada", "adalah", "adanya", "adapun",
+    "agak", "akan", "aku", "anda",
+    "antara", "apa", "apabila", "atas",
+    "atau", "ataupun", "bagaimana",
+    "bagi", "bahawa", "bahkan", "bahwa",
+    "banyak", "baru", "bawah",
+    "beberapa", "begitu", "belakang",
+    "beliau", "benar", "berada",
+    "berapa", "berbagai", "berikut",
+    "bersama", "bila", "bilamana",
+    "boleh", "cara", "cuma", "dah",
+    "dalam", "dan", "dapat", "dari",
+    "daripada", "demi", "demikian",
+    "dengan", "depan", "di", "dia",
+    "dialah", "dimana", "engkau",
+    "hanya", "hari", "harus", "hendak",
+    "ia", "iaitu", "ialah", "ianya",
+    "ini", "itu", "itulah", "jadi",
+    "jika", "jikalau", "jua", "juga",
+    "kah", "kalau", "kami", "kamu",
+    "kapan", "kau", "ke", "kelak",
+    "kembali", "kemudian", "kepada",
+    "kerana", "ketika", "kini",
+    "kita", "lagi", "lama", "luar",
+    "macam", "maka", "makanya",
+    "makin", "malah", "malahan",
+    "mana", "manakala", "masa",
+    "masih", "masing", "mau",
+    "memang", "mengapa", "menjadi",
+    "menurut", "mereka", "pun",
+    "pula", "saja", "saling",
+    "sama", "sampai", "sana",
+    "sangat", "saya", "se",
+    "sebagai", "sebagaimana",
+    "sebanyak", "sebelum",
+    "sebelumnya", "sebenarnya",
+    "secara", "sedang", "sedangkan",
+    "sedikit", "segala", "sehingga",
+    "sejak", "sekali", "sekalian",
+    "sekarang", "sekitar", "selalu",
+    "selama", "selain", "seluruh",
+    "sementara", "semua", "semula",
+    "serta", "sesaat", "sesudah",
+    "sesuatu", "setelah", "setiap",
+    "siapa", "sini", "situ",
+    "suatu", "sudah", "sungguh",
+    "supaya", "tadi", "telah",
+    "tentang", "tentu", "terhadap",
+    "tetapi", "turut", "untuk",
+    "walau", "walaupun", "ya",
+    "yaitu", "yang", "ni", "tu",
+    "lah"
+}
+
+
+# 5. COMBINE STOPWORDS
+
+all_stopwords = english_stops.union(malay_stops)
+
+
+# 6. PRESERVE NEGATION WORDS
+
+negation_words = {
+
+    # Malay
+    "tidak",
+    "tak",
+    "bukan",
+    "tiada",
+    "belum",
+    "jangan",
+    "tanpa",
+
+    # English
+    "no",
+    "not",
+    "nor",
+    "none",
+    "never",
+    "without",
+    "cannot",
+    "cant",
+    "don't",
+    "didn't",
+    "isn't",
+    "aren't",
+    "wasn't",
+    "weren't",
+    "couldn't",
+    "wouldn't",
+    "shouldn't"
+}
+
+
+# 7. PRESERVE ROAD ACCIDENT-RELATED WORDS
+
+accident_keywords = {
+
+    # Accident
+    "kemalangan",
+    "langgar",
+    "melanggar",
+    "perlanggaran",
+    "rempuh",
+    "merempuh",
+    "terbabas",
+    "terbalik",
+    "bergesel",
+
+    # Human Factors
+    "laju",
+    "pandu",
+    "memandu",
+    "cuai",
+    "mengantuk",
+    "tidur",
+    "terlelap",
+    "mabuk",
+    "melulu",
+    "mencilok",
+    "telefon",
+    "mesej",
+    "brek",
+    "mengejut",
+    "berhenti",
+
+    # Road / Environmental Factors
+    "jalan",
+    "lebuh",
+    "raya",
+    "lubang",
+    "licin",
+    "hujan",
+    "banjir",
+    "gelap",
+    "selekoh",
+    "simpang",
+    "trafik",
+    "jambatan",
+
+    # Vehicle Factors
+    "kereta",
+    "motosikal",
+    "lori",
+    "bas",
+    "tayar",
+    "enjin",
+    "stereng",
+    "rosak",
+    "pancit",
+
+    # Contextual information
+    "sebab",
+    "punca",
+    "akibat",
+    "kerana",
+    "kena",
+    "orang",
+    "pemandu",
+    "penunggang",
+    "pejalan",
+    "kaki",
+    "hilang",
+    "kawalan",
+    "gagal",
+    "elak",
+    "mengelak",
+    "sempat",
+    "terlanggar"
+}
+
+
+# 8. CREATE SAFE STOPWORD LIST
+
+protected_words = negation_words.union(accident_keywords)
+
+safe_stopwords = all_stopwords - protected_words
+
+print(f"\nEnglish stopwords: {len(english_stops)}")
+print(f"Malay stopwords: {len(malay_stops)}")
+print(f"Protected words: {len(protected_words)}")
+print(f"Final stopwords: {len(safe_stopwords)}")
+
+
+# 9. TOKENISATION FUNCTION
+
+def tokenize_and_remove_stops(text):
+
+    if pd.isna(text):
+        return ""
+
+    text = str(text).strip().lower()
+
+    if not text:
+        return ""
+
+    # Preserve alphabetic words and numbers.
+    # Apostrophes are retained within words.
+    tokens = re.findall(
+        r"[^\W_]+(?:['’][^\W_]+)*",
+        text,
+        flags=re.UNICODE
+    )
+
+    filtered_tokens = [
+        word
+        for word in tokens
+        if word not in safe_stopwords
+    ]
+
+    return " ".join(filtered_tokens)
+
+
+# 10. APPLY TOKENISATION
+
+print("\n[Processing] Tokenising and removing stopwords...")
+
+tqdm.pandas(desc="Tokenisation Progress")
+
+df[OUTPUT_COLUMN] = df[TEXT_COLUMN].progress_apply(
+    tokenize_and_remove_stops
+)
+
+# ================================================================
+# 11. QUALITY CHECK
+
+print("\n[Checking] Tokenisation results...")
+
+df["token_count_before"] = (
+    df[TEXT_COLUMN]
+    .fillna("")
+    .astype(str)
+    .apply(lambda text: len(text.split()))
+)
+
+df["token_count_after"] = (
+    df[OUTPUT_COLUMN]
+    .fillna("")
+    .astype(str)
+    .apply(lambda text: len(text.split()))
+)
+
+df["tokens_removed"] = (
+    df["token_count_before"] -
+    df["token_count_after"]
+)
+
+empty_records = int(
+    (df[OUTPUT_COLUMN].str.strip() == "").sum()
+)
+
+total_tokens_before = int(
+    df["token_count_before"].sum()
+)
+
+total_tokens_after = int(
+    df["token_count_after"].sum()
+)
+
+tokens_removed = (
+    total_tokens_before - total_tokens_after
+)
+
+reduction_percentage = (
+    tokens_removed / total_tokens_before * 100
+    if total_tokens_before > 0
+    else 0
+)
+
+
+# 12. DISPLAY SUMMARY
+
+print("\n" + "=" * 65)
+print(" TOKENISATION SUMMARY ")
+print("=" * 65)
+
+print(f"Total records             : {len(df):,}")
+print(f"Total tokens before       : {total_tokens_before:,}")
+print(f"Total tokens after        : {total_tokens_after:,}")
+print(f"Tokens removed            : {tokens_removed:,}")
+print(f"Token reduction           : {reduction_percentage:.2f}%")
+print(f"Empty tokenised records   : {empty_records:,}")
+
+print("=" * 65)
+
+
+# 13. SAVE DATASET
+
+print("\n[Saving] Saving tokenised dataset...")
+
+df.to_excel(
+    OUTPUT_FILE,
+    index=False
+)
+
+print(f"Saved: {OUTPUT_FILE}")
+
+# ================================================================
+# 14. SAVE SUMMARY
+
+summary_df = pd.DataFrame({
+
+    "Metric": [
+        "Total Records",
+        "Total Tokens Before",
+        "Total Tokens After",
+        "Tokens Removed",
+        "Token Reduction (%)",
+        "Empty Tokenised Records"
+    ],
+
+    "Value": [
+        len(df),
+        total_tokens_before,
+        total_tokens_after,
+        tokens_removed,
+        round(reduction_percentage, 2),
+        empty_records
+    ]
+
+})
+
+summary_df.to_csv(
+    SUMMARY_FILE,
+    index=False
+)
+
+print(f"Saved: {SUMMARY_FILE}")
+
+
+# 15. DISPLAY BEFORE AND AFTER EXAMPLES
+
+print("\n" + "=" * 65)
+print(" TOKENISATION EXAMPLES ")
+print("=" * 65)
+
+sample_size = min(10, len(df))
+
+if sample_size > 0:
+
+    sample_df = df.sample(
+        n=sample_size,
+        random_state=42
+    )
+
+    for _, row in sample_df.iterrows():
+
+        print("\nNormalised:")
+        print(str(row[TEXT_COLUMN])[:250])
+
+        print("\nTokenised:")
+        print(str(row[OUTPUT_COLUMN])[:250])
+
+        print("-" * 65)
+
+
+# 16. FINAL VERIFICATION
+
+print("\n" + "=" * 65)
+print(" FINAL DATASET VERIFICATION ")
+print("=" * 65)
+
+print(f"Input records  : {initial_count:,}")
+print(f"Output records : {len(df):,}")
+
+assert len(df) == initial_count, (
+    "Dataset size changed during tokenisation."
+)
+
+print("SUCCESS: Dataset size is unchanged.")
+
+print("\nStage 3 completed successfully!")
+print("Next stage: TF-IDF feature extraction and SMOTE.")

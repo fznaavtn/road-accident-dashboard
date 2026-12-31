@@ -1,0 +1,99 @@
+import pandas as pd
+import os
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.model_selection import train_test_split
+from imblearn.over_sampling import SMOTE
+import joblib
+
+input_file = "tokenized_stopped_dataset (1).xlsx"
+
+print("=" * 70)
+print(" STAGE 4: DATA SPLITTING, TF-IDF & SMOTE (4-CLASS) ")
+print("=" * 70)
+
+if os.path.exists(input_file):
+
+    # Load Dataset
+    df = pd.read_excel(input_file)
+
+    # Drop rows where text or cause is completely missing (NaN)
+    df = df.dropna(subset=['tokenized_text', 'cause_category'])
+
+    print(f"[Loading] Loaded dataset: {len(df):,} records")
+    print(f"[Ready] Total records for 4-Class ML Training: {len(df):,}")
+
+    # 1. TRAIN-TEST SPLITTING
+    print("\n1. Splitting dataset (80% Training, 20% Testing)...")
+
+    X_train_text, X_test_text, y_train, y_test = train_test_split(
+        df['tokenized_text'].astype(str),
+        df['cause_category'],
+        test_size=0.20,
+        random_state=42,
+        stratify=df['cause_category'] # Ensures 80/20 split is even across all 4 classes
+    )
+
+    print(f"   Training records : {len(X_train_text):,}")
+    print(f"   Testing records  : {len(X_test_text):,}")
+
+    # 2. TF-IDF FEATURE EXTRACTION (UPDATED FOR MANGLISH)
+    print("\n2. Applying TF-IDF Feature Extraction...")
+
+    # FIX: Increased max_features to 15000 and added min_df=2 to remove ultra-rare noise
+    # This gives normalized Manglish 2-grams enough room to shine without getting cut off.
+    tfidf = TfidfVectorizer(
+        ngram_range=(1, 2),
+        max_features=15000,
+        min_df=2
+    )
+
+    # Learn vocabulary from training data only
+    X_train_features = tfidf.fit_transform(X_train_text)
+
+    # Transform testing data using the learned vocabulary
+    X_test_features = tfidf.transform(X_test_text)
+
+    print(f"   Training TF-IDF Shape : {X_train_features.shape}")
+    print(f"   Testing TF-IDF Shape  : {X_test_features.shape}")
+
+    # 3. APPLY SMOTE
+    print("\n3. Applying SMOTE on Training Data...")
+
+    print("\n   Class Distribution BEFORE SMOTE:")
+    print(y_train.value_counts())
+
+    # Apply SMOTE to balance all 4 categories equally
+    smote = SMOTE(random_state=42)
+
+    X_train_smote, y_train_smote = smote.fit_resample(
+        X_train_features,
+        y_train
+    )
+
+    print("\n   Class Distribution AFTER SMOTE:")
+    print(pd.Series(y_train_smote).value_counts())
+    print(f"\n   Balanced Training Shape : {X_train_smote.shape}")
+
+    # 4. SAVE OUTPUTS
+    print("\n4. Saving Outputs...")
+
+    joblib.dump(tfidf, "tfidf_vectorizer.pkl")
+
+    joblib.dump(
+        (
+            X_train_features,
+            X_train_smote,
+            X_test_features,
+            y_train,
+            y_train_smote,
+            y_test
+        ),
+        "smote_train_test_splits.pkl"
+    )
+
+    print("   [Saved] TF-IDF Vectorizer: tfidf_vectorizer.pkl")
+    print("   [Saved] ML Datasets: smote_train_test_splits.pkl")
+    print("\n[Success] Stage 4 completed successfully! Ready for Random Forest.")
+
+else:
+    print(f"[Error] Cannot find '{input_file}'.")

@@ -1,0 +1,887 @@
+import pandas as pd
+import numpy as np
+import torch
+import joblib
+
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import LabelEncoder
+from sklearn.utils.class_weight import compute_class_weight
+from transformers import XLMRobertaTokenizer
+
+print("="*60)
+print(" STAGE 6: XLM-RoBERTa PREPARATION & TOKENIZATION ")
+print("="*60)
+
+# 1. Load the NORMALIZED data
+input_file = "normalized_dataset.xlsx"
+
+df = pd.read_excel(input_file)
+
+df = df.dropna(
+    subset=['normalized_text', 'cause_category']
+).copy()
+
+print(f"Loaded dataset: {df.shape[0]:,} rows.")
+
+# 2. Encode Labels
+print("\n[Processing] Encoding text labels into integers...")
+
+label_encoder = LabelEncoder()
+
+df['label_id'] = label_encoder.fit_transform(
+    df['cause_category']
+)
+
+joblib.dump(label_encoder, "xlm_label_encoder.pkl")
+
+print("\nClass Labels:")
+
+for i, label in enumerate(label_encoder.classes_):
+    print(f"{i}: {label}")
+
+# 3. Initial Train-Test Split (80/20)
+print("\n[Processing] Splitting Data 80/20...")
+
+X_train_full, X_test_text, y_train_full, y_test_split = train_test_split(
+    df['normalized_text'].astype(str).tolist(),
+    df['label_id'].tolist(),
+    test_size=0.20,
+    random_state=42,
+    stratify=df['label_id'].tolist()
+)
+
+# 4. Internal Validation Split
+
+print("\n[Processing] Creating Internal Validation Set...")
+
+X_train_text, X_val_text, y_train_split, y_val_split = train_test_split(
+    X_train_full,
+    y_train_full,
+    test_size=0.125,
+    random_state=42,
+    stratify=y_train_full
+)
+
+# 5. Display Dataset Distribution
+print("\n" + "="*60)
+print(" DATASET DISTRIBUTION ")
+print("="*60)
+
+print(f"Total Dataset      : {len(df):,}")
+print(f"Training Pool (80%): {len(X_train_full):,}")
+print(f"Training (70%)     : {len(X_train_text):,}")
+print(f"Validation (10%)   : {len(X_val_text):,}")
+print(f"Testing (20%)      : {len(X_test_text):,}")
+
+distribution = pd.DataFrame({
+    'Training': np.bincount(
+        y_train_split,
+        minlength=len(label_encoder.classes_)
+    ),
+    'Validation': np.bincount(
+        y_val_split,
+        minlength=len(label_encoder.classes_)
+    ),
+    'Testing': np.bincount(
+        y_test_split,
+        minlength=len(label_encoder.classes_)
+    )
+}, index=label_encoder.classes_)
+
+distribution['Total'] = distribution.sum(axis=1)
+
+print("\nClass Distribution:")
+print(distribution)
+
+distribution.to_csv("xlmr_dataset_distribution.csv")
+
+# 6. XLM-RoBERTa Tokenization
+print("\n[Processing] Downloading and applying XLM-RoBERTa Tokenizer...")
+
+tokenizer = XLMRobertaTokenizer.from_pretrained(
+    'xlm-roberta-base'
+)
+
+train_encodings = tokenizer(
+    X_train_text,
+    truncation=True,
+    padding=True,
+    max_length=128
+)
+
+val_encodings = tokenizer(
+    X_val_text,
+    truncation=True,
+    padding=True,
+    max_length=128
+)
+
+test_encodings = tokenizer(
+    X_test_text,
+    truncation=True,
+    padding=True,
+    max_length=128
+)
+
+print("Tokenization completed.")
+
+# 7. Calculate Class Weights
+# Using ONLY the actual training dataset
+
+print("\n[Processing] Calculating Class Weights...")
+
+class_weights_calc = compute_class_weight(
+    class_weight='balanced',
+    classes=np.arange(len(label_encoder.classes_)),
+    y=y_train_split
+)
+
+weights_tensor = torch.tensor(
+    class_weights_calc,
+    dtype=torch.float
+)
+
+print("\nClass Weights:")
+
+for label, weight in zip(
+    label_encoder.classes_,
+    class_weights_calc
+):
+    print(f"{label}: {weight:.4f}")
+
+# 8. Save Everything
+print("\nSaving PyTorch dictionary files for model training...")
+
+torch.save({
+    'train_encodings': dict(train_encodings),
+    'val_encodings': dict(val_encodings),
+    'test_encodings': dict(test_encodings),
+    'train_labels': y_train_split,
+    'val_labels': y_val_split,
+    'test_labels': y_test_split,
+    'class_weights': weights_tensor
+}, "xlmr_prepared_data_updated.pt")
+
+print("\nFiles saved successfully:")
+print("1. xlmr_prepared_data_updated.pt")
+print("2. xlm_label_encoder.pkl")
+print("3. xlmr_dataset_distribution.csv")
+
+print("\nXLM-RoBERTa Data Preparation Complete!")
+
+import torch
+import joblib
+import numpy as np
+import gc
+import os
+import pandas as pd
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+from sklearn.metrics import (
+    accuracy_score,
+    f1_score,
+    precision_score,
+    recall_score,
+    classification_report,
+    confusion_matrix
+)
+
+from transformers import (
+    XLMRobertaForSequenceClassification,
+    Trainer,
+    TrainingArguments,
+    set_seed
+)
+
+print("="*60)
+print(" STAGE 7: XLM-RoBERTa HYPERPARAMETER TUNING ")
+print("="*60)
+
+# 1. LOAD DATA
+print("Loading tokenized data and class weights...")
+
+data = torch.load(
+    "xlmr_prepared_data_updated.pt",
+    map_location="cpu",
+    weights_only=True
+)
+
+train_encodings = data['train_encodings']
+val_encodings = data['val_encodings']
+test_encodings = data['test_encodings']
+
+y_train = data['train_labels']
+y_val = data['val_labels']
+y_test = data['test_labels']
+
+class_weights = data['class_weights']
+
+label_encoder = joblib.load("xlm_label_encoder.pkl")
+
+num_labels = len(label_encoder.classes_)
+class_names = label_encoder.classes_
+
+print(f"Training records   : {len(y_train):,}")
+print(f"Validation records : {len(y_val):,}")
+print(f"Testing records    : {len(y_test):,}")
+
+device = torch.device(
+    'cuda' if torch.cuda.is_available() else 'cpu'
+)
+
+print(f"Device: {device}")
+
+# 2. DATASET CLASS
+
+class AccidentDataset(torch.utils.data.Dataset):
+
+    def __init__(self, encodings, labels):
+        self.encodings = encodings
+        self.labels = labels
+
+    def __getitem__(self, idx):
+
+        item = {
+            key: torch.tensor(val[idx])
+            for key, val in self.encodings.items()
+        }
+
+        item['labels'] = torch.tensor(
+            self.labels[idx],
+            dtype=torch.long
+        )
+
+        return item
+
+    def __len__(self):
+        return len(self.labels)
+
+
+train_dataset = AccidentDataset(
+    train_encodings,
+    y_train
+)
+
+val_dataset = AccidentDataset(
+    val_encodings,
+    y_val
+)
+
+test_dataset = AccidentDataset(
+    test_encodings,
+    y_test
+)
+
+# 3. CUSTOM TRAINER
+
+class WeightedTrainer(Trainer):
+
+    def compute_loss(
+        self,
+        model,
+        inputs,
+        return_outputs=False,
+        **kwargs
+    ):
+
+        labels = inputs.pop("labels")
+
+        outputs = model(**inputs)
+
+        logits = outputs.logits
+
+        loss_fct = torch.nn.CrossEntropyLoss(
+            weight=class_weights.to(logits.device)
+        )
+
+        loss = loss_fct(
+            logits.float().view(-1, num_labels),
+            labels.view(-1)
+        )
+
+        return (loss, outputs) if return_outputs else loss
+
+
+# 4. EVALUATION METRICS DURING TRAINING
+
+def compute_metrics(pred):
+
+    labels = pred.label_ids
+
+    preds = pred.predictions.argmax(-1)
+
+    acc = accuracy_score(labels, preds)
+
+    f1_weighted = f1_score(
+        labels,
+        preds,
+        average='weighted',
+        zero_division=0
+    )
+
+    f1_macro = f1_score(
+        labels,
+        preds,
+        average='macro',
+        zero_division=0
+    )
+
+    return {
+        'accuracy': acc,
+        'f1_weighted': f1_weighted,
+        'f1_macro': f1_macro
+    }
+
+
+# 5. FULL PERFORMANCE METRICS
+
+def get_metrics(y_true, y_pred):
+
+    return {
+        'Accuracy': accuracy_score(
+            y_true,
+            y_pred
+        ),
+
+        'Precision (Weighted)': precision_score(
+            y_true,
+            y_pred,
+            average='weighted',
+            zero_division=0
+        ),
+
+        'Recall (Weighted)': recall_score(
+            y_true,
+            y_pred,
+            average='weighted',
+            zero_division=0
+        ),
+
+        'F1 (Macro)': f1_score(
+            y_true,
+            y_pred,
+            average='macro',
+            zero_division=0
+        ),
+
+        'F1 (Weighted)': f1_score(
+            y_true,
+            y_pred,
+            average='weighted',
+            zero_division=0
+        )
+    }
+
+
+# 6. CONFUSION MATRIX FUNCTION
+
+def save_confusion_matrix(
+    y_true,
+    y_pred,
+    title,
+    filename
+):
+
+    cm = confusion_matrix(
+        y_true,
+        y_pred,
+        labels=np.arange(num_labels)
+    )
+
+    plt.figure(figsize=(10, 8))
+
+    sns.heatmap(
+        cm,
+        annot=True,
+        fmt='d',
+        cmap='Blues',
+        xticklabels=class_names,
+        yticklabels=class_names
+    )
+
+    plt.title(
+        title,
+        fontsize=13,
+        fontweight='bold'
+    )
+
+    plt.xlabel('Predicted Cause', fontsize=12)
+    plt.ylabel('Actual Cause', fontsize=12)
+
+    plt.xticks(rotation=30, ha='right')
+    plt.yticks(rotation=0)
+
+    plt.tight_layout()
+
+    plt.savefig(
+        filename,
+        dpi=300,
+        bbox_inches='tight'
+    )
+
+    plt.show()
+    plt.close()
+
+    print(f"Saved confusion matrix: {filename}")
+
+
+# 7. EXPERIMENT SETUP
+
+experiments = [
+    {
+        "name": "XLM-R (LR 3e-05)",
+        "lr": 3e-5,
+        "epochs": 6,
+        "batch_size": 16,
+        "folder": "xlmr_saved_3e05"
+    },
+
+    {
+        "name": "XLM-R (LR 5e-05)",
+        "lr": 5e-5,
+        "epochs": 6,
+        "batch_size": 16,
+        "folder": "xlmr_saved_5e05"
+    }
+]
+
+validation_results = {}
+
+model_paths = {}
+
+# 8. EXECUTE TRAINING AND VALIDATION LOOP
+
+for exp in experiments:
+
+    print("\n" + "="*60)
+    print(f"STARTING EXPERIMENT: {exp['name']}")
+    print("="*60)
+
+    print(f"Learning Rate: {exp['lr']}")
+    print(f"Epochs: {exp['epochs']}")
+    print(f"Batch Size: {exp['batch_size']}")
+    print(f"Effective Batch Size: {exp['batch_size'] * 8}")
+
+    # Reproducibility
+    set_seed(42)
+
+    model = XLMRobertaForSequenceClassification.from_pretrained(
+        'xlm-roberta-base',
+        num_labels=num_labels,
+        id2label={
+            i: str(label)
+            for i, label in enumerate(class_names)
+        },
+        label2id={
+            str(label): i
+            for i, label in enumerate(class_names)
+        }
+    )
+
+    safe_name = exp['folder']
+
+    # 9. TRAINING ARGUMENTS
+
+    training_args = TrainingArguments(
+
+        output_dir=f"./results_{safe_name}",
+
+        learning_rate=exp['lr'],
+
+        num_train_epochs=exp['epochs'],
+
+        per_device_train_batch_size=exp['batch_size'],
+
+        per_device_eval_batch_size=exp['batch_size'],
+
+        weight_decay=0.01,
+
+        gradient_accumulation_steps=8,
+
+        eval_strategy="epoch",
+
+        save_strategy="epoch",
+
+        load_best_model_at_end=True,
+
+        metric_for_best_model="f1_weighted",
+
+        greater_is_better=True,
+
+        save_total_limit=1,
+
+        logging_steps=10,
+
+        fp16=torch.cuda.is_available(),
+
+        seed=42,
+
+        report_to="none"
+    )
+
+    # 10. INITIALIZE TRAINER
+    # Validation dataset is used during training
+
+    trainer = WeightedTrainer(
+        model=model,
+        args=training_args,
+        train_dataset=train_dataset,
+        eval_dataset=val_dataset,
+        compute_metrics=compute_metrics
+    )
+
+    trainer.model_accepts_loss_kwargs = False
+
+    # 11. TRAIN MODEL
+
+    trainer.train()
+
+    print("\nTraining completed.")
+
+    print(
+        f"Best Validation Weighted F1: "
+        f"{trainer.state.best_metric * 100:.2f}%"
+    )
+
+    # 12. VALIDATION EVALUATION
+    # Testing dataset is NOT used here
+
+    print(f"\nValidating {exp['name']}...")
+
+    predictions = trainer.predict(val_dataset)
+
+    val_preds = np.argmax(
+        predictions.predictions,
+        axis=-1
+    )
+
+    validation_results[exp['name']] = get_metrics(
+        y_val,
+        val_preds
+    )
+
+    print(
+        f"\nValidation Classification Report "
+        f"({exp['name']}):"
+    )
+
+    print(
+        classification_report(
+            y_val,
+            val_preds,
+            labels=np.arange(num_labels),
+            target_names=class_names,
+            digits=4,
+            zero_division=0
+        )
+    )
+
+    # 13. VALIDATION CONFUSION MATRIX
+
+    save_confusion_matrix(
+        y_true=y_val,
+        y_pred=val_preds,
+        title=f"Validation Confusion Matrix: {exp['name']}",
+        filename=f"validation_cm_{safe_name}.png"
+    )
+
+    # 14. SAVE BEST CHECKPOINT FOR EACH LEARNING RATE
+
+    trainer.save_model(
+        f"./{safe_name}"
+    )
+
+    model_paths[exp['name']] = f"./{safe_name}"
+
+    # Save training history
+
+    history_df = pd.DataFrame(
+        trainer.state.log_history
+    )
+
+    history_df.to_csv(
+        f"training_history_{safe_name}.csv",
+        index=False
+    )
+
+    print(f"Model saved: {safe_name}")
+
+    # Clear GPU memory
+
+    del model
+    del trainer
+
+    gc.collect()
+
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+
+
+# 15. VALIDATION RESULTS COMPARISON
+
+print("\n" + "="*60)
+print(" XLM-RoBERTa VALIDATION RESULTS ")
+print("="*60)
+
+validation_df = pd.DataFrame(
+    validation_results
+).T * 100
+
+validation_df = validation_df[
+    [
+        'Accuracy',
+        'Precision (Weighted)',
+        'Recall (Weighted)',
+        'F1 (Macro)',
+        'F1 (Weighted)'
+    ]
+]
+
+print("\nValidation Metrics Table (%):")
+
+print(validation_df.round(2))
+
+validation_df.round(2).to_csv(
+    'xlmr_validation_metrics.csv'
+)
+
+print("\nSaved: xlmr_validation_metrics.csv")
+
+
+# 16. SELECT BEST MODEL USING VALIDATION WEIGHTED F1
+
+best_model_name = validation_df[
+    'F1 (Weighted)'
+].idxmax()
+
+best_f1 = validation_df.loc[
+    best_model_name,
+    'F1 (Weighted)'
+]
+
+best_model_path = model_paths[best_model_name]
+
+print("\n" + "="*60)
+print(" BEST MODEL SELECTION ")
+print("="*60)
+
+print(f"Best Model: {best_model_name}")
+
+print(
+    f"Best Validation Weighted F1: "
+    f"{best_f1:.2f}%"
+)
+
+
+# 17. VALIDATION PERFORMANCE COMPARISON CHART
+
+sns.set_theme(style="whitegrid")
+
+ax = validation_df.plot(
+    kind='bar',
+    figsize=(16, 7),
+    colormap='viridis',
+    edgecolor='black'
+)
+
+plt.title(
+    'XLM-RoBERTa Hyperparameter Comparison '
+    '(Validation Dataset)',
+    fontsize=14,
+    fontweight='bold',
+    pad=20
+)
+
+plt.ylabel(
+    'Score (%)',
+    fontsize=12,
+    fontweight='bold'
+)
+
+plt.xlabel(
+    'Experiment',
+    fontsize=12,
+    fontweight='bold'
+)
+
+plt.xticks(
+    rotation=0,
+    fontsize=10
+)
+
+plt.ylim(0, 115)
+
+plt.legend(
+    loc='lower right',
+    fontsize=9
+)
+
+for p in ax.patches:
+
+    ax.annotate(
+        f"{p.get_height():.2f}%",
+        (
+            p.get_x() + p.get_width() / 2.,
+            p.get_height()
+        ),
+        ha='center',
+        va='center',
+        xytext=(0, 9),
+        textcoords='offset points',
+        fontsize=8,
+        fontweight='bold'
+    )
+
+plt.tight_layout()
+
+plt.savefig(
+    'xlmr_validation_comparison.png',
+    dpi=300
+)
+
+plt.show()
+plt.close()
+
+print("Saved: xlmr_validation_comparison.png")
+
+
+# 18. FINAL TESTING
+# Only the selected best model is evaluated on the testing dataset
+
+print("\n" + "="*60)
+print(" FINAL XLM-RoBERTa TESTING ")
+print("="*60)
+
+print(f"Loading selected model: {best_model_name}")
+
+best_model = XLMRobertaForSequenceClassification.from_pretrained(
+    best_model_path
+)
+
+test_args = TrainingArguments(
+    output_dir="./xlmr_final_evaluation",
+    per_device_eval_batch_size=16,
+    report_to="none"
+)
+
+final_trainer = Trainer(
+    model=best_model,
+    args=test_args
+)
+
+# Predict testing dataset once after model selection
+
+test_predictions = final_trainer.predict(
+    test_dataset
+)
+
+test_preds = np.argmax(
+    test_predictions.predictions,
+    axis=-1
+)
+
+
+# 19. FINAL TESTING METRICS
+
+final_results = get_metrics(
+    y_test,
+    test_preds
+)
+
+final_df = pd.DataFrame(
+    [final_results],
+    index=[best_model_name]
+) * 100
+
+print("\n" + "="*60)
+print(" FINAL TESTING RESULTS (%) ")
+print("="*60)
+
+print(final_df.round(2))
+
+final_df.round(2).to_csv(
+    'xlmr_final_testing_metrics.csv'
+)
+
+print("\nSaved: xlmr_final_testing_metrics.csv")
+
+
+# 20. FINAL CLASSIFICATION REPORT
+
+print("\nFinal Testing Classification Report:")
+
+print(
+    classification_report(
+        y_test,
+        test_preds,
+        labels=np.arange(num_labels),
+        target_names=class_names,
+        digits=4,
+        zero_division=0
+    )
+)
+
+report = classification_report(
+    y_test,
+    test_preds,
+    labels=np.arange(num_labels),
+    target_names=class_names,
+    output_dict=True,
+    zero_division=0
+)
+
+report_df = pd.DataFrame(report).transpose()
+
+report_df.to_csv(
+    "xlmr_final_classification_report.csv"
+)
+
+
+# 21. FINAL TESTING CONFUSION MATRIX
+
+save_confusion_matrix(
+    y_true=y_test,
+    y_pred=test_preds,
+    title=f"Testing Confusion Matrix: {best_model_name}",
+    filename="xlmr_final_testing_confusion_matrix.png"
+)
+
+
+# 22. SAVE ACTUAL AND PREDICTED LABELS
+
+prediction_df = pd.DataFrame({
+    'Actual Label': label_encoder.inverse_transform(
+        np.array(y_test)
+    ),
+
+    'Predicted Label': label_encoder.inverse_transform(
+        test_preds
+    )
+})
+
+prediction_df.to_csv(
+    "xlmr_final_predictions.csv",
+    index=False
+)
+
+
+# 23. FINAL SUMMARY
+
+print("\n" + "="*60)
+print(" XLM-RoBERTa EXPERIMENT COMPLETED ")
+print("="*60)
+
+print(f"Selected Model: {best_model_name}")
+
+print(f"\nTraining Records   : {len(y_train):,}")
+print(f"Validation Records : {len(y_val):,}")
+print(f"Testing Records    : {len(y_test):,}")
+
+print("\nFINAL TESTING PERFORMANCE:")
+
+for metric, score in final_results.items():
+
+    print(f"{metric}: {score * 100:.2f}%")
+
+print("\nAll results saved successfully.")

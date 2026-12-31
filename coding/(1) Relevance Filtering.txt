@@ -1,0 +1,258 @@
+import pandas as pd
+import re
+import os
+from collections import Counter
+
+print("=" * 70)
+print(" RUNNING PIPELINE STAGE: RELEVANCE FILTERING ")
+print("=" * 70)
+
+# CONFIGURATION
+INPUT_FILE        = "raw_combined_all_dataset_combinedtext.xlsx"
+TARGET_COLUMN     = "combined_text"
+MIN_WORD_COUNT    = 3
+OUTPUT_RELEVANT   = "relevant_filtered.xlsx"
+OUTPUT_IRRELEVANT = "irrelevant_filtered.xlsx"
+
+# Load dataset
+df = pd.read_excel(INPUT_FILE)
+initial_row_count = df.shape[0]
+print(f"\n[Loading] Dataset loaded: {initial_row_count:,} rows | {df.shape[1]} columns")
+
+if TARGET_COLUMN not in df.columns:
+    raise ValueError(f"Column '{TARGET_COLUMN}' not found.")
+
+# ACCIDENT KEYWORD WHITELIST
+accident_keywords = set([
+
+    "accident", "crash", "collision", "collide", "collided",
+    "hit", "smash", "smashed", "slam", "slammed", "bang",
+    "ram", "ramming", "rammed", "bump", "bumped",
+    "struck", "strike", "impact", "skid", "skidded",
+    "rollover", "rolled over", "overturn", "overturned",
+    "rear-end", "rear end", "side-swipe", "sideswipe",
+    "pile-up", "pileup", "multi-vehicle",
+    "road accident", "traffic accident", "car accident",
+    "fatal accident", "serious accident",
+
+    "vehicle", "car", "motorcycle", "motorcyclist", "motorcyclists",
+    "motorbike", "bicycle", "cyclist", "truck", "lorry",
+    "van", "bus", "taxi", "grab", "e-hailing",
+    "ambulance", "firetruck", "fire truck",
+    "train", "lrt", "mrt", "komuter",
+
+    "killed", "kill", "dead", "died", "death", "deaths",
+    "fatal", "fatality", "fatalities",
+    "injured", "injury", "injuries", "wound", "wounds", "wounded",
+    "victim", "victims", "casualty", "casualties",
+    "critical", "critical condition", "serious condition",
+    "unconscious", "trauma", "fracture", "bleeding", "bleed",
+
+    "police", "cop", "cops",
+    "ambulance", "paramedic", "paramedics",
+    "emergency", "rescue", "firefighter",
+    "hospital", "icu", "intensive care",
+    "witness", "witnesses", "dashcam", "cctv",
+    "evidence", "report", "reported", "investigation",
+    "prosecution", "court", "sentence", "jail",
+    "fine", "fines", "penalty",
+
+    "drunk", "drink driving", "drunk driving", "intoxicated",
+    "alcohol", "drug", "drugs",
+    "speed", "speeding", "overspeed", "overspeeding",
+    "reckless", "reckless driving", "dangerous driving",
+    "distracted", "distracted driving",
+    "sleepy", "drowsy", "tired", "fatigue",
+    "negligence", "negligent",
+    "illegal racing", "street racing",
+    "tailgating", "tailgate",
+    "road rage",
+    "no license", "unlicensed",
+
+    "road", "highway", "expressway", "freeway",
+    "junction", "intersection", "traffic", "traffic jam",
+    "traffic light", "signal", "lane", "pedestrian",
+    "roadblock", "diversion",
+    "brake", "steering", "tyre", "tire",
+    "skid", "lose control",
+
+    "kemalangan", "kemalangan jalan raya", "kemalangan maut",
+    "kemalangan fatal", "kemalangan ngeri", "kemalangan trafik",
+    "kemalangan berlaku", "berlaku kemalangan",
+    "langgar", "melanggar", "dilanggar", "terlanggar",
+    "perlanggaran", "pelanggaran",
+    "rempuh", "merempuh", "dirempuh", "merempuhan", "rempuhan",
+    "terbalik", "terjatuh", "tercampak", "terpelanting",
+    "terhempas", "tersungkur", "terhumban", "tergelincir",
+    "terserempak", "berlanggar",
+    "melibatkan", "terlibat", "terbabit",
+    "tragedi", "tragis", "ngeri",
+
+    "kenderaan", "kereta", "motosikal", "moto", "motor",
+    "basikal", "basikal motor", "lori", "bas", "van",
+    "teksi", "kenderaan berat", "trak",
+    "kereta api", "feri", "bot",
+
+    "maut", "meninggal", "meninggal dunia", "kematian",
+    "mati", "terbunuh", "mangsa", "korban", "mayat",
+    "jenazah", "arwah", "al-fatihah", "alfatihah",
+    "innalillah", "innalillahiwainnailaihirajiun",
+    "takziah", "berduka",
+    "cedera", "kecederaan", "luka", "luka-luka", "parah",
+    "teruk", "serius", "kritikal", "kritis",
+    "patah", "patah tulang", "lebam", "berdarah", "darah",
+    "pengsan", "tidak sedar diri", "koma",
+    "rawatan", "rawat", "dirawat",
+    "nyawa", "kehilangan nyawa",
+
+    "polis", "balai polis", "pegawai polis",
+    "ambulans", "ambuian", "bomba", "bomba dan penyelamat",
+    "hospital", "kecemasan", "unit kecemasan",
+    "paramedik", "doktor", "jururawat",
+    "penyelamat", "selamatkan", "SAR",
+    "saksi", "rakaman", "dashcam", "kamera",
+    "laporan", "laporan polis", "bukti",
+    "siasatan", "saman", "kompaun", "denda",
+    "mahkamah", "pendakwaan", "hukuman", "penjara",
+
+    "mabuk", "memandu dalam keadaan mabuk", "memandu mabuk",
+    "alkohol", "dadah", "pil", "ubat",
+    "laju", "memandu laju", "melebihi had laju",
+    "cuai", "kecuaian", "tidak berhati-hati",
+    "lalai", "mengantuk", "penat", "keletihan",
+    "telefon", "handphone", "distracted",
+    "rempit", "mat rempit",
+    "lumba haram", "lumba liar",
+    "tiada lesen", "lesen tamat", "tanpa lesen",
+    "tiada insuran", "insuran tamat",
+    "tayar pancit", "tayar pecah", "brek rosak",
+    "stereng", "hilang kawalan",
+
+    "jalan", "jalan raya", "lebuhraya", "highway",
+    "simpang", "persimpangan", "bulatan", "trafik",
+    "lampu isyarat", "lampu trafik", "isyarat",
+    "laluan", "lorong", "lorong kecemasan",
+    "kawasan", "lokasi", "tempat kejadian",
+    "arah", "lawan arah", "songsang",
+    "potong", "overtake", "memotong",
+    "brek", "brek kecemasan",
+    "jem", "kesesakan", "sesak",
+    "tiang", "pokok", "longkang", "titi",
+    "jambatan", "tebing", "gaung", "cerun",
+
+    "eksiden", "aksiden",         
+    "mati katak",                 
+    "langgar lari",                
+    "lari daripada tanggungjawab", 
+    "kena langgar", "kena rempuh", 
+    "kena terlanggar",
+    "tak sempat elak",             
+    "tak nampak",                 
+    "pancit", "tayar pancit",      
+    "brek fail", "brek buta",      
+    "hon", "honk", "hon kereta",  
+    "lari laju", "drive laju",     
+    "drive mabuk",                 
+    "terbalik kereta", "kereta terbalik",
+    "motor jatuh", "jatuh motor",
+    "langgar pokok", "langgar tiang",
+    "langgar divider", "langgar guard rail",
+    "guard rail", "divider",
+    "masuk longkang", "masuk gaung",
+    "jatuh cerun", "jatuh gaung",
+    "lari dari lokasi", "lari dari tempat kejadian",
+
+    # SLANG / SOCIAL MEDIA LANGUAGE 
+    "mati lah", "mati wei", "mati bro", 
+    "kena langgar teruk",
+    "hancur", "remuk", "musnah",        
+    "rosak teruk",                        
+    "dah tak ada",                       
+    "pergi dulu",                         
+    "dah pergi",
+    "selamat jalan",                      
+    "alfatihah",
+    "allahuakbar",
+    "takziah diucapkan",
+    "semoga rohnya dicucuri rahmat",
+    "moga rohnya",
+    "semoga",                            
+    "pengsan", "pitam",                   
+    "baring atas jalan", "terbaring",     
+    "terbang dari moto", "terbang jauh",  
+    "deretan kereta", "barisan kereta",   
+    "kesesakan teruk",                    
+    "nahas", "nahas jalan raya",          
+    "tragedi", "malang",                  
+    "nasib malang",                       
+    "insiden", "insiden jalan raya",      
+    "kejadian ngeri",                     
+    "keadaan kritikal",                   
+    "dalam rawatan", "sedang dirawat",    
+    "dalam koma",                         
+    "ICU", "unit rawatan rapi",
+    "pengebumian", "majlis pengebumian", 
+    "dikebumikan",                        
+    "solat jenazah",                     
+    "jpj",                                
+    "pdrm",                               
+    "jabatan bomba",
+
+])
+
+# 1. ENHANCEMENT: COMPILE REGEX WITH WORD BOUNDARIES
+sorted_keywords = sorted(list(accident_keywords), key=len, reverse=True)
+compiled_patterns = {kw: re.compile(rf"\b{re.escape(kw)}\b", re.IGNORECASE) for kw in sorted_keywords}
+
+keyword_counter = Counter()
+
+# 2. ENHANCEMENT: SINGLE-PASS SCAN & COUNT
+def filter_and_count(text):
+    """Returns True if relevant, and safely counts exact word matches in one pass."""
+    if pd.isna(text) or not isinstance(text, str):
+        return False
+
+    normalized = re.sub(r'\s+', ' ', text.lower().strip())
+
+    if len(normalized.split()) < MIN_WORD_COUNT:
+        return False
+
+    is_relevant = False
+
+    for kw, pattern in compiled_patterns.items():
+        if pattern.search(normalized):
+            is_relevant = True
+            keyword_counter[kw] += 1
+
+    return is_relevant
+
+# Apply filter
+print(f"\n[Processing] Scanning '{TARGET_COLUMN}' using strict word boundaries...")
+df['is_relevant'] = df[TARGET_COLUMN].apply(filter_and_count)
+
+relevant_df   = df[df['is_relevant'] == True].copy().drop(columns=['is_relevant'])
+irrelevant_df = df[df['is_relevant'] == False].copy().drop(columns=['is_relevant'])
+
+final_row_count = len(relevant_df)
+pruned_count    = initial_row_count - final_row_count
+
+# Print summary
+print("\n" + "-" * 50)
+print(f" Total Rows Scanned       : {initial_row_count:,}")
+print(f" Relevant Rows Retained   : {final_row_count:,}  ({final_row_count/initial_row_count*100:.1f}%)")
+print(f" Irrelevant Rows Pruned   : {pruned_count:,}  ({pruned_count/initial_row_count*100:.1f}%)")
+print(f" Keyword Whitelist Size   : {len(accident_keywords):,}")
+print("-" * 50)
+
+# 3. ENHANCEMENT: INSTANT TOP 20 PRINTING
+print("\n Top 20 Keywords by Match Frequency:")
+for rank, (kw, cnt) in enumerate(keyword_counter.most_common(20), 1):
+    print(f"   {rank:2}. '{kw}' → {cnt:,} matches")
+
+# Save output files 
+print("\n[Saving] Writing output files...")
+relevant_df.to_excel(OUTPUT_RELEVANT, index=False)
+irrelevant_df.to_excel(OUTPUT_IRRELEVANT, index=False)
+print(f"    Relevant rows saved   → {OUTPUT_RELEVANT}")
+print(f"    Irrelevant rows saved → {OUTPUT_IRRELEVANT}")
+print("\n[Done] Filtering complete.")

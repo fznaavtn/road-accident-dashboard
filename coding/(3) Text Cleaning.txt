@@ -1,0 +1,67 @@
+import pandas as pd
+import re
+import os
+
+input_file = "dataset_labelling.xlsx"
+output_file = "text_clean_classified_dataset.xlsx"
+
+
+if os.path.exists(input_file):
+    df = pd.read_excel(input_file)
+    print(f" Successfully loaded master dataset: {df.shape[0]} rows.")
+
+    def clean_combined_social_text(text):
+        if pd.isna(text) or not isinstance(text, str):
+            return ""
+
+        # 1. Convert to LOWERCASE
+        text = text.lower()
+
+        # 2. Aggressive Link Removal
+        text = re.sub(r'http[s]?://\S+|www\.\S+', '', text)
+        text = re.sub(r'bit\.ly/\S+', '', text)
+
+        # 3. Remove Mentions & Handle Hashtags
+        text = re.sub(r'@\w+', '', text) # Remove @mentions
+
+        # NEW: Remove Reddit /u/ or u/ mentions, AND the " on " that follows it
+        text = re.sub(r'/?u/\w+(?:\s+on\s+)?', '', text)
+
+        text = re.sub(r'#(\w+)', r'\1', text) # Keep hashtag text, remove the #
+
+        # 4. Remove HTML/Entities
+        text = re.sub(r'<.*?>|&[a-zA-Z0-9#]+;', ' ', text)
+
+        # 5. STRICT WHITELIST: Keep ONLY basic letters, numbers, and spaces.
+        text = re.sub(r'[^a-z0-9\s]', ' ', text)
+
+        # 6. Fix extra spacing and newlines
+        text = re.sub(r'\s+', ' ', text).strip()
+
+        return text
+
+    print("Applying strict cleaning transformations to 'combined_text' column...")
+    df['cleaned_text'] = df['combined_text'].apply(clean_combined_social_text)
+
+    # Filter out rows that became completely empty after cleaning
+    initial_rows = df.shape[0]
+    df = df[df['cleaned_text'] != ""]
+    final_rows = df.shape[0]
+
+    print(f" Removed {initial_rows - final_rows} empty rows post-cleaning.")
+    print("Generating cleaned master spreadsheet... Please wait...")
+
+    # Save the cleaned dataset to a new Excel file
+    with pd.ExcelWriter(output_file, engine='openpyxl') as writer:
+        df.to_excel(writer, index=False)
+
+    print(f"\n Success! Noise removal complete. File saved as '{output_file}'.")
+
+    # Display a brief transformation validation sample
+    print("\n--- Cleaning Sample Preview ---")
+    for idx, row in df.head(3).iterrows():
+        print(f"\n[Original] : {row['combined_text'][:100]}...")
+        print(f"[Cleaned]  : {row['cleaned_text'][:100]}...")
+
+else:
+    print(f" Error: Cannot find '{input_file}'. Please check your file uploads.")

@@ -1,0 +1,653 @@
+# INPUT:
+# text_clean_classified_dataset.xlsx
+#
+# OUTPUT:
+# normalized_dataset.xlsx
+# normalization_comparison.xlsx
+# normalization_summary.csv
+
+import os
+import re
+import inspect
+import warnings
+import pandas as pd
+from tqdm.auto import tqdm
+
+warnings.filterwarnings("ignore")
+
+# 1. CONFIGURATION
+
+INPUT_FILE = "text_clean_classified_dataset.xlsx"
+
+OUTPUT_FILE = "normalized_dataset.xlsx"
+
+COMPARISON_FILE = "normalization_comparison.xlsx"
+
+SUMMARY_FILE = "normalization_summary.csv"
+
+TEXT_COLUMN = "cleaned_text"
+
+NORMALIZED_COLUMN = "normalized_text"
+
+USE_MALAYA = True
+
+print("=" * 75)
+print(" CSP650: ENHANCED MANGLISH & TEXT NORMALISATION ")
+print("=" * 75)
+
+
+# 2. INITIALISE MALAYA NLP
+
+normalizer = None
+
+if USE_MALAYA:
+
+    print("\n[1] Initialising Malaya NLP...")
+
+    # Compatibility fix for older libraries
+    if not hasattr(inspect, "getargspec"):
+        inspect.getargspec = inspect.getfullargspec
+
+    try:
+        import malaya
+
+        normalizer = malaya.normalize.normalizer()
+
+        print("Malaya NLP successfully initialised.")
+
+    except Exception as e:
+
+        print("Warning: Malaya NLP could not be initialised.")
+        print("Reason:", str(e))
+        print("Continuing with custom dictionary normalisation.")
+
+
+# 3. ENHANCED MALAYSIAN TRAFFIC & DICTIONARY
+
+traffic_dict = {
+
+    "eksiden": "kemalangan",
+    "aksiden": "kemalangan",
+    "accident": "kemalangan",
+    "acc": "kemalangan",
+    "xden": "kemalangan",
+    "xcdent": "kemalangan",
+
+    "langgaq": "langgar",
+    "langgar": "melanggar",
+    "rempuh": "merempuh",
+    "sondol": "melanggar",
+
+    "babas": "terbabas",
+    "terbabas": "terbabas",
+
+    "gesel": "bergesel",
+    "crash": "kemalangan",
+    "collision": "perlanggaran",
+
+    "terbalik": "terbalik",
+    "terlanggar": "terlanggar",
+
+
+    "jln": "jalan",
+    "jlnraya": "jalan raya",
+
+    "hway": "lebuh raya",
+    "hwy": "lebuh raya",
+    "highway": "lebuh raya",
+    "l/raya": "lebuh raya",
+
+    "simpg": "simpang",
+    "simpang": "simpang",
+
+    "uturn": "pusingan u",
+    "u-turn": "pusingan u",
+
+    "roundabout": "bulatan",
+
+    "trfk": "trafik",
+    "traffic": "trafik",
+
+    "jmbatan": "jambatan",
+
+    "pothole": "lubang jalan",
+
+    "jem": "kesesakan",
+    "jammed": "sesak",
+
+
+    "kete": "kereta",
+    "keta": "kereta",
+    "kreta": "kereta",
+
+    "moto": "motosikal",
+    "motor": "motosikal",
+    "motorsikal": "motosikal",
+    "motot": "motosikal",
+
+    "kapcai": "motosikal",
+
+    "lorry": "lori",
+
+    "truck": "lori",
+
+    "taya": "tayar",
+    "tayau": "tayar",
+    "tyre": "tayar",
+    "tire": "tayar",
+
+    "brake": "brek",
+    "brakes": "brek",
+
+    "steering": "stereng",
+
+    "engine": "enjin",
+
+
+    "bwk": "bawa",
+    "bawak": "bawa",
+
+    "drv": "pandu",
+    "drive": "pandu",
+    "driving": "memandu",
+
+    "ngantuk": "mengantuk",
+
+    "tido": "tidur",
+    "tidow": "tidur",
+
+    "lelap": "terlelap",
+
+    "speeding": "memandu laju",
+
+    "slow": "perlahan",
+
+    "cilok": "mencilok",
+
+    "mabok": "mabuk",
+
+    "drunk": "mabuk",
+
+    "careless": "cuai",
+
+    "reckless": "melulu",
+
+    "brenti": "berhenti",
+    "berenti": "berhenti",
+
+
+    "hp": "telefon",
+    "fon": "telefon",
+    "phone": "telefon",
+
+    "foning": "telefon",
+
+    "ws": "whatsapp",
+    "wasap": "whatsapp",
+
+    "texting": "menghantar mesej",
+
+
+    "kt": "dekat",
+    "kat": "dekat",
+    "dkt": "dekat",
+
+    "area": "kawasan",
+
+    "skrg": "sekarang",
+    "skang": "sekarang",
+
+    "td": "tadi",
+    "tdi": "tadi",
+
+    "mlm": "malam",
+    "ptg": "petang",
+    "pg": "pagi",
+
+    "ari": "hari",
+
+
+    "x": "tidak",
+    "tk": "tidak",
+    "tak": "tidak",
+
+    "takdak": "tiada",
+    "xdak": "tiada",
+    "xde": "tiada",
+    "takde": "tiada",
+
+    "xleh": "tidak boleh",
+    "takleh": "tidak boleh",
+
+    "xtau": "tidak tahu",
+    "taktau": "tidak tahu",
+
+    "bkn": "bukan",
+
+    "belom": "belum",
+    "blm": "belum",
+
+
+    "sbb": "sebab",
+    "sb": "sebab",
+    "sebb": "sebab",
+
+    "pasai": "sebab",
+    "pasal": "sebab",
+
+    "yg": "yang",
+
+    "dr": "dari",
+    "drpd": "daripada",
+
+    "dlm": "dalam",
+
+    "pd": "pada",
+
+    "utk": "untuk",
+
+    "dgn": "dengan",
+
+
+    "sy": "saya",
+    "sya": "saya",
+
+    "aq": "aku",
+    "akuh": "aku",
+
+    "ko": "kamu",
+    "korang": "kalian",
+
+    "dorang": "mereka",
+
+    "org": "orang",
+
+
+    "blh": "boleh",
+
+    "knp": "kenapa",
+    "apsal": "kenapa",
+    "nape": "kenapa",
+
+    "klu": "kalau",
+    "kalu": "kalau",
+
+    "nk": "hendak",
+    "nak": "hendak",
+
+    "jg": "juga",
+    "jgk": "juga",
+    "gak": "juga",
+
+    "je": "sahaja",
+    "jer": "sahaja",
+    "ja": "sahaja",
+
+    "mcm": "macam",
+    "cm": "macam",
+    "cam": "macam",
+
+    "cmni": "macam ini",
+
+    "mmg": "memang",
+
+    "btul": "betul",
+    "btl": "betul",
+    "betoi": "betul",
+
+    "smpai": "sampai",
+
+    "tibe": "tiba",
+    "tiba2": "tiba tiba",
+
+    "msuk": "masuk",
+    "masok": "masuk",
+
+    "keluaq": "keluar",
+    "kuar": "keluar",
+
+    "ambik": "ambil",
+
+    "jatoh": "jatuh",
+
+    "dpt": "dapat",
+
+    "gi": "pergi",
+    "pi": "pergi",
+
+    "mai": "mari",
+
+
+    "mngejut": "mengejut",
+
+    "terkjut": "terkejut",
+
+    "brsepai": "bersepai",
+
+    "takdan": "tidak sempat",
+
+    "terlanggaq": "terlanggar",
+
+    "terbabaq": "terbabas",
+
+    "brekk": "brek",
+
+    "brekkk": "brek",
+
+    "lajuuu": "laju",
+
+    "langgarr": "langgar",
+
+
+    "haha": "",
+    "hahaha": "",
+    "hehe": "",
+    "huhu": "",
+
+    "lol": "",
+    "lmao": "",
+
+    "weh": "",
+    "woi": "",
+
+    "lahh": "lah",
+    "laa": "lah",
+
+    "moge": "semoga",
+
+    "aamiin": "amin"
+}
+
+# 4. COMPILE DICTIONARY PATTERN
+
+# Match longer expressions first.
+# This also supports dictionary entries containing punctuation.
+
+dictionary_pattern = re.compile(
+    r"(?<!\w)(?:" +
+    "|".join(
+        re.escape(word)
+        for word in sorted(
+            traffic_dict.keys(),
+            key=len,
+            reverse=True
+        )
+    ) +
+    r")(?!\w)",
+    flags=re.IGNORECASE
+)
+
+
+def apply_traffic_dictionary(text):
+
+    return dictionary_pattern.sub(
+        lambda match: traffic_dict[match.group().lower()],
+        text
+    )
+
+
+# 5. ELONGATION HANDLING
+
+def handle_elongation(text):
+
+    """
+    Conservative elongation handling.
+
+    Examples:
+    lajuuuu -> lajuu
+    brekkkk -> brekk
+    tolongggg -> tolongg
+
+    A later dictionary or normalisation stage may resolve
+    the remaining spelling variation.
+    """
+
+    text = re.sub(
+        r"([a-zA-Z])\1{2,}",
+        r"\1\1",
+        text,
+        flags=re.IGNORECASE
+    )
+
+    return text
+
+# 6. MAIN NORMALISATION FUNCTION
+
+def normalize_manglish(text):
+
+    if pd.isna(text):
+        return ""
+
+    text = str(text).strip()
+
+    if not text:
+        return ""
+
+    # STEP 1: Normalise whitespace
+
+    text = re.sub(r"\s+", " ", text)
+
+    # STEP 2: Handle elongated words
+
+    text = handle_elongation(text)
+
+    # STEP 3: Apply Malaya NLP normalisation
+
+    if normalizer is not None:
+
+        try:
+
+            result = normalizer.normalize(text)
+
+            if isinstance(result, dict):
+
+                text = result.get(
+                    "normalize",
+                    text
+                )
+
+        except Exception:
+
+            pass
+
+    # STEP 4: Apply custom traffic dictionary
+
+    text = apply_traffic_dictionary(text)
+
+    # STEP 5: Apply dictionary again if replacement produced
+    # another dictionary term.
+
+    text = apply_traffic_dictionary(text)
+
+    # STEP 6: Remove extra whitespace
+
+    text = re.sub(
+        r"\s+",
+        " ",
+        text
+    ).strip()
+
+    return text
+
+
+# 7. LOAD DATASET
+
+if not os.path.exists(INPUT_FILE):
+
+    raise FileNotFoundError(
+        f"Cannot find '{INPUT_FILE}'. "
+        "Please check the filename and directory."
+    )
+
+
+print("\n[2] Loading dataset...")
+
+df = pd.read_excel(INPUT_FILE)
+
+print(f"Original records: {len(df):,}")
+
+
+if TEXT_COLUMN not in df.columns:
+
+    raise ValueError(
+        f"Column '{TEXT_COLUMN}' not found. "
+        f"Available columns: {list(df.columns)}"
+    )
+
+
+# 8. APPLY NORMALISATION
+
+
+tqdm.pandas(desc="Normalising Manglish")
+
+df[NORMALIZED_COLUMN] = df[TEXT_COLUMN].progress_apply(
+    normalize_manglish
+)
+
+
+# 9. NORMALISATION QUALITY CHECK
+
+print("\n[4] Checking normalisation results...")
+
+df["normalization_changed"] = (
+    df[TEXT_COLUMN].fillna("").astype(str).str.strip()
+    !=
+    df[NORMALIZED_COLUMN].fillna("").astype(str).str.strip()
+)
+
+total_records = len(df)
+
+changed_records = int(
+    df["normalization_changed"].sum()
+)
+
+unchanged_records = total_records - changed_records
+
+changed_percentage = (
+    changed_records / total_records * 100
+    if total_records > 0 else 0
+)
+
+print("\n" + "=" * 65)
+print(" NORMALISATION SUMMARY ")
+print("=" * 65)
+
+print(f"Total records       : {total_records:,}")
+print(f"Modified records    : {changed_records:,}")
+print(f"Unmodified records  : {unchanged_records:,}")
+print(f"Modification rate   : {changed_percentage:.2f}%")
+
+print("=" * 65)
+
+
+# 10. SAVE NORMALISED DATASET
+
+print("\n[5] Saving normalised dataset...")
+
+df.to_excel(
+    OUTPUT_FILE,
+    index=False
+)
+
+print(f"Saved: {OUTPUT_FILE}")
+
+
+# 11. SAVE BEFORE/AFTER COMPARISON
+
+comparison_columns = [
+    TEXT_COLUMN,
+    NORMALIZED_COLUMN,
+    "normalization_changed"
+]
+
+comparison_df = df[comparison_columns].copy()
+
+comparison_df.to_excel(
+    COMPARISON_FILE,
+    index=False
+)
+
+print(f"Saved: {COMPARISON_FILE}")
+
+
+# 12. SAVE SUMMARY REPORT
+
+summary_df = pd.DataFrame({
+
+    "Metric": [
+        "Total Records",
+        "Modified Records",
+        "Unmodified Records",
+        "Modification Rate (%)"
+    ],
+
+    "Value": [
+        total_records,
+        changed_records,
+        unchanged_records,
+        round(changed_percentage, 2)
+    ]
+
+})
+
+summary_df.to_csv(
+    SUMMARY_FILE,
+    index=False
+)
+
+print(f"Saved: {SUMMARY_FILE}")
+
+
+# 13. DISPLAY SAMPLE RESULTS
+
+print("\n" + "=" * 65)
+print(" BEFORE AND AFTER NORMALISATION EXAMPLES ")
+print("=" * 65)
+
+sample_size = min(10, len(df))
+
+if sample_size > 0:
+
+    sample_df = df.sample(
+        n=sample_size,
+        random_state=42
+    )
+
+    for _, row in sample_df.iterrows():
+
+        print("\nOriginal:")
+        print(str(row[TEXT_COLUMN])[:250])
+
+        print("\nNormalised:")
+        print(str(row[NORMALIZED_COLUMN])[:250])
+
+        print("-" * 65)
+
+
+# 14. FINAL VERIFICATION
+
+print("\n" + "=" * 65)
+print(" FINAL DATASET VERIFICATION ")
+print("=" * 65)
+
+print(f"Input records  : {total_records:,}")
+print(f"Output records : {len(df):,}")
+
+if len(df) == total_records:
+
+    print("SUCCESS: No records were removed during normalisation.")
+
+else:
+
+    print("WARNING: Dataset size changed.")
+
+
+print("\nNormalisation completed successfully!")
+
+print("\nOutput files:")
+
+print(f"1. {OUTPUT_FILE}")
+print(f"2. {COMPARISON_FILE}")
+print(f"3. {SUMMARY_FILE}")
+
+print("\nNext stage: TF-IDF feature extraction and SMOTE.")

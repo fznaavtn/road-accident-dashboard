@@ -1,0 +1,161 @@
+import pandas as pd
+import re
+from collections import defaultdict
+
+print("=" * 70)
+print(" RUNNING PIPELINE STAGE 2: CAUSE CLASSIFICATION & PROPAGATION ")
+print("=" * 70)
+
+# Load dataset
+INPUT_FILE = 'relevant_filtered (1).xlsx'
+df = pd.read_excel(INPUT_FILE)
+print(f"[Loading] Dataset loaded: {len(df):,} rows")
+
+# DICTIONARY 
+cause_dictionaries = {
+    "Human Factors": [
+        "mabuk", "laju", "mengantuk", "telefon", "cuai", "melulu", "potong",
+        "langgar lampu merah", "lawan arus", "terlelap", "tidur", "main phone",
+        "masuk simpang", "kecuaian", "mencelah", "lelap", "ngantuk", "berlumba",
+        "lumba haram", "tak sabar", "memandu bahaya", "memandu merbahaya",
+        "tiada lesen", "tanpa lesen", "rempit", "selak", "potong laluan",
+        "memandu cuai", "dadah", "berpandu dadah", "khayal", "guna telefon",
+        "pegang phone", "buka pintu", "tak pandang", "masuk laluan",
+        "hilang fokus", "tak perasan", "speeding", "drunk", "dui", "drink driving",
+        "drink-driving", "under the influence", "texting", "on phone", "on the phone",
+        "using phone", "distracted", "reckless", "recklessly", "dangerously",
+        "drove very fast", "drove fast", "tailgating", "no license", "unlicensed",
+        "racing", "drag racing", "ran a red light", "jumped the light", "wrong way",
+        "microsleep", "fell asleep", "asleep at the wheel", "overtaking", "overtook",
+        "fatigue", "fatigued", "impatient", "road rage", "blind spot", "wrong lane",
+        "salah lane", "tak bagi signal", "tiada isyarat", "ikut terlalu dekat",
+        "tailgate", "overspeed", "over speed", "laju gila", "laju melampau",
+        "laju sangat", "no helmet", "tak pakai helmet", "tiada helmet", "flout the law",
+        "flout", "illegal racing", "run red light", "ran red light", "jumped red light",
+        "no headlights", "headlights off", "no signal", "dont signal", "don't signal",
+        "cut lane", "cut into", "cut in front", "cut across", "swerve", "swerved",
+        "swerving", "zigzag", "zig zag", "sudden brake", "sudden stop", "panic brake",
+        "hit and run", "hit-and-run", "no insurance", "expired road tax",
+        "fake license", "fake licence", "illegal modification", "idiot driver",
+        "idiot drivers", "careless driver", "careless drivers", "show off",
+        "showing off", "wrong way driver", "against traffic", "counter flow",
+        "jump queue", "using handphone", "handphone while driving",
+        "underage driver", "underage driving"
+    ],
+    "Vehicle Factors": [
+        "tayar pecah", "brek", "enjin", "rosak", "terbakar", "meletup",
+        "hilang kawalan", "masalah teknikal", "tayar botak", "tayar pancit",
+        "terbalik", "terbabas", "stereng lock", "steering lock", "streng lock",
+        "gagal brek", "brek gagal", "tiada brek", "tayar meletup", "kerosakan",
+        "lampu tak menyala", "lampu rosak", "gear box", "putus brek", "brek jem",
+        "brake failure", "brakes failed", "tire blowout", "tyre blowout", "engine failure",
+        "lost control", "malfunction", "mechanical failure", "caught fire",
+        "exploded", "overturned", "flipped", "rolled over", "stereng", "seatbelt rosak",
+        "tali pinggang keledar rosak", "tayar haus", "minyak tumpah", "oil spill",
+        "muatan berlebihan", "overload", "beban berlebihan", "modified illegally",
+        "ubahsuai haram", "accelerated by itself", "accelerate by itself",
+        "sudden acceleration", "throttle by wire", "car glitch", "glitch caused",
+        "window issue"
+    ],
+    "Road/Environmental Factors": [
+        "licin", "hujan", "lubang", "gelap", "kabus", "pokok tumbang",
+        "jalan rosak", "air bertakung", "banjir", "berpasir", "cerun", "lembu",
+        "jalan licin", "berlubang", "lopak", "asap", "jerebu", "haiwan terlepas",
+        "kerbau", "kambing", "anjing liar", "longkang", "jambatan rosak",
+        "hujan lebat", "tiada lampu", "jalan mendap", "tanah runtuh",
+        "slippery", "pothole", "flooding", "flooded", "foggy", "fog", "fallen tree",
+        "tree fell", "poor visibility", "low visibility", "stray animal", "haze",
+        "wet road", "wet roads", "road damage", "damaged road", "heavy rain",
+        "hydroplaning", "aquaplaning", "landslide"
+    ]
+}
+
+# REGEX COMPILATION
+def compile_patterns(taxonomy):
+    compiled = {}
+    for category, keywords in taxonomy.items():
+        # Sort by length descending to match longer phrases first (e.g., "langgar lampu merah" before "langgar")
+        sorted_kws = sorted(set([kw.strip().lower() for kw in keywords]), key=len, reverse=True)
+        patterns = []
+        for kw in sorted_kws:
+            escaped_kw = re.escape(kw)
+            # Use \b to strictly match whole words
+            pattern = rf"\b{escaped_kw}\b"
+            patterns.append((kw, re.compile(pattern, re.IGNORECASE)))
+        compiled[category] = patterns
+    return compiled
+
+COMPILED_PATTERNS = compile_patterns(cause_dictionaries)
+
+# FREQUENCY-BASED CLASSIFICATION ENGINE
+def classify_cause(text):
+    if pd.isna(text) or not isinstance(text, str) or not text.strip():
+        return "Unknown", ""
+
+    normalized_text = re.sub(r"\s+", " ", text.lower().strip())
+
+    category_scores = defaultdict(int)
+    category_matches = defaultdict(list)
+
+    for category, pattern_list in COMPILED_PATTERNS.items():
+        for kw_raw, pattern in pattern_list:
+            matches = pattern.findall(normalized_text)
+            if matches:
+                count = len(matches)
+                category_scores[category] += count
+                category_matches[category].append(f"{kw_raw}")
+
+    if not category_scores:
+        return "Unknown", ""
+
+    # Sort categories by total match frequency (dominant category wins)
+    sorted_categories = sorted(category_scores.items(), key=lambda x: x[1], reverse=True)
+    dominant_cat = sorted_categories[0][0]
+
+    # Format the audit string
+    all_kws = "; ".join(f"{cat}: {', '.join(category_matches[cat])}" for cat, score in sorted_categories)
+
+    return dominant_cat, all_kws
+
+# APPLY CLASSIFICATION
+print("\n[Processing] Extracting primary causes...")
+results = df['combined_text'].apply(classify_cause)
+df['cause_category'] = [res[0] for res in results]
+df['matched_keywords'] = [res[1] for res in results]
+
+print("=== Initial Counts ===")
+print(df['cause_category'].value_counts(dropna=False))
+
+# PROPAGATE PARENT-POST CAUSE TO CHILD COMMENTS
+print("\n=== ROUND 5: Within-group cause propagation ===")
+has_title = df['post_title'].notna() & (df['post_title'].astype(str).str.strip() != "")
+
+propagated_count = 0
+for title, group in df[has_title].groupby('post_title'):
+    classified_rows = group[group['cause_category'] != 'Unknown']
+    if classified_rows.empty:
+        continue
+
+    # Use the most common non-Unknown category found in the group
+    cat_counts = classified_rows['cause_category'].value_counts()
+    top_cat = cat_counts.idxmax()
+
+    sample_kw = classified_rows.loc[classified_rows['cause_category'] == top_cat, 'matched_keywords'].iloc[0]
+
+    unclassified_idx = group[group['cause_category'] == 'Unknown'].index
+    for idx in unclassified_idx:
+        df.at[idx, 'cause_category'] = top_cat
+        df.at[idx, 'matched_keywords'] = f"[propagated from same post] {sample_kw}"
+        propagated_count += 1
+
+print(f"Rows updated via within-group propagation: {propagated_count}")
+
+print("\n=== Final Counts (after propagation) ===")
+print(df['cause_category'].value_counts(dropna=False))
+print("\n=== Final Percent ===")
+print(df['cause_category'].value_counts(normalize=True).mul(100).round(2))
+
+# SAVE OUTPUT 
+output_file = 'dataset_labelling.xlsx'
+df.to_excel(output_file, index=False)
+print(f"\n[Saved] Output ready for Machine Learning pipeline -> {output_file}")
