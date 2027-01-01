@@ -692,7 +692,9 @@ def show_merged_keywords_table(kw_df, selected_cause="All Causes", height=380):
                     f'<span class="dot" style="background:{dot_color}"></span>{html.escape(str(cause_name))}</td>'
                 )
             if kw_col:
-                tr_parts.append(f"<td>{html.escape(normalize_label(r[kw_col]))}</td>")
+                tr_parts.append(
+                    f'<td style="font-weight:400;color:{SLATE}">{html.escape(normalize_label(r[kw_col]))}</td>'
+                )
             if cnt_col:
                 v = r[cnt_col]
                 if pd.notna(v) and pd.api.types.is_numeric_dtype(df_k[cnt_col]):
@@ -814,15 +816,18 @@ def show_classification_report(model):
     rdf = pd.DataFrame([
         {
             "Accident Cause": normalize_label(l),
-            "Precision": rep[l]["precision"],
-            "Recall": rep[l]["recall"],
-            "F1-Score": rep[l]["f1"],
+            "Precision": rep[l]["precision"] * 100,
+            "Recall": rep[l]["recall"] * 100,
+            "F1-Score": rep[l]["f1"] * 100,
             "Sample Count": rep[l]["support"],
         }
         for l in labels if l in rep
     ])
-    pretty_table(rdf, bars={"Precision": (0, 1), "Recall": (0, 1), "F1-Score": (0, 1)},
-                 fmt={"Precision": "{:.3f}", "Recall": "{:.3f}", "F1-Score": "{:.3f}", "Sample Count": "{:,}"})
+    pretty_table(
+        rdf,
+        bars={"Precision": (0, 100), "Recall": (0, 100), "F1-Score": (0, 100)},
+        fmt={"Precision": "{:.2f}%", "Recall": "{:.2f}%", "F1-Score": "{:.2f}%", "Sample Count": "{:,}"},
+    )
 
 # ============================================================
 # HERO + FILTERS
