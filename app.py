@@ -1836,17 +1836,6 @@ with tab_features:
                         )
                 flow_parts.append("</div>")
                 st.markdown("".join(flow_parts), unsafe_allow_html=True)
-
-                if is_xlmr_branch:
-                    a, b, c = st.columns(3)
-                    a.metric("Normalized word count", len(norm_str.split()))
-                    b.metric("Special tokens added", "2 (<s>, </s>)")
-                    c.metric("Max sequence length", "128 tokens")
-                else:
-                    a, b, c = st.columns(3)
-                    a.metric("Tokens before (RF)", int(record["token_count_before"]))
-                    b.metric("Tokens after (RF)", int(record["token_count_after"]))
-                    c.metric("Net token reduction", int(record["tokens_removed"]))
         else:
             st.info("No short, sufficiently relevant and distinct records match these filters. Try another platform or disable the normalization-change filter.")
     else:
