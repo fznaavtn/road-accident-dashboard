@@ -725,7 +725,6 @@ def show_comparison(models):
     disp = ["Accuracy", "Precision", "Recall", "Macro F1", "Weighted F1"]
     keys = ["Accuracy", "Precision (Weighted)", "Recall (Weighted)", "F1 (Macro)", "F1 (Weighted)"]
     mt = pd.DataFrame([{"Model": m["name"], "Family": m.get("family", "Model"), **{d: m["metrics"].get(k, np.nan) for d, k in zip(disp, keys)}} for m in ms])
-    st.caption("Precision and recall are weighted by the number of records in each category.")
     section("Performance Metrics")
     pretty_table(mt, bars={d: (0, 100) for d in disp}, fmt={d: "{:.2f}%" for d in disp}, best=disp)
 
@@ -861,7 +860,6 @@ tab_home, tab_features, tab_models = st.tabs(["Dataset Overview", "Text Preproce
 # TAB 1: OVERVIEW
 # ============================================================
 with tab_home:
-    st.caption("Filters apply only to Dataset Overview.")
     c1, c2, c3 = st.columns(3)
     c1.metric("Selected posts", f"{len(filtered_df):,}")
     c2.metric("Selected platforms", filtered_df["platform"].nunique())
@@ -1860,8 +1858,6 @@ with tab_features:
 # ============================================================
 with tab_models:
     section("Test Results")
-    st.caption("3,230 test records per model · Scores measured against dataset labels.")
-    st.caption("Earlier XLM-R experiments used the test records for model selection.")
     summary_specs = [
         ("Highest Accuracy", "Accuracy", CYAN),
         ("Highest Macro F1", "F1 (Macro)", AMBER),
@@ -1919,7 +1915,6 @@ with tab_models:
         st.info("No XLM-RoBERTa results available.")
     elif view == "Random Forest (RF)":
         section("RF + TF-IDF · Baseline and Tuned Models")
-        st.caption("Five-fold cross-validation on 12,920 training records.")
         show_comparison(rf_models)
         section("Detailed Analysis")
         name = st.selectbox("Select Random Forest model", [m["name"] for m in rf_models])
@@ -1938,6 +1933,7 @@ with tab_models:
                         {"Setting": "Maximum Depth", "Value": str(hp.get("max_depth") or "Unlimited")},
                         {"Setting": "Minimum Split Samples", "Value": str(hp.get("min_samples_split", "Default"))},
                         {"Setting": "Minimum Leaf Samples", "Value": str(hp.get("min_samples_leaf", "Default"))},
+                        {"Setting": "Maximum Leaf Nodes", "Value": str(hp.get("max_leaf_nodes") or "Unlimited")},
                         {"Setting": "Bootstrap Sampling", "Value": "Yes" if hp.get("bootstrap", True) else "No"},
                     ]
                     pretty_table(pd.DataFrame(cfg_rows), bars=False)
@@ -1946,7 +1942,6 @@ with tab_models:
         selected = max(validation_models, key=lambda row: row["metrics"]["F1 (Weighted)"])
         lr = selected["learning_rate"]
         section("1. XLM-R Validation Results")
-        st.caption("11,305 training records · 1,615 validation records · 6 epochs.")
         show_comparison(validation_models)
         st.caption(f"Selected learning rate **{lr}** · Validation Weighted F1 **{selected['metrics']['F1 (Weighted)']:.2f}%**")
         names = [row["name"] for row in validation_models]
