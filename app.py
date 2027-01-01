@@ -1729,15 +1729,10 @@ with tab_features:
     section("Step-by-Step Text Transformation")
     if prep is not None and required.issubset(prep.columns) and not prep.empty:
         valid = prep.dropna(subset=list(required)).copy()
-        fc1, fc2 = st.columns([1, 1])
-        with fc1:
-            platform = st.selectbox("Platform", ["All platforms"] + sorted(valid["platform"].dropna().astype(str).unique().tolist()), key="prep_platform") if "platform" in valid else "All platforms"
-        with fc2:
-            changed_only = st.checkbox("Changed by normalization only", value=True, key="prep_changed")
+        platform = st.selectbox("Platform", ["All platforms"] + sorted(valid["platform"].dropna().astype(str).unique().tolist()), key="prep_platform") if "platform" in valid else "All platforms"
 
         pool = valid if platform == "All platforms" else valid[valid["platform"].astype(str) == platform]
-        if changed_only:
-            pool = pool[pool["cleaned_text"].astype(str) != pool["normalized_text"].astype(str)]
+        pool = pool[pool["cleaned_text"].astype(str) != pool["normalized_text"].astype(str)]
         pool = select_transformation_records(pool)
         if not pool.empty:
             idx = st.selectbox("Select record", pool.index.tolist(), format_func=lambda i: f"Record {i+1}: {str(pool.loc[i, 'combined_text'])[:85]}", key="prep_record")
