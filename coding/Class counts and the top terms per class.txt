@@ -32,7 +32,6 @@ plt.xticks(rotation=20, ha="right"); plt.tight_layout()
 plt.savefig("class_distribution.png", dpi=200); plt.show()
 
 # 2. Top TF-IDF terms per class
-# Use only posts whose label came from their OWN keywords (not copied from the parent post)
 is_prop = df["matched_keywords"].astype(str).str.startswith("[propagated")
 df_own = df[~is_prop].copy()
 print("Posts with own-keyword labels:", len(df_own), "of", len(df))
